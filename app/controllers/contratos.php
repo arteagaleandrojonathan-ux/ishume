@@ -13,11 +13,36 @@
         
         public function listaContratos() {
 
+            if (($_GET['tipo'] ?? '') === 'evento') {
+                session_start();
+                $_SESSION['token_cumplir_evento'] ??= bin2hex(random_bytes(32));
+                $tokenCumplirEvento = $_SESSION['token_cumplir_evento'];
+            }
+
             $contratos = $this->AccionModelo->obtenerContratosConVentas();
 
             $vista = 'listaContratos';
 
             require_once __DIR__ . '/../views/PanelPrincipal.php';
+        }
+
+        public function confirmarEventoCumplido() {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                http_response_code(405);
+                exit('Método no permitido.');
+            }
+
+            session_start();
+            $token = $_POST['token'] ?? '';
+            $id = $_POST['idContrato'] ?? '';
+            $confirmado = false;
+            if (is_string($token) && isset($_SESSION['token_cumplir_evento']) &&
+                hash_equals($_SESSION['token_cumplir_evento'], $token) && is_string($id) && trim($id) !== '') {
+                $confirmado = $this->AccionModelo->confirmarEventoCumplido(trim($id));
+            }
+
+            header('Location: index.php?opcion=listaContratos&tipo=evento&' . ($confirmado ? 'cumplido=1' : 'errorCumplir=1'), true, 303);
+            exit;
         }
 
 
@@ -29,6 +54,9 @@
 
             $idContrato = $_POST['idContrato'] ?? '';
             $destino = 'index.php?opcion=listaContratos';
+            if (($_POST['tipoListado'] ?? '') === 'evento') {
+                $destino .= '&tipo=evento';
+            }
 
             try {
                 if (is_string($idContrato) && trim($idContrato) !== '' &&
@@ -129,48 +157,41 @@
 
         public function contratos(){
 
-            // Obtener el mes y año seleccionados
-            $mes = isset($_GET['mes']) ? (int) $_GET['mes'] : (int) date('m');
             $anio = isset($_GET['anio']) ? (int) $_GET['anio'] : (int) date('Y');
 
             // Validar el período seleccionado
-            if ($mes < 1 || $mes > 12 || $anio < 2000 || $anio > 2100) {
-                $mes = (int) date('m');
+            if ($anio < 2000 || $anio > 2100) {
                 $anio = (int) date('Y');
             }
 
             // Obtener los contadores correspondientes al año seleccionado
             $resumen = $this->AccionModelo->obtenerResumenPanel($anio);
 
-            // Resumen económico del mes seleccionado
-            $resumenMensual = $this->AccionModelo->obtenerResumenMensual($mes, $anio);
-            $cobrosDelMes = $this->AccionModelo->obtenerCobrosDelMes($mes, $anio);
-
             // Eventos desde hoy hasta dentro de 30 días
             $proximosEventos = $this->AccionModelo->obtenerProximosEventos();
-
-            // Pagos que vencen durante el mes seleccionado
-            $pagosPorVencer = $this->AccionModelo->obtenerPagosPorVencer($mes, $anio);
-
-            // Pagos registrados durante el mes seleccionado
-            $ultimosPagos = $this->AccionModelo->obtenerUltimosPagos($mes, $anio);
 
             $vista = 'contratos';
             require_once __DIR__ . '/../views/PanelPrincipal.php';
         }
 
-        public function nuevoContrato(){
+        public function nuevoContrato($esEvento = false){
             if (session_status() === PHP_SESSION_NONE) {
                 session_start();
             }
             $_SESSION['token_contrato'] = bin2hex(random_bytes(16));
             $tokenContrato = $_SESSION['token_contrato'];
 
+            $idSolicitud = $esEvento ? 0 : (int)($_GET['solicitud'] ?? 0);
+            $pedidoContrato = $idSolicitud > 0 ? $this->AccionModelo->pedidoParaContrato($idSolicitud) : null;
+            if ($idSolicitud && (!$pedidoContrato || $pedidoContrato['idContrato'])) {
+                header('Location: index.php?opcion=productosPorComprar&solicitud=' . $idSolicitud);
+                exit;
+            }
+
+            $nombre = preg_replace('/\s+\(prueba\)$/iu', '', trim($pedidoContrato['Nombre'] ?? ''));
+            $nombrePedido = preg_split('/\s+/u', $nombre, 2);
             $Provincias = $this->AccionModelo->obtenerProvincias();
-            $Colegios = $this->AccionModelo->obtenerColegios();
-
-
-            $vista = 'nuevoContrato';
+            $vista = $esEvento ? 'nuevoContratoEvento' : 'nuevoContrato';
             require_once __DIR__ . '/../views/PanelPrincipal.php';
         }
 
@@ -302,8 +323,31 @@
                 return;
             }
 
+            $tipoContrato = $_POST['TipoContrato'] ?? 'colegio';
+            if (!in_array($tipoContrato, ['colegio', 'evento'], true)) {
+                $this->responderJson(['ok' => false, 'mensaje' => 'Elige un tipo de contrato válido.']);
+                return;
+            }
+
+            $esEvento = $tipoContrato === 'evento';
+            $montoEvento = $_POST['MontoEvento'] ?? '';
+            if ($esEvento && (!is_string($montoEvento) || !preg_match('/^\d{1,8}(?:\.\d{1,2})?$/D', $montoEvento) || (float)$montoEvento <= 0)) {
+                $this->responderJson(['ok' => false, 'mensaje' => 'Ingresa un monto mayor a cero con hasta dos decimales.']);
+                return;
+            }
+            $gradoSeccion = $esEvento ? '' : ($_POST['GradoSeccion'] ?? '');
+            if (!is_string($gradoSeccion) || mb_strlen(trim($gradoSeccion), 'UTF-8') > 80) {
+                $this->responderJson([
+                    'ok' => false,
+                    'mensaje' => 'Grado y sección debe tener como máximo 80 caracteres.'
+                ]);
+                return;
+            }
+
             $contrato =[
-                'idColegio' => trim($_POST['idColegio'] ?? ''),
+                'idColegio' => $esEvento ? null : trim($_POST['idColegio'] ?? ''),
+                'GradoSeccion' => trim($gradoSeccion),
+                'MontoEvento' => $esEvento ? $montoEvento : null,
                 'idDistrito' => trim($_POST['idDistrito'] ?? ''),
                 'Evento' => trim($_POST['Evento'] ?? ''),
                 'Servicio' => trim($_POST['Servicio'] ?? ''),
@@ -314,7 +358,8 @@
 
             //LLAMAR AL MODELO PARA PODER RELLENAR LAS CAJAS QUE SE HIZO ARRIBA 
             try{    
-                $idContrato = $this->AccionModelo->registrarContrato($cliente ,$contrato);
+                $idSolicitud = filter_var($_POST['idSolicitud'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+                $idContrato = $this->AccionModelo->registrarContrato($cliente, $contrato, $idSolicitud ?: null);
 
                 unset($_SESSION['token_contrato']);
 

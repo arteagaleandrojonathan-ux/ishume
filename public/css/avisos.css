@@ -1,0 +1,33 @@
+.aviso-ishume {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    box-sizing: border-box;
+    width: min(420px, calc(100% - 32px));
+    max-height: calc(100% - 32px);
+    overflow: auto;
+    padding: 20px;
+    border: 1px solid #ead7c4;
+    border-top: 4px solid #f7931e;
+    border-radius: 12px;
+    background: #fff;
+    color: #292019;
+    box-shadow: 0 12px 32px #0003;
+}
+
+.aviso-ishume::backdrop { background: #21180f80; }
+.aviso-ishume[data-tipo="exito"] { border-top-color: #348053; }
+.aviso-ishume h2 { margin: 0 0 8px; font-size: 20px; }
+.aviso-ishume p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.5; }
+.aviso-ishume form { display: flex; justify-content: flex-end; margin-top: 16px; }
+.aviso-ishume button {
+    padding: 9px 16px;
+    border: 1px solid #ecaa5b;
+    border-radius: 7px;
+    background: #ffe1bb;
+    color: #512800;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.aviso-ishume button:hover { background: #ffd09a; }

@@ -162,42 +162,6 @@
     gap: 12px;
 }
 
-.boton-principal,
-.boton-secundario {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-
-    height: 44px;
-    padding: 0 20px;
-    border-radius: 10px;
-
-    font-size: 15px;
-    text-decoration: none;
-    cursor: pointer;
-}
-
-.boton-principal {
-    background: var(--ishume-naranja);
-    color: #1A1A1A;
-    border: 0;
-    font-weight: 700;
-}
-
-.boton-principal:hover {
-    background: #E0820F;
-}
-
-.boton-secundario {
-    background: #FFFFFF;
-    color: #1A1A1A;
-    border: 1px solid #1A1A1A;
-    font-weight: 500;
-}
-
-.boton-secundario:hover {
-    background: #F5F3EF;
-}
 /* ---------- Resumen del mes (franja oscura) ---------- */
 
 .panel-resumen {
@@ -653,4 +617,18 @@
     top: 0;
     z-index: 2;
     background: white;
+}
+.filtro-anio-contratos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.filtro-anio-contratos input {
+    width: 90px;
+    padding: 8px;
+    border: 1px solid #d9cfc4;
+    border-radius: 6px;
+    font: inherit;
 }

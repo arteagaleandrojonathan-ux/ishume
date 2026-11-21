@@ -5,8 +5,8 @@
     </div>
 
     <a href="index.php?opcion=inventario"
-       class="boton-volver">
-        Volver
+       class="btn btn-sm accion-ishume btn-neutro-ishume accion-volver">
+        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>Volver</span>
     </a>
 
 </div>

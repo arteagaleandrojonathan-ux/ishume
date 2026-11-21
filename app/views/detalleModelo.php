@@ -1,11 +1,11 @@
 <!-- PANEL LATERAL: DETALLE VISUAL DEL MODELO (se llena con JS al hacer clic en una fila) -->
-<aside class="panel-detalle" id="panelDetalle" aria-hidden="true">
+<aside class="panel-detalle subpanel-ishume" id="panelDetalle" aria-hidden="true">
 
-    <div class="cabecera-detalle">
+    <div class="cabecera-detalle cabecera-subpanel">
         <h2 id="detalleNombre">Detalle del modelo</h2>
 
-        <button type="button" id="cerrarPanelDetalle" class="cerrar-detalle" aria-label="Cerrar panel">
-            ×
+        <button type="button" id="cerrarPanelDetalle" class="cerrar-detalle btn btn-sm accion-ishume btn-neutro-ishume accion-icono" aria-label="Cerrar panel">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
     </div>
 

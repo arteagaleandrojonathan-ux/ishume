@@ -1,24 +1,27 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Registrar Contrato</title>
-
-    <link rel="stylesheet" href="css/NuevoContrato.css">
-</head>
-
-<body>
-
-    <main class="contenedor-contrato">
+<?php $esEvento = $esEvento ?? false; ?>
+    <section class="contenedor-contrato">
+    <nav class="selector-tipo-contrato" aria-label="Tipo de contrato">
+        <a href="index.php?opcion=nuevoContrato" <?= $esEvento ? '' : 'aria-current="page"' ?>>Colegio</a>
+        <a href="index.php?opcion=nuevoContratoEvento" <?= $esEvento ? 'aria-current="page"' : '' ?>>Evento</a>
+    </nav>
     <form id="formularioContrato">
         <!-- ESPACIO RESERVADO PARA EL BANNER OFICIAL DE ISHUME -->
         <div class="banner-contrato">
                 <img src="img/banner_ishume.png" alt="Banner de ISHUME" width="1923" height="456">
                 <input type="hidden" id="token" name="token" value="<?= htmlspecialchars($tokenContrato) ?>">
+                <input type="hidden" name="TipoContrato" value="<?= $esEvento ? 'evento' : 'colegio' ?>">
+                <?php if ($pedidoContrato): ?>
+                    <input type="hidden" name="idSolicitud" value="<?= (int)$idSolicitud ?>">
+                <?php endif; ?>
         </div>
-    
+
+        <?php if ($pedidoContrato): ?>
+            <section class="seccion-contrato">
+                <p>Compra registrada. Completa el contrato del pedido COT-<?= str_pad((string)$idSolicitud, 5, '0', STR_PAD_LEFT) ?>.</p>
+                <a href="index.php?opcion=productosPorComprar&amp;solicitud=<?= (int)$idSolicitud ?>">Ver pedido y mensajes a proveedores</a>
+            </section>
+        <?php endif; ?>
+
         <!--  DATOS DEL CLIENTE-->
         <section class="seccion-contrato">
             <h2>Datos del cliente</h2>
@@ -28,7 +31,7 @@
                 <div class="campo">
                     <label for="Nombre">Nombre</label>
                     <div class="input-con-estado">                        
-                        <input type="text" class="estadoDatos" id="Nombre" name="Nombre" maxlength="100" required>
+                        <input type="text" class="estadoDatos" id="Nombre" name="Nombre" maxlength="100" value="<?= htmlspecialchars($nombrePedido[0] ?? '') ?>" required>
                         <p id="EstadoGeneral" class="checks" ></p>
                     </div>
                 </div>
@@ -36,7 +39,7 @@
                 <div class="campo">
                     <label for="Apellidos">Apellidos</label>
                     <div class="input-con-estado">        
-                        <input type="text" class="estadoDatos" id="Apellidos" name="Apellidos" maxlength="100" required>
+                        <input type="text" class="estadoDatos" id="Apellidos" name="Apellidos" maxlength="100" value="<?= htmlspecialchars($nombrePedido[1] ?? '') ?>" required>
                         <p id="EstadoGeneral" class="checks" ></p>
                     </div>
                 </div>
@@ -45,6 +48,7 @@
 
             <div class="fila">
 
+                <?php if (!$esEvento): ?>
                 <div class="campo">
                     <label for="Testigo">Testigo</label>
                     <div class="input-con-estado">                        
@@ -52,6 +56,7 @@
                         <p id="EstadoGeneral" class="checks" ></p>
                     </div>
                 </div>
+                <?php endif; ?>
 
                 <div class="campo">
                     <label for="TipoDOI">Tipo de DOI</label>
@@ -106,25 +111,28 @@
         <!-- ==============================
              DATOS DEL COLEGIO
         =============================== -->
+        <?php if (!$esEvento): ?>
         <section class="seccion-contrato">
             <h2>Datos del colegio</h2>
 
-            <div class="campo">
-
-                <label for="buscarColegio"> Buscar colegio </label>
-                <input type="text" id="buscarColegio" name="buscarColegio" placeholder="Escriba el nombre del colegio..." autocomplete="off">
-
+            <div class="fila fila-colegio">
+                <div class="campo">
+                    <label for="buscarColegio">Colegio o institución</label>
+                    <input type="text" id="buscarColegio" name="buscarColegio" placeholder="Escribe el nombre de la institución" autocomplete="off" value="<?= htmlspecialchars($pedidoContrato['Colegio'] ?? '') ?>">
+                    <div id="resultadosColegios" class="resultados-colegios"></div>
+                    <input type="hidden" id="idColegio" name="idColegio" value="<?= htmlspecialchars($pedidoContrato['idColegio'] ?? '') ?>">
+                    <p id="estadoColegio" class="estado-colegio"><?php if ($pedidoContrato && !$pedidoContrato['idColegio']): ?>Busca o agrega este colegio para vincularlo al contrato.<?php endif; ?></p>
+                </div>
+                <div class="campo">
+                    <label for="GradoSeccion">Grado y sección</label>
+                    <input type="text" id="GradoSeccion" name="GradoSeccion" maxlength="80" placeholder="Ej. 1.º A, 6.º B o Superior" value="<?= htmlspecialchars($pedidoContrato['GradoSeccion'] ?? '') ?>">
+                </div>
             </div>
-
-            <div id="resultadosColegios" class="resultados-colegios">
-                <!-- Los resultados aparecerán aquí -->
-            </div>
-
-            <input type="hidden" id="idColegio" name="idColegio">
-            <p id="estadoColegio" class="estado-colegio"></p>
 
         </section>
 
+
+        <?php endif; ?>
 
         <!-- ==============================
              DATOS DEL CONTRATO
@@ -135,7 +143,7 @@
             <div class="campo">
                 <label for="Evento">Evento</label>
                 <div class="input-con-estado">
-                    <input type="text" class="estadoDatos" id="Evento" name="Evento" maxlength="150" required>
+                    <input type="text" class="estadoDatos" id="Evento" name="Evento" maxlength="150" <?= $esEvento ? 'placeholder="Ej. Boda, quinceañera o cumpleaños"' : '' ?> required>
                     <p id="EstadoGeneral" class="checks" ></p>
                 </div>
             </div>
@@ -207,34 +215,50 @@
         </section>
 
 
+        <?php if ($esEvento): ?>
+            <section class="seccion-contrato-detalle">
+                <div class="campo">
+                    <label for="MontoEvento">Precio del evento (S/)</label>
+                    <input type="number" id="MontoEvento" name="MontoEvento" min="0.01" max="99999999.99" step="0.01" required>
+                </div>
+            </section>
+        <?php endif; ?>
+
+        <section class="seccion-contrato-detalle">
+            <div class="campo campo-condiciones">
+                <label for="Condiciones">Condiciones del contrato (opcional)</label>
+                <textarea id="Condiciones" name="Condiciones" rows="4" placeholder="Escribe los acuerdos o condiciones del servicio"></textarea>
+            </div>
+        </section>
+
         <!-- ==============================
              ACCIONES
         =============================== -->
         <div class="acciones-contrato">
-            <button type="submit" id="btnRegistrarContrato" class="boton-principal">
+            <button type="submit" id="btnRegistrarContrato" class="boton-principal btn btn-sm accion-ishume btn-ishume">
                 Registrar contrato
             </button>
         
-            <a href="index.php?opcion=contratos" class="btn-volver-contratos">
-                ← Volver
+            <a href="index.php?opcion=contratos" class="btn btn-sm accion-ishume btn-neutro-ishume accion-volver">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>Volver</span>
             </a>
         </div>                        
     </form>                   
-    </main>
+    </section>
                            <!--MODAL PARA CONFIRMAR SI QUIERES AVANZAR CON LAS VENTAS O NO  -->
+        <?php if (!$esEvento): ?>
         <div id="modalContinuarVenta" class="modal-continuar-venta">
-            <div class="contenido-modal-venta">
-                <h2>Contrato Registrado</h2>                       
-                <p>
-                    El contrato se registro correctamente.
-                    Desea continuar agregando una venta para este contrato?
-                </p>
-                <div class="acciones-modal-venta">
-                    <a href="#" id="btnContinuarVenta">
+            <div class="contenido-modal-venta subpanel-ishume">
+                <header class="cabecera-subpanel mb-3">
+                    <h2 class="mb-0">Contrato registrado</h2>
+                </header>
+                <p>¿Quieres registrar la venta ahora?</p>
+                <div class="acciones-modal-venta pie-subpanel">
+                    <a href="#" id="btnContinuarVenta" class="btn btn-sm accion-ishume btn-ishume">
                         Continuar con la venta
                     </a>
-                    <button type="button" id="btnMasTarde">
-                        No, quiza mas tarde
+                    <button type="button" id="btnMasTarde" class="btn btn-sm accion-ishume btn-neutro-ishume">
+                        Más tarde
                     </button>
 
                 </div>                   
@@ -248,21 +272,23 @@
 
     <div id="modalColegio" class="modal-colegio">
 
-        <div class="contenido-colegio">
+        <div class="contenido-colegio subpanel-ishume">
 
-            <h2>Agregar nuevo colegio</h2>
+            <header class="cabecera-subpanel mb-3">
+                <h2 class="mb-0">Nuevo colegio</h2>
+            </header>
             <div class="campo">
                 <label for="NombreColegio">Nombre del colegio</label>
-                <input type="text" id="NombreColegio" name="NombreColegio" maxlength="150">
+                <input type="text" class="form-control" id="NombreColegio" name="NombreColegio" maxlength="150">
             </div>
 
             <p id="errorColegioNuevo" class="error-modal"></p>                   
             
-            <div class="acciones-colegio">
-                <button type="button" id="btnCancelarColegio" class="boton-cancelar">
+            <div class="acciones-colegio pie-subpanel">
+                <button type="button" id="btnCancelarColegio" class="boton-cancelar btn btn-sm accion-ishume btn-neutro-ishume">
                     Cancelar
                 </button>
-                <button type="button" id="btnRegistrarColegio" class="boton-principal">
+                <button type="button" id="btnRegistrarColegio" class="boton-principal btn btn-sm accion-ishume btn-ishume">
                     Registrar colegio
                 </button>
             </div>
@@ -274,7 +300,5 @@
 
     
 
+    <?php endif; ?>
     <script src="js/contratos.js"></script>
-
-</body>
-</html>

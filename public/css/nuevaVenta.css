@@ -29,7 +29,7 @@ body {
     padding: 25px;
     background: var(--color-fondo);
     color: var(--color-texto);
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: var(--fuente-ishume, sans-serif);
 }
 
 button,
@@ -357,22 +357,6 @@ button {
 
 .agregarProducto {
     width: 100%;
-    padding: 10px 8px;
-
-    border: none;
-    border-radius: 6px;
-
-    background: #F7931E;
-    color: white;
-
-    font-size: 12px;
-    font-weight: 700;
-
-    transition: background 0.2s;
-}
-
-.agregarProducto:hover {
-    background: #E57F0B;
 }
 
 /* BOTÓN VER PRODUCTO */
@@ -459,22 +443,6 @@ button {
     color: var(--color-secundario);
     font-size: 11px;
     line-height: 1.5;
-}
-
-#resumenVenta button {
-    padding: 6px 11px;
-    border: 1px solid #F1D3D3;
-    border-radius: 5px;
-
-    background: #FFF5F5;
-    color: #C64C4C;
-
-    font-size: 11px;
-    font-weight: 600;
-}
-
-#resumenVenta button:hover {
-    background: #FCE5E5;
 }
 
 /* TOTAL */
@@ -618,27 +586,6 @@ button {
     }
 }
 /*BOTON PARA VOLER A CONTRATOS*/
-.btn-volver-contratos {
-    display: inline-flex;
-    align-items: center;
-
-    padding: 6px 10px;
-    border: 1px solid #d8d3cd;
-    border-radius: 6px;
-
-    color: #333;
-    background: white;
-    text-decoration: none;
-    font-size: 11px;
-    white-space: nowrap;
-    transition: 0.2s;
-}
-
-.btn-volver-contratos:hover {
-    background: #f4f1ed;
-}
-
-
 /*BOTON PARA REGISTRAR VENTA*/
 .boton-registrar-venta {
      display: flex;
@@ -646,22 +593,8 @@ button {
     margin-left: auto;
 
 
-    padding: 6px 10px;
-    border: 1px solid #d8d3cd;
-    border-radius: 6px;
-
-    color: #333;
-    background: white;
-    text-decoration: none;
-    font-size: 11px;
     white-space: nowrap;
-    transition: 0.2s;
 }
-
-.boton-registrar-venta:hover {
-    background: #f4f1ed;
-}
-
 
 /* PANEL DE REGISTRO DE PAGOS */
 .panel-pagos {
@@ -723,15 +656,6 @@ button {
     margin-top: 20px;
 }
 
-.acciones-panel-pagos button,
-#agregarMetodoPago {
-    padding: 10px 15px;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-
 /* =====================================================
    RESPONSIVE (ajuste final para celular y tablet)
    Va al final del archivo a propósito: pisa las reglas anteriores
@@ -764,11 +688,6 @@ html {
     .encabezado-venta {
         flex-wrap: wrap;
         gap: 12px 16px;
-    }
-
-    .btn-volver-contratos {
-        padding: 9px 14px;
-        font-size: 13px;
     }
 
     /* El resumen va debajo de los productos: lo desplaza la página, no una caja con scroll */
@@ -819,7 +738,6 @@ html {
         min-height: 38px;
     }
 
-    .agregarProducto,
     .seleccionarProducto {
         padding: 12px 8px;
     }
@@ -830,14 +748,8 @@ html {
         justify-content: center;
         width: 100%;
         margin-left: 0;
-        padding: 14px 16px;
-        font-size: 14px;
-        font-weight: 700;
     }
 
-    #resumenVenta button {
-        padding: 9px 14px;
-    }
 }
 
 
@@ -887,7 +799,6 @@ html {
 
     #agregarMetodoPago {
         width: 100%;
-        padding: 12px 15px;
     }
 
     .acciones-panel-pagos {
@@ -896,8 +807,8 @@ html {
 
     .acciones-panel-pagos button {
         width: 100%;
-        padding: 13px 15px;
     }
+
 }
 
 

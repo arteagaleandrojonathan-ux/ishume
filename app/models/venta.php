@@ -29,19 +29,29 @@ class Venta{
     }
 
     
+    // Recuperar las cantidades del pedido para iniciar la venta del contrato.
+    public function cantidadesDelPedido($idContrato) {
+        $consulta = $this->db->prepare('SELECT d.idModelo, d.Cantidad
+            FROM ContratoSolicitud sc JOIN DetalleSolicitudCatalogo d USING (idSolicitud)
+            WHERE sc.idContrato = ?');
+        $consulta->execute([$idContrato]);
+        return $consulta->fetchAll(PDO::FETCH_KEY_PAIR);
+    }
+
     // Obtener todas las ventas registradas
     public function obtenerVentas() {
 
     $sql = "SELECT
                 v.idVenta,
                 v.idContrato,
+                c.idColegio,
                 v.CantidadPedidos,
                 v.PrecioTotal,
                 v.Estado,
                 c.FechaContrato,
                 c.FechaEvento,
                 c.Evento,
-                col.NombreColegio,
+                COALESCE(col.NombreColegio, 'Evento particular') AS NombreColegio,
                 cli.Nombre,
                 cli.Apellidos
             FROM Ventas v
@@ -49,7 +59,7 @@ class Venta{
                 ON v.idContrato = c.idContrato
             INNER JOIN Cliente cli
                 ON c.idCliente = cli.idCliente
-            INNER JOIN Colegios col
+            LEFT JOIN Colegios col
                 ON c.idColegio = col.idColegio
             ORDER BY CASE v.Estado
                 WHEN 'FINALIZADA' THEN 1
@@ -71,7 +81,7 @@ class Venta{
             $this->db->beginTransaction();
 
             // 1. Verificar que el contrato exista
-            $sqlContrato = "SELECT idContrato, Estado
+            $sqlContrato = "SELECT idContrato, idColegio, Estado
                             FROM Contratos
                             WHERE idContrato = :idContrato
                             LIMIT 1 FOR UPDATE";
@@ -85,6 +95,9 @@ class Venta{
 
             if (!$contrato) {
                 throw new Exception("El contrato indicado no existe.");
+            }
+            if ($contrato['idColegio'] === null) {
+                throw new Exception('El precio del evento se registra en el contrato.');
             }
             if ($contrato['Estado'] === 'CANCELADO') {
                 throw new Exception("No se puede registrar una venta para un contrato cancelado.");
@@ -377,7 +390,8 @@ class Venta{
                 v.CantidadPedidos,
                 v.FechaEntrega,
                 v.FechaLimitePago,
-                v.MotivoAnulacion,
+                a.Motivo AS MotivoAnulacion,
+                a.FechaAnulacion,
                 v.PrecioTotal,
                 v.Estado AS EstadoVenta,
 
@@ -389,7 +403,7 @@ class Venta{
                 c.Condiciones,
                 c.Estado AS EstadoContrato,
 
-                col.NombreColegio,
+                COALESCE(col.NombreColegio, 'Evento particular') AS NombreColegio,
 
                 cli.Nombre,
                 cli.Apellidos,
@@ -406,8 +420,10 @@ class Venta{
             INNER JOIN Cliente cli
                 ON c.idCliente = cli.idCliente
 
-            INNER JOIN Colegios col
+            LEFT JOIN Colegios col
                 ON c.idColegio = col.idColegio
+
+            LEFT JOIN AnularVentas a ON a.idVenta = v.idVenta
 
             WHERE v.idVenta = :idVenta
             LIMIT 1";
@@ -727,15 +743,17 @@ class Venta{
 
             // 3. Anular la venta y guardar el motivo
             $sqlAnular = "UPDATE Ventas
-                      SET Estado = 'ANULADA', MotivoAnulacion = :motivo
+                      SET Estado = 'ANULADA'
                       WHERE idVenta = :idVenta";
 
             $consultaAnular = $this->db->prepare($sqlAnular);
 
             $consultaAnular->execute([
-                ':idVenta' => $idVenta,
-                ':motivo' => $motivo
+                ':idVenta' => $idVenta
             ]);
+
+            $consultaMotivo = $this->db->prepare('INSERT INTO AnularVentas (idVenta, Motivo) VALUES (:idVenta, :motivo)');
+            $consultaMotivo->execute([':idVenta' => $idVenta, ':motivo' => $motivo]);
 
             // 4. Cancelar el contrato asociado
             $sqlContrato = "UPDATE Contratos

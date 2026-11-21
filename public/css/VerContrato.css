@@ -9,7 +9,7 @@
     padding: 25px;
     box-sizing: border-box;
     color: #020202;
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: var(--fuente-ishume, sans-serif);
 }
 
 /* =========================================
@@ -40,41 +40,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-}
-
-.btn-volver-contratos,
-.btn-imprimir-contrato {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 11px 18px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    background: #fff;
-    color: #444;
-    text-decoration: none;
-    font-size: 14px;
-    font-weight: 600;
-    transition: .2s ease;
-}
-
-.btn-volver-contratos:hover {
-    background: #fff7ed;
-    border-color: #F7931E;
-    color: #e47e08;
-}
-
-.btn-imprimir-contrato {
-    gap: 8px;
-    border-color: #f7931e;
-    background: #ffd39e;
-    color: #492800;
-    font-family: inherit;
-    cursor: pointer;
-}
-
-.btn-imprimir-contrato:hover {
-    background: #ffc47d;
 }
 
 /* =========================================
@@ -291,11 +256,6 @@
         font-size: 21px;
     }
 
-    .btn-volver-contratos {
-        width: 100%;
-        box-sizing: border-box;
-    }
-
     .documento-contrato {
         padding: 25px 18px;
         border-radius: 5px;
@@ -349,15 +309,13 @@
 
     /* Ocultar elementos del sistema */
     .menu,
-    .sidebar,
-    .navbar,
-    .menu-boton,
-    .menu-fondo,
-    .encabezado-detalle-contrato,
-    .btn-volver-contratos {
+.sidebar,
+.navbar,
+.menu-boton,
+.menu-fondo,
+.encabezado-detalle-contrato {
         display: none !important;
-    }
-
+}
     /* Liberar los contenedores del sistema */
     .PanelPrincipal,
     .contenido,
@@ -623,13 +581,6 @@
         align-items: center;
         gap: 12px 16px;
         margin-bottom: 18px;
-    }
-
-    .btn-volver-contratos,
-    .btn-imprimir-contrato {
-        width: auto;
-        padding: 10px 16px;
-        font-size: 13px;
     }
 
     .encabezado-detalle-contrato span {

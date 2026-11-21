@@ -1,0 +1,144 @@
+.inicio-dashboard {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    gap: 18px;
+    --inicio-naranja: #f7931e;
+}
+
+.inicio-encabezado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.inicio-encabezado h1 { font-size: clamp(22px, 3vw, 29px); }
+.inicio-encabezado span { color: #62584e; font-size: 14px; }
+
+.inicio-tarjeta {
+    min-width: 0;
+    padding: clamp(14px, 3vw, 24px);
+    background: #fff;
+    border: 1px solid #e7ded3;
+    border-radius: 12px;
+}
+
+.inicio-tarjeta h2 { font-size: 18px; }
+
+.inicio-indicadores {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.inicio-indicador h2 { font-size: 14px; }
+.inicio-indicador > strong { display: block; margin: 7px 0; font-size: clamp(20px, 3vw, 30px); overflow-wrap: anywhere; }
+.inicio-indicador p { color: #62584e; font-size: 13px; }
+.inicio-ganancia { color: #246243; }
+.inicio-perdida { color: #a52720; }
+
+.inicio-resumen {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 14px;
+}
+
+.inicio-descripcion { margin-top: 4px; color: #62584e; font-size: 14px; }
+
+.inicio-leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 14px 0;
+    list-style: none;
+    font-size: 13px;
+}
+
+.inicio-leyenda span {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+}
+
+.color-cuadros { background: var(--inicio-naranja); }
+.color-anuarios { background: #775b42; }
+
+.inicio-ranking { display: grid; gap: 12px; list-style: none; }
+
+.inicio-tendencia svg { display: block; width: 100%; }
+.inicio-tendencia text { fill: #62584e; font-size: 14px; }
+.inicio-guia { stroke: #e7ded3; }
+.linea-cuadros, .linea-anuarios { fill: none; stroke-width: 3; stroke-linejoin: round; }
+.linea-cuadros { stroke: #bf6700; }
+.linea-anuarios { stroke: #775b42; }
+.punto-cuadros { fill: #bf6700; }
+.punto-anuarios { fill: #775b42; }
+.inicio-tendencia summary { cursor: pointer; color: #754000; font-size: 13px; }
+.inicio-tendencia table { width: 100%; margin-top: 8px; text-align: center; font-size: 13px; }
+
+.inicio-circulo {
+    display: grid;
+    place-items: center;
+    width: min(190px, 85%);
+    aspect-ratio: 1;
+    margin: 20px auto;
+    border-radius: 50%;
+    background: conic-gradient(var(--inicio-naranja) 0 var(--porcentaje-cuadros), #775b42 var(--porcentaje-cuadros) 100%);
+}
+
+.inicio-circulo > div {
+    display: grid;
+    place-content: center;
+    width: 72%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #fff;
+    text-align: center;
+}
+
+.inicio-circulo strong { font-size: 30px; }
+.inicio-circulo span { color: #62584e; font-size: 13px; }
+.inicio-participacion { display: grid; gap: 10px; }
+.inicio-participacion strong { float: right; }
+
+.inicio-barra { height: 9px; border-radius: 6px; background: #f4eee8; }
+.inicio-barra span { display: block; height: 100%; border-radius: inherit; }
+
+.inicio-ranking { margin-top: 16px; }
+.inicio-ranking li > div:first-child { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+.inicio-ranking small { color: #62584e; }
+
+/* ---------- Notificaciones de abastecimiento ---------- */
+
+.inicio-contador {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: #ffead1;
+    color: #74420f;
+    font-size: 13px;
+}
+
+.inicio-pedidos ul { list-style: none; margin: 8px 0; }
+.inicio-pedidos li + li { border-top: 1px solid #e7ded3; }
+.inicio-pedidos li a {
+    display: grid;
+    gap: 3px;
+    padding: 10px 0;
+    color: inherit;
+    text-decoration: none;
+}
+.inicio-pedidos li a:hover strong { text-decoration: underline; }
+.inicio-pedidos li span { color: #62584e; font-size: 13px; }
+.inicio-enlace { color: #754000; font-size: 14px; font-weight: 600; }
+
+@media (max-width: 920px) {
+    .inicio-resumen { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 620px) {
+    .inicio-indicadores { grid-template-columns: minmax(0, 1fr); }
+}

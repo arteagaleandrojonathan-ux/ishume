@@ -137,22 +137,40 @@ class Contrato {
 
 
 
-    public function registrarContrato($cliente, $contrato) {
+    // Solo los pedidos con compras registradas pueden iniciar un contrato.
+    public function pedidoParaContrato($idSolicitud) {
+        $consulta = $this->db->prepare("SELECT s.Nombre, s.Colegio, s.GradoSeccion, sc.idContrato,
+            (SELECT MIN(c.idColegio) FROM Colegios c WHERE c.NombreColegio = s.Colegio) AS idColegio
+            FROM SolicitudesCatalogo s
+            LEFT JOIN ContratoSolicitud sc USING (idSolicitud)
+            WHERE s.idSolicitud = ? AND s.Estado <> 'DESCARTADA'
+            AND EXISTS (SELECT 1 FROM ComprasSolicitud cs WHERE cs.idSolicitud = s.idSolicitud)");
+        $consulta->execute([$idSolicitud]);
+        return $consulta->fetch(PDO::FETCH_ASSOC);
+    }
+
+    public function registrarContrato($cliente, $contrato, $idSolicitud = null) {
 
         try{
 
             $this->db->beginTransaction();
 
-            //Verificar que el colegio exita 
-            $sqlColegio = 'SELECT idColegio
-            FROM Colegios
-            Where idColegio = :idColegio';
+            if ($idSolicitud) {
+                $bloqueo = $this->db->prepare('SELECT idSolicitud FROM SolicitudesCatalogo WHERE idSolicitud = ? FOR UPDATE');
+                $bloqueo->execute([$idSolicitud]);
+                $pedido = $this->pedidoParaContrato($idSolicitud);
+                if (!$pedido || $pedido['idContrato'] || $contrato['idColegio'] === null) {
+                    throw new DomainException('El pedido ya tiene un contrato o no está disponible.');
+                }
+            }
 
-            $consultaColegio = $this->db->prepare($sqlColegio);
-            $consultaColegio->execute([':idColegio' => $contrato['idColegio'] ]);
+            if ($contrato['idColegio'] !== null) {
+                $consultaColegio = $this->db->prepare('SELECT idColegio FROM Colegios WHERE idColegio = :idColegio');
+                $consultaColegio->execute([':idColegio' => $contrato['idColegio']]);
 
-            if (!$consultaColegio-> fetch(PDO::FETCH_ASSOC)){
-                throw new Exception ('El colegio no se encontro');
+                if (!$consultaColegio->fetchColumn()) {
+                    throw new Exception('Selecciona un colegio para el contrato.');
+                }
             }
 
             //verificar que el distrito exista 
@@ -219,9 +237,9 @@ class Contrato {
             $idContrato = 'CT-' . str_pad($numeroContrato, 5, '0', STR_PAD_LEFT);
 
             $sqlContrato = "INSERT INTO Contratos
-                (idContrato, idCliente, idColegio, idDistrito, Evento, Servicio, Direccion,
+                (idContrato, idCliente, idColegio, GradoSeccion, MontoEvento, idDistrito, Evento, Servicio, Direccion,
                 FechaContrato, FechaEvento, Condiciones, Estado)
-                VALUES (:idContrato, :idCliente, :idColegio,:idDistrito, :Evento, :Servicio, :Direccion,
+                VALUES (:idContrato, :idCliente, :idColegio, :GradoSeccion, :MontoEvento, :idDistrito, :Evento, :Servicio, :Direccion,
                 NOW(), :FechaEvento, :Condiciones, 'PROCESO')";
             
             $consultaContrato = $this->db->prepare($sqlContrato);
@@ -229,6 +247,8 @@ class Contrato {
                 ':idContrato' => $idContrato,
                 ':idCliente' => $idCliente,
                 ':idColegio' => $contrato['idColegio'],
+                ':GradoSeccion' => $contrato['GradoSeccion'] === '' ? null : $contrato['GradoSeccion'],
+                ':MontoEvento' => $contrato['MontoEvento'],
                 ':idDistrito' => $contrato['idDistrito'],
                 ':Evento' => $contrato['Evento'],
                 ':Servicio' => $contrato['Servicio'],
@@ -239,6 +259,11 @@ class Contrato {
             ]);
         
             
+            if ($idSolicitud) {
+                $vincular = $this->db->prepare('INSERT INTO ContratoSolicitud (idSolicitud, idContrato) VALUES (?, ?)');
+                $vincular->execute([$idSolicitud, $idContrato]);
+            }
+
             $this->db->commit();
             return $idContrato;
 
@@ -261,6 +286,9 @@ class Contrato {
                 c.Direccion,
                 c.FechaContrato,
                 c.FechaEvento,
+                c.GradoSeccion,
+                c.MontoEvento,
+                c.FechaCumplimiento,
                 CASE
                     WHEN v.Estado IN ('ANULADA', 'CANCELADA') THEN 'CANCELADO'
                     WHEN c.Estado = 'PROCESO' AND v.idVenta IS NOT NULL THEN 'FINALIZADO'
@@ -279,7 +307,7 @@ class Contrato {
 
             FROM Contratos c
 
-            INNER JOIN Colegios col
+            LEFT JOIN Colegios col
                 ON c.idColegio = col.idColegio
 
             INNER JOIN Cliente cli
@@ -310,10 +338,21 @@ class Contrato {
         return $consulta->rowCount() === 1;
     }
 
+    public function confirmarEventoCumplido($idContrato) {
+        $sql = "UPDATE Contratos c
+                SET Estado = 'FINALIZADO', FechaCumplimiento = NOW()
+                WHERE c.idContrato = :idContrato AND c.idColegio IS NULL
+                  AND c.Estado = 'PROCESO' AND c.FechaCumplimiento IS NULL AND c.MontoEvento > 0
+                  AND NOT EXISTS (SELECT 1 FROM Ventas v WHERE v.idContrato = c.idContrato)";
+        $consulta = $this->db->prepare($sql);
+        $consulta->execute([':idContrato' => $idContrato]);
+        return $consulta->rowCount() === 1;
+    }
+
     public function obtenerContratoPorId($idContrato) {
 
         $sql = "SELECT
-                c.idContrato,c.Evento,c.Servicio,c.Direccion,c.FechaContrato,c.FechaEvento,c.Condiciones,c.Estado,
+                c.idContrato,c.Evento,c.Servicio,c.Direccion,c.FechaContrato,c.FechaEvento,c.Condiciones,c.Estado,c.GradoSeccion,c.MontoEvento,
 
                 cli.Nombre,cli.Apellidos,cli.Testigo,cli.TipoDOI,cli.NumDOI,cli.Telefono,cli.Correo,cli.Direccion AS DireccionCliente,
 
@@ -367,7 +406,7 @@ class Contrato {
         FROM Contratos c
         INNER JOIN Cliente cli
         ON c.idCliente = cli.idCliente
-        INNER JOIN Colegios col
+        LEFT JOIN Colegios col
         ON c.idColegio = col.idColegio
         INNER JOIN Distritos d
         ON c.idDistrito = d.idDistrito
@@ -480,15 +519,18 @@ class Contrato {
     }
 
     public function obtenerProximosEventos() {
-        $sql = "SELECT c.idContrato,col.NombreColegio,c.Evento,pr.NomProvincia,c.FechaEvento,
+        $sql = "SELECT c.idContrato,COALESCE(col.NombreColegio, CONCAT(cli.Nombre, ' ', cli.Apellidos)) AS ColegioCliente,
+                    c.Evento,pr.NomProvincia,c.FechaEvento,
                     DATEDIFF(c.FechaEvento, CURDATE()) AS DiasRestantes
 
                 FROM Contratos c
 
-                INNER JOIN Ventas v
+                INNER JOIN Cliente cli ON cli.idCliente = c.idCliente
+
+                LEFT JOIN Ventas v
                 ON c.idContrato = v.idContrato
 
-                INNER JOIN Colegios col
+                LEFT JOIN Colegios col
                 ON c.idColegio = col.idColegio
 
                 INNER JOIN Distritos d
@@ -497,8 +539,8 @@ class Contrato {
                 INNER JOIN Provincias pr
                 ON d.idProvincia = pr.idProvincia
 
-                WHERE c.Estado = 'FINALIZADO'
-                AND v.Estado IN ('PENDIENTE', 'FINALIZADA')
+                WHERE c.Estado <> 'CANCELADO' AND c.FechaCumplimiento IS NULL
+                AND (v.Estado IN ('PENDIENTE', 'FINALIZADA') OR (c.idColegio IS NULL AND v.idVenta IS NULL))
                 AND c.FechaEvento >= CURDATE()
                 AND c.FechaEvento <= DATE_ADD(CURDATE(), INTERVAL 30 DAY)
 
@@ -514,7 +556,7 @@ class Contrato {
         $fechaInicio = sprintf('%04d-%02d-01', $anio, $mes);
         $fechaFin = date('Y-m-d', strtotime($fechaInicio . ' +1 month'));
 
-        $sql = "SELECT c.idContrato,col.NombreColegio,v.PrecioTotal,v.FechaLimitePago,
+        $sql = "SELECT c.idContrato,COALESCE(col.NombreColegio, c.Evento) AS NombreColegio,v.PrecioTotal,v.FechaLimitePago,
                     COALESCE(p.TotalPagado, 0) AS TotalPagado,
 
                     GREATEST(v.PrecioTotal - COALESCE(p.TotalPagado, 0),0) AS Saldo,
@@ -524,7 +566,7 @@ class Contrato {
                 FROM Ventas v
                 INNER JOIN Contratos c
                 ON v.idContrato = c.idContrato
-                INNER JOIN Colegios col
+                LEFT JOIN Colegios col
                 ON c.idColegio = col.idColegio
                 LEFT JOIN (
                     SELECT idContrato, SUM(Monto) AS TotalPagado
@@ -555,12 +597,12 @@ class Contrato {
         $fechaInicio = sprintf('%04d-%02d-01', $anio, $mes);
         $fechaFin = date('Y-m-d', strtotime($fechaInicio . ' +1 month'));
 
-        $sql = "SELECT p.idPago,p.FechaPago,p.idContrato,col.NombreColegio,mp.NombreMetodo,p.Monto
+        $sql = "SELECT p.idPago,p.FechaPago,p.idContrato,COALESCE(col.NombreColegio, c.Evento) AS NombreColegio,mp.NombreMetodo,p.Monto
 
                 FROM Pago p
                 INNER JOIN Contratos c
                 ON p.idContrato = c.idContrato
-                INNER JOIN Colegios col
+                LEFT JOIN Colegios col
                 ON c.idColegio = col.idColegio
                 INNER JOIN MetodoPago mp
                 ON p.idMetodoPago = mp.idMetodoPago
@@ -598,6 +640,16 @@ class Contrato {
         $consulta = $this->db->prepare($sql);
         $consulta->execute([':inicio' => $inicio, ':fin' => $fin]);
         return $consulta->fetch(PDO::FETCH_ASSOC);
+    }
+
+    public function obtenerTotalEventosCumplidos($mes, $anio) {
+        $inicio = sprintf('%04d-%02d-01', $anio, $mes);
+        $fin = date('Y-m-d', strtotime($inicio . ' +1 month'));
+        $consulta = $this->db->prepare("SELECT COALESCE(SUM(MontoEvento), 0) FROM Contratos
+            WHERE idColegio IS NULL AND Estado = 'FINALIZADO'
+              AND FechaCumplimiento >= :inicio AND FechaCumplimiento < :fin");
+        $consulta->execute([':inicio' => $inicio, ':fin' => $fin]);
+        return (float)$consulta->fetchColumn();
     }
 
     public function obtenerResumenMensual($mes, $anio) {

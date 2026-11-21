@@ -23,19 +23,6 @@
         color: #777;
     }
 
-    .btn-volver {
-        display: inline-block;
-        padding: 11px 18px;
-        background: #F7931E;
-        color: white;
-        text-decoration: none;
-        border-radius: 6px;
-    }
-
-    .btn-volver:hover {
-        background: #df8014;
-    }
-
     .resumen-listado {
         margin-bottom: 20px;
     }
@@ -156,46 +143,12 @@
         }
     }
 
-    .btn-volver-contratos {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-
-        padding: 6px 10px;
-        border: 1px solid #d8d3cd;
-        border-radius: 6px;
-
-        color: #333;
-        background: white;
-        text-decoration: none;
-        font-size: 11px;
-        white-space: nowrap;
-        transition: 0.2s;
-    }
-
-    .btn-volver-contratos:hover {
-        background: #f4f1ed;
-    }
-
-
     /*BOTON PARA VER DETALLE VENTA*/
     .btn-ver-detalle {
         display: inline-block;
-        padding: 5px 7px;
 
-        border-radius: 5px;
-        background: #F7931E;
-        color: #171717;
 
-        text-decoration: none;
-        font-size: 10px;
-        font-weight: 600;
         white-space: nowrap;
-        transition: 0.2s;
-    }
-
-    .btn-ver-detalle:hover {
-        background: #e9820e;
     }
 
     .resumen-ventas {
@@ -287,11 +240,6 @@
             font-size: 24px;
         }
 
-        .btn-volver-contratos {
-            padding: 9px 14px;
-            font-size: 13px;
-        }
-
         /* La tarjeta de total ocupa todo el ancho */
 
         .resumen-listado div {
@@ -315,40 +263,12 @@
             padding: 12px 10px;
         }
 
-        .btn-ver-detalle {
-            padding: 9px 12px;
-            font-size: 11px;
-        }
-
         .ventas-vacias {
             padding: 32px 16px;
         }
     }
 
 /* BOTÓN PARA ANULAR VENTA */
-.btn-anular-venta {
-    display: inline-block;
-    padding: 5px 7px;
-
-    border: 1px solid #c0392b;
-    border-radius: 5px;
-    background: #fff;
-    color: #c0392b;
-
-    text-decoration: none;
-    font-size: 10px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: 0.2s;
-}
-
-.btn-anular-venta:hover {
-    background: #c0392b;
-    color: #171717;
-    border-color: #c0392b;
-}
-
 /* ORGANIZACIÓN DE LOS BOTONES */
 .acciones-venta {
     display: flex;
@@ -366,11 +286,9 @@
     flex-shrink: 0;
 }
 
-.acciones-venta .btn-ver-detalle,
-.acciones-venta .btn-anular-venta {
+.acciones-venta .btn-ver-detalle {
     flex-shrink: 0;
 }
-
 /* RESPONSIVE */
 @media (max-width: 768px) {
     .acciones-venta {
@@ -378,11 +296,6 @@
         flex-wrap: nowrap;
     }
 
-    .acciones-venta .btn-ver-detalle,
-    .acciones-venta .btn-anular-venta {
-        padding: 9px 10px;
-        font-size: 11px;
-    }
 }
 
 /* FILTRO DE VENTAS */

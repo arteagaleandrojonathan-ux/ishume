@@ -1,12 +1,17 @@
 
 <?php
 
+$verEventos = ($_GET['tipo'] ?? '') === 'evento';
+$contratos = array_filter($contratos, function ($contrato) use ($verEventos) {
+    return (($contrato['NombreColegio'] ?? null) === null) === $verEventos;
+});
+
 $contratosConVenta = array_filter($contratos, function ($contrato) {
     return $contrato['EstadoContrato'] === 'FINALIZADO';
 });
 
-$contratosSinVenta = array_filter($contratos, function ($contrato) {
-    return $contrato['EstadoContrato'] === 'PROCESO';
+$contratosSinVenta = array_filter($contratos, function ($contrato) use ($verEventos) {
+    return $verEventos ? $contrato['EstadoContrato'] !== 'CANCELADO' && empty($contrato['FechaCumplimiento']) : $contrato['EstadoContrato'] === 'PROCESO';
 });
 
 $contratosCancelados = array_filter($contratos, function ($contrato) {
@@ -17,7 +22,14 @@ $grupos = [
     'con-ventas' => ['titulo' => 'Con venta', 'registros' => $contratosConVenta],
     'cancelados' => ['titulo' => 'Cancelados', 'registros' => $contratosCancelados],
 ];
+if ($verEventos) {
+    $cumplidos = array_filter($contratos, function ($contrato) {
+        return $contrato['EstadoContrato'] === 'FINALIZADO' && !empty($contrato['FechaCumplimiento']);
+    });
+    $grupos = ['cumplidos' => ['titulo' => 'Cumplidos', 'registros' => $cumplidos], 'cancelados' => $grupos['cancelados']];
+}
 $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
+$mostrarCumplidos = $verEventos && ($_GET['cumplido'] ?? '') === '1';
 
 ?>
 
@@ -26,14 +38,28 @@ $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
     <!-- ENCABEZADO -->
     <header class="encabezado-lista-contratos">
         <div>
-            <h1>Contratos</h1>
-            <span>Administración de registros</span>
+            <h1>Registro contractual</h1>
         </div>
 
-        <a href="index.php?opcion=contratos" class="btn-volver-contratos">
-            ← Volver
+        <a href="index.php?opcion=contratos" class="btn btn-sm accion-ishume btn-neutro-ishume accion-volver">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>Volver</span>
         </a>
     </header>
+
+    <nav class="selector-registros selector-tipo-listado" aria-label="Tipo de contrato">
+        <a class="btn-selector<?= $verEventos ? '' : ' activo' ?>" href="index.php?opcion=listaContratos">Colegios</a>
+        <a class="btn-selector<?= $verEventos ? ' activo' : '' ?>" href="index.php?opcion=listaContratos&amp;tipo=evento">Eventos</a>
+    </nav>
+
+    <?php if ($mostrarCumplidos): ?>
+        <p class="aviso-anulacion" role="status">El evento se marcó como cumplido.</p>
+    <?php elseif ($verEventos && isset($_GET['errorCumplir'])): ?>
+        <p class="aviso-anulacion aviso-anulacion-error" role="alert">No se pudo confirmar el evento. Revisa que siga vigente y tenga un precio registrado.</p>
+    <?php endif; ?>
+
+    <?php if ($verEventos && ($_GET['registrado'] ?? '') === '1'): ?>
+        <p class="aviso-anulacion" role="status">El contrato de evento se registró correctamente.</p>
+    <?php endif; ?>
 
     <?php if ($mostrarCancelados): ?>
         <p class="aviso-anulacion" role="status">El contrato se canceló correctamente.</p>
@@ -49,14 +75,16 @@ $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
             <span>Total de contratos</span>
         </div>
 
+        <?php if (!$verEventos): ?>
         <div class="resumen-item con-venta">
             <strong><?= count($contratosConVenta) ?></strong>
             <span>Con venta</span>
         </div>
+        <?php endif; ?>
 
         <div class="resumen-item sin-venta">
             <strong><?= count($contratosSinVenta) ?></strong>
-            <span>Sin venta</span>
+            <span><?= $verEventos ? 'Vigentes' : 'Sin venta' ?></span>
         </div>
 
         <div class="resumen-item cancelados">
@@ -69,7 +97,7 @@ $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
 <div class="buscador-colegio-contratos">
 
     <label for="buscarColegioContrato">
-        Buscar por colegio
+        Buscar por colegio o cliente
     </label>
 
     <div class="buscador-colegio-input">
@@ -79,11 +107,11 @@ $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
         <input
             type="search"
             id="buscarColegioContrato"
-            placeholder="Escribe el nombre del colegio..."
+            placeholder="Escribe el nombre del colegio o cliente..."
             autocomplete="off"
         >
 
-        <button type="button" id="limpiarBusquedaColegio">
+        <button type="button" id="limpiarBusquedaColegio" class="btn btn-sm accion-ishume btn-neutro-ishume">
             Limpiar
         </button>
 
@@ -95,15 +123,21 @@ $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
     <nav class="selector-registros">
        
 
-        <button type="button" class="btn-selector<?= $mostrarCancelados ? '' : ' activo' ?>" data-vista="sin-ventas">
-            Sin venta
+        <button type="button" class="btn-selector<?= $mostrarCancelados || $mostrarCumplidos ? '' : ' activo' ?>" data-vista="sin-ventas">
+            <?= $verEventos ? 'Vigentes' : 'Sin venta' ?>
             <span><?= count($contratosSinVenta) ?></span>
         </button>
         
+        <?php if ($verEventos): ?>
+        <button type="button" class="btn-selector<?= $mostrarCumplidos ? ' activo' : '' ?>" data-vista="cumplidos">
+            Cumplidos <span><?= count($cumplidos) ?></span>
+        </button>
+        <?php else: ?>
          <button type="button" class="btn-selector " data-vista="con-ventas">
             Con venta
             <span><?= count($contratosConVenta) ?></span>
         </button>
+        <?php endif; ?>
         <button type="button" class="btn-selector<?= $mostrarCancelados ? ' activo' : '' ?>" data-vista="cancelados">
             Cancelados
             <span><?= count($contratosCancelados) ?></span>
@@ -111,12 +145,12 @@ $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
     </nav>
 
     <!-- CONTRATOS SIN VENTA -->
-    <section class="grupo-contratos vista-registros<?= $mostrarCancelados ? '' : ' activa' ?>" id="sin-ventas">
+    <section class="grupo-contratos vista-registros<?= $mostrarCancelados || $mostrarCumplidos ? '' : ' activa' ?>" id="sin-ventas">
 
         <header class="titulo-grupo">
             <div>
-                <h2>Sin venta</h2>
-                <span>Contratos pendientes de registrar productos</span>
+                <h2><?= $verEventos ? 'Eventos vigentes' : 'Sin venta' ?></h2>
+                <?php if (!$verEventos): ?><span>Contratos pendientes de registrar productos</span><?php endif; ?>
             </div>
 
             <span class="contador-contratos pendiente">
@@ -129,7 +163,7 @@ $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
             <?php if (empty($contratosSinVenta)): ?>
 
                 <p class="mensaje-sin-contratos">
-                    No hay contratos sin venta.
+                    <?= $verEventos ? 'No hay eventos vigentes.' : 'No hay contratos sin venta.' ?>
                 </p>
 
             <?php else: ?>
@@ -139,6 +173,7 @@ $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
                         <tr>
                             <th>Colegio / Cliente</th>
                             <th>Evento</th>
+                            <?php if ($verEventos): ?><th>Precio</th><?php endif; ?>
                             <th>Estado</th>
                             <th>Acción</th>
                         </tr>
@@ -147,11 +182,14 @@ $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
                     <tbody>
                         <?php foreach ($contratosSinVenta as $contrato): ?>
 
-                            <tr data-colegio="<?= htmlspecialchars($contrato['NombreColegio'], ENT_QUOTES, 'UTF-8') ?>">
+                            <tr data-colegio="<?= htmlspecialchars(($contrato['NombreColegio'] ?? '') . ' ' . $contrato['Nombre'] . ' ' . $contrato['Apellidos']) ?>">
                                 <td>
                                     <div class="dato-principal">
-                                        <?= htmlspecialchars($contrato['NombreColegio']) ?>
+                                        <?= htmlspecialchars($contrato['NombreColegio'] ?? 'Evento particular') ?>
                                     </div>
+                                    <?php if (($contrato['GradoSeccion'] ?? '') !== ''): ?>
+                                        <div class="dato-secundario"><?= htmlspecialchars($contrato['GradoSeccion']) ?></div>
+                                    <?php endif; ?>
 
                                     <div class="dato-secundario">
                                         <?= htmlspecialchars($contrato['Nombre'] . ' ' . $contrato['Apellidos']) ?>
@@ -169,6 +207,10 @@ $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
                                     </div>
                                 </td>
 
+                                <?php if ($verEventos): ?>
+                                    <td><?= isset($contrato['MontoEvento']) ? 'S/ ' . number_format((float)$contrato['MontoEvento'], 2) : 'Sin precio registrado' ?></td>
+                                <?php endif; ?>
+
                                 <td>
                                     <span class="estado-contrato <?= strtolower(htmlspecialchars($contrato['EstadoContrato'])) ?>">
                                         <?= htmlspecialchars($contrato['EstadoContrato']) ?>
@@ -177,16 +219,28 @@ $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
                                     
 
                                 <td>
+                                    <a href="index.php?opcion=verContrato&amp;idContrato=<?= urlencode($contrato['idContrato']) ?>"
+                                        class="btn btn-sm accion-ishume btn-neutro-ishume accion-icono" title="Ver contrato"
+                                        aria-label="Ver contrato <?= htmlspecialchars($contrato['idContrato']) ?>">
+                                        <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                                    </a>
+                                    <?php if (!$verEventos): ?>
                                     <a
                                         href="index.php?opcion=nuevaVenta&idContrato=<?= urlencode($contrato['idContrato']) ?>"
-                                        class="btn-registrar-venta"
+                                        class="btn btn-sm accion-ishume btn-ishume"
                                     >
                                         Registrar
                                     </a>
-                                    <button type="button" class="btn-cancelar-contrato"
+                                    <?php endif; ?>
+                                    <?php if ($verEventos && $contrato['EstadoContrato'] === 'PROCESO' && empty($contrato['idVenta']) && (float)($contrato['MontoEvento'] ?? 0) > 0): ?>
+                                        <button type="button" class="btn btn-sm accion-ishume btn-outline-success" data-cumplir-evento="<?= htmlspecialchars($contrato['idContrato']) ?>" data-nombre-evento="<?= htmlspecialchars($contrato['Evento']) ?>"><i class="fa-solid fa-check" aria-hidden="true"></i> Cumplido</button>
+                                    <?php endif; ?>
+                                    <?php if (empty($contrato['idVenta'])): ?>
+                                    <button type="button" class="btn-cancelar-contrato btn btn-sm accion-ishume btn-outline-danger"
                                         data-anular-registro="<?= htmlspecialchars($contrato['idContrato']) ?>">
-                                        Cancelar
+                                        <i class="fa-solid fa-ban" aria-hidden="true"></i> Cancelar
                                     </button>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
 
@@ -195,7 +249,7 @@ $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
                 </table>
             </div>  
                 <p class="mensaje-busqueda-vacia" hidden>
-                    No se encontraron contratos de ese colegio.
+                    No se encontraron contratos para esa búsqueda.
                 </p>              
             <?php endif; ?>
 
@@ -203,7 +257,7 @@ $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
     </section>
 
     <?php foreach ($grupos as $idGrupo => $grupo): ?>
-    <section class="grupo-contratos vista-registros<?= $mostrarCancelados && $idGrupo === 'cancelados' ? ' activa' : '' ?>" id="<?= $idGrupo ?>">
+    <section class="grupo-contratos vista-registros<?= ($mostrarCancelados && $idGrupo === 'cancelados') || ($mostrarCumplidos && $idGrupo === 'cumplidos') ? ' activa' : '' ?>" id="<?= $idGrupo ?>">
 
         <header class="titulo-grupo">
             <div>
@@ -223,7 +277,7 @@ $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
             <?php if (empty($grupo['registros'])): ?>
 
                 <p class="mensaje-sin-contratos">
-                    <?= $idGrupo === 'cancelados' ? 'No hay contratos cancelados.' : 'Todavía no hay contratos con venta.' ?>
+                    <?= $idGrupo === 'cancelados' ? 'No hay contratos cancelados.' : ($idGrupo === 'cumplidos' ? 'Todavía no hay eventos cumplidos.' : 'Todavía no hay contratos con venta.') ?>
                 </p>
 
             <?php else: ?>
@@ -233,7 +287,7 @@ $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
                         <tr>
                             <th>Colegio / Cliente</th>
                             <th>Evento</th>
-                            <th>Venta / Total</th>
+                            <th><?= $verEventos ? 'Precio' : 'Venta / Total' ?></th>
                             <th>Estado</th>
                             <th>Acción</th>
                         </tr>
@@ -242,11 +296,14 @@ $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
                     <tbody>
                         <?php foreach ($grupo['registros'] as $contrato): ?>
 
-                            <tr data-colegio="<?= htmlspecialchars($contrato['NombreColegio'], ENT_QUOTES, 'UTF-8') ?>">
+                            <tr data-colegio="<?= htmlspecialchars(($contrato['NombreColegio'] ?? '') . ' ' . $contrato['Nombre'] . ' ' . $contrato['Apellidos']) ?>">
                                 <td>
                                     <div class="dato-principal">
-                                        <?= htmlspecialchars($contrato['NombreColegio']) ?>
+                                        <?= htmlspecialchars($contrato['NombreColegio'] ?? 'Evento particular') ?>
                                     </div>
+                                    <?php if (($contrato['GradoSeccion'] ?? '') !== ''): ?>
+                                        <div class="dato-secundario"><?= htmlspecialchars($contrato['GradoSeccion']) ?></div>
+                                    <?php endif; ?>
 
                                     <div class="dato-secundario">
                                         <?= htmlspecialchars($contrato['Nombre'] . ' ' . $contrato['Apellidos']) ?>
@@ -265,6 +322,9 @@ $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
                                 </td>
 
                                 <td>
+                                    <?php if ($verEventos): ?>
+                                    <?= isset($contrato['MontoEvento']) ? 'S/ ' . number_format((float)$contrato['MontoEvento'], 2) : 'Sin precio registrado' ?>
+                                    <?php else: ?>
                                     <div class="dato-principal">
                                         <?= htmlspecialchars($contrato['idVenta'] ?? '—') ?>
                                     </div>
@@ -274,32 +334,33 @@ $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
                                         S/ <?= number_format((float)$contrato['PrecioTotal'], 2) ?>
                                     </div>
                                     <?php endif; ?>
+                                    <?php endif; ?>
                                 </td>
                                 
 
                                 <td>
                                     <span class="estado-contrato <?= strtolower(htmlspecialchars($contrato['EstadoContrato'])) ?>">
-                                        <?= htmlspecialchars($contrato['EstadoContrato']) ?>
+                                        <?= $idGrupo === 'cumplidos' ? 'Cumplido' : htmlspecialchars($contrato['EstadoContrato']) ?>
                                     </span>
                                 </td>
                                 <td>
                                         <div class="acciones-contrato">
 
                                             <a href="index.php?opcion=verContrato&idContrato=<?= urlencode($contrato['idContrato']) ?>"
-                                                class="btn-ver-contrato"
+                                                class="btn btn-sm accion-ishume btn-neutro-ishume accion-icono"
                                                 title="Ver contrato" aria-label="Ver contrato <?= htmlspecialchars($contrato['idContrato']) ?>">
                                                 <i class="fa-solid fa-eye" aria-hidden="true"></i>
                                             </a>
 
                                             <a href="index.php?opcion=descargarContratoPDF&idContrato=<?= urlencode($contrato['idContrato']) ?>"
-                                                class="btn-pdf-contrato"
+                                                class="btn btn-sm accion-ishume btn-neutro-ishume accion-icono"
                                                 title="Descargar PDF">
                                                     <i class="fa-solid fa-file-pdf"></i>
                                             </a>
 
                                             <?php if ($contrato['idVenta'] !== null): ?>
                                             <a href="index.php?opcion=ventas&idVenta=<?= urlencode($contrato['idVenta']) ?>"
-                                                 class="btn-ir-venta">
+                                                 class="btn btn-sm accion-ishume btn-neutro-ishume">
                                                 Ir a ventas →
                                             </a>
                                             <?php endif; ?>
@@ -313,7 +374,7 @@ $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
                 </table>
             </div>  
                 <p class="mensaje-busqueda-vacia" hidden>
-                    No se encontraron contratos de ese colegio.
+                    No se encontraron contratos para esa búsqueda.
                 </p>             
             <?php endif; ?>
 
@@ -325,12 +386,41 @@ $mostrarCancelados = ($_GET['cancelado'] ?? '') === '1';
 
 <?php require __DIR__ . '/panelAnulacion.php'; ?>
 
+<?php if ($verEventos): ?>
+    <dialog id="confirmarEvento" class="panel-anulacion subpanel-ishume" aria-labelledby="tituloConfirmarEvento">
+        <form method="post" action="index.php?opcion=confirmarEventoCumplido">
+            <h2 id="tituloConfirmarEvento">Confirmar evento cumplido</h2>
+            <p id="nombreConfirmarEvento"></p>
+            <p>Al confirmar, su precio se sumará al total contratado del mes. El evento pasará a «Cumplidos».</p>
+            <input type="hidden" name="idContrato" id="idConfirmarEvento">
+            <input type="hidden" name="token" value="<?= htmlspecialchars($tokenCumplirEvento ?? '') ?>">
+            <div class="acciones-anulacion pie-subpanel">
+                <button type="button" id="cerrarConfirmarEvento" class="btn btn-sm accion-ishume btn-neutro-ishume accion-volver" autofocus><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>Volver</span></button>
+                <button type="submit" class="btn btn-sm accion-ishume btn-outline-success">Confirmar cumplimiento</button>
+            </div>
+        </form>
+    </dialog>
+    <script>
+        const panelEvento = document.getElementById('confirmarEvento');
+        document.querySelectorAll('[data-cumplir-evento]').forEach(function (boton) {
+            boton.addEventListener('click', function () {
+                document.getElementById('idConfirmarEvento').value = boton.dataset.cumplirEvento;
+                document.getElementById('nombreConfirmarEvento').textContent = boton.dataset.nombreEvento;
+                panelEvento.showModal();
+            });
+        });
+        document.getElementById('cerrarConfirmarEvento').addEventListener('click', function () {
+            panelEvento.close();
+        });
+    </script>
+<?php endif; ?>
+
 <script>
     
 document.addEventListener('DOMContentLoaded', function () {
 
     // Cambiar la sección visible
-    const botones = document.querySelectorAll('.btn-selector');
+    const botones = document.querySelectorAll('.btn-selector[data-vista]');
     const vistas = document.querySelectorAll('.vista-registros');
 
     botones.forEach(function (boton) {

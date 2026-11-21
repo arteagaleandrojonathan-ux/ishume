@@ -66,7 +66,7 @@
     scrollbar-width: thin;
     scrollbar-color: #B8B8B8 #F1F1F1;
 
-    font-family: "Segoe UI", Arial, sans-serif;
+    font-family: var(--fuente-ishume, sans-serif);
     font-size: 14px;
     line-height: 1.5;
 }
@@ -151,6 +151,31 @@
     border: none;
 }
 
+.selector-tipo-contrato {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.selector-tipo-contrato a {
+    padding: 12px;
+    border: 1px solid #ead9c7;
+    border-radius: 8px;
+    background: #fff;
+    color: #563c25;
+    text-align: center;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.selector-tipo-contrato a:hover,
+.selector-tipo-contrato a[aria-current="page"] {
+    border-color: var(--ishume-naranja);
+    background: #fff1df;
+    color: #7b4000;
+}
+
 .seccion-contrato h2,
 .seccion-contrato-detalle h2 {
     margin: 0 0 22px;
@@ -178,6 +203,10 @@
 
     width: 100%;
     margin: 0 0 23px;
+}
+
+.contenedor-contrato .fila-colegio {
+    align-items: start;
 }
 
 /* Fila de una sola columna, si se necesita */
@@ -282,6 +311,27 @@
     resize: vertical;
 }
 
+.contenedor-contrato .campo.campo-condiciones {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+}
+
+.contenedor-contrato .campo-condiciones label {
+    padding: 0;
+}
+
+.contenedor-contrato .campo-condiciones textarea {
+    padding: 10px 12px;
+    border: 1px solid #d8cdc2;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.contenedor-contrato .campo-condiciones textarea:focus {
+    border-color: var(--ishume-naranja);
+    outline: 1px solid var(--ishume-naranja);
+}
+
 /* Campos de solo lectura */
 .contenedor-contrato input[readonly] {
     color: var(--contrato-texto-secundario);
@@ -362,7 +412,6 @@
    9. BOTONES SECUNDARIOS
    ========================================================== */
 
-.boton-secundario,
 #btnAgregarColegio {
     display: inline-flex;
     align-items: center;
@@ -389,18 +438,26 @@
     transition: background-color 0.2s ease;
 }
 
-.boton-secundario:hover,
+.boton-secundario {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    min-height: 38px;
+    max-width: 100%;
+
+    margin-top: 10px;
+}
+
 #btnAgregarColegio:hover {
     background: var(--ishume-naranja-claro);
 }
-
 
 /* ==========================================================
    10. BOTONES PRINCIPALES
    ========================================================== */
 
-.boton-principal,
-#btnRegistrarContrato,
 #btnRegistrarColegio {
     display: inline-flex;
     align-items: center;
@@ -428,8 +485,17 @@
         border-color 0.2s ease;
 }
 
-.boton-principal:hover,
-#btnRegistrarContrato:hover,
+.boton-principal,
+#btnRegistrarContrato {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    min-height: 42px;
+    max-width: 100%;
+}
+
 #btnRegistrarColegio:hover {
     color: var(--contrato-blanco);
     background: var(--ishume-naranja-oscuro);
@@ -446,7 +512,6 @@
    11. BOTÓN CANCELAR DEL MODAL
    ========================================================== */
 
-.boton-cancelar,
 #btnCancelarColegio {
     display: inline-flex;
     align-items: center;
@@ -468,11 +533,17 @@
     cursor: pointer;
 }
 
-.boton-cancelar:hover,
+.boton-cancelar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 40px;
+}
+
 #btnCancelarColegio:hover {
     background: #E3E3E3;
 }
-
 
 /* ==========================================================
    12. ZONA DE ACCIONES DEL CONTRATO
@@ -832,7 +903,7 @@
         color: #000000;
         background: transparent;
 
-        font-family: Arial, sans-serif;
+        font-family: var(--fuente-ishume, sans-serif);
         font-size: 10pt;
 
         border: none;
@@ -976,7 +1047,6 @@
 }
 
 
-
 /* Línea de estado bajo el cuadro: "✓ Colegio seleccionado · Cambiar" */
 .estado-colegio {
     margin-top: 6px;
@@ -999,7 +1069,6 @@
 }
 
 
-
 /* Mensaje de error dentro del modal del colegio */
 .error-modal {
     margin: -8px 0 0;
@@ -1014,10 +1083,7 @@
 /* Botón principal bloqueado mientras se guarda */
 .boton-principal:disabled {
     opacity: 0.6;
-    cursor: not-allowed;
 }
-
-
 
 /* MODAL PARA CONTINUAR CON LA VENTA */
 
@@ -1062,49 +1128,6 @@
     flex-direction: column;
     gap: 12px;
 }
-
-.acciones-modal-venta button {
-    padding: 12px;
-    border: none;
-    border-radius: 7px;
-    cursor: pointer;
-    font-size: 15px;
-}
-
-#btnContinuarVenta {
-    background: #F7931E;
-    color: white;
-}
-
-#btnMasTarde {
-    background: #eee;
-    color: #333;
-}
-
-.btn-volver-contratos {
-     display: inline-flex;
-    align-items: center;
-    justify-content: center;
-
-    min-height: 42px;
-    box-sizing: border-box;
-    padding: 10px 20px;
-
-    border: 1px solid #d8d3cd;
-    border-radius: 6px;
-
-    color: #333;
-    background: white;
-    text-decoration: none;
-    font-size: 14px;
-    white-space: nowrap;
-    transition: 0.2s;
-}
-
-.btn-volver-contratos:hover {
-    background: #f4f1ed;
-}
-
 
 /* ==========================================================
    20. RESPONSIVE (ajuste final para celular y tablet)
@@ -1221,10 +1244,6 @@
         min-height: 46px;
     }
 
-    .btn-volver-contratos {
-        min-height: 44px;
-    }
-
     #btnRegistrarContrato {
         min-width: 0;
     }
@@ -1261,8 +1280,4 @@
         font-size: 20px;
     }
 
-    .acciones-modal-venta button,
-    #btnContinuarVenta {
-        padding: 14px 12px;
-    }
 }

@@ -1,0 +1,395 @@
+/* ---------- Encabezado de compras ---------- */
+
+.solicitudes-catalogo {
+    max-width: 1160px;
+    margin: auto;
+    font-size: .875rem;
+    line-height: 1.45;
+}
+
+.encabezado-solicitudes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+/* ---------- Tarjetas de solicitudes ---------- */
+
+.tarjeta-solicitud {
+    min-width: 0;
+    padding: 14px;
+    margin-bottom: 12px;
+    border: 1px solid #e6dcd1;
+    border-radius: 9px;
+    background: #fff;
+}
+
+.tarjeta-solicitud h2, .tarjeta-solicitud h3 {
+    margin: 0 0 6px;
+}
+
+.tarjeta-solicitud p {
+    margin: 0 0 8px;
+    color: #63574b;
+}
+
+.tarjeta-solicitud ul {
+    padding-inline-start: 22px;
+    margin: 8px 0;
+}
+
+/* ---------- Color de marca para las acciones de Bootstrap ---------- */
+
+.pestanas-solicitudes {
+    --bs-nav-link-color: #4e3724;
+    --bs-nav-link-hover-color: #26180b;
+    --bs-nav-pills-link-active-color: #26180b;
+    --bs-nav-pills-link-active-bg: #ffe0ba;
+}
+
+.pestanas-solicitudes .nav-link {
+    border: 1px solid #e6dcd1;
+    font-weight: 600;
+}
+
+/* ---------- Tabla de productos y listado de solicitudes ---------- */
+
+.tabla-solicitudes-scroll {
+    overflow-x: auto;
+}
+
+.tabla-solicitudes-scroll table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 420px;
+    text-align: start;
+}
+
+.tabla-solicitudes-scroll th, .tabla-solicitudes-scroll td {
+    padding: 7px 9px;
+    text-align: start;
+    border-bottom: 1px solid #ece5de;
+}
+
+/* ---------- Preparación del pedido ---------- */
+
+.encabezado-solicitudes {
+    justify-content: space-between;
+}
+
+.encabezado-solicitudes h1 {
+    margin: 0;
+    font-size: clamp(1.25rem, 2vw, 1.625rem);
+    font-weight: 700;
+}
+
+.tarjeta-solicitud h2 {
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+.tarjeta-solicitud h3,
+.tarjeta-solicitud h4 {
+    font-size: .9375rem;
+    font-weight: 700;
+}
+
+.ficha-mensaje-proveedor h4 {
+    margin-bottom: 3px;
+}
+
+.grupo-pago-solicitud legend {
+    font-size: .9375rem;
+}
+
+.mesa-solicitudes {
+    display: grid;
+    grid-template-columns: minmax(200px, 265px) minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+}
+
+.lista-pedidos {
+    display: grid;
+    gap: 6px;
+    max-height: 530px;
+    overflow: auto;
+}
+
+.lista-pedidos .meta-bandeja {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    font-size: .75rem;
+}
+
+.meta-bandeja span:first-child {
+    white-space: nowrap;
+}
+
+.lista-pedidos a {
+    display: grid;
+    gap: 3px;
+    padding: 10px;
+    color: #211a15;
+    text-decoration: none;
+    border: 1px solid #e6dcd1;
+    border-radius: 6px;
+}
+
+.lista-pedidos a:hover,
+.lista-pedidos a[aria-current="page"] {
+    border-color: #d99040;
+    background: #fff4e6;
+}
+
+.lista-pedidos small,
+.tabla-solicitudes-scroll td small {
+    display: block;
+    color: #63574b;
+}
+
+.importe-solicitud {
+    white-space: nowrap;
+}
+
+.tabla-solicitudes-scroll .importe-solicitud {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.tabla-solicitudes-scroll thead {
+    background: #f6f2ed;
+}
+
+.acciones-revision-solicitud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 10px;
+    margin-top: 8px;
+    border-top: 1px solid #ece5de;
+}
+
+.tarjeta-solicitud .total-solicitud {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 12px 0 18px;
+    padding: 10px;
+    background: #f6f2ed;
+    color: #211a15;
+}
+
+.grupo-pago-solicitud {
+    min-width: 0;
+    padding: 12px;
+    margin: 8px 0 12px;
+    border: 1px solid #e6dcd1;
+    border-radius: 8px;
+    background: #fcfaf7;
+}
+
+.grupo-pago-solicitud legend {
+    padding: 0 6px;
+    font-weight: 700;
+}
+
+.grupo-pago-solicitud label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.grupo-pago-solicitud [hidden] {
+    display: none;
+}
+
+.grupo-pago-solicitud input:not([type="checkbox"]):not([type="hidden"]),
+.grupo-pago-solicitud select,
+.grupo-pago-solicitud textarea {
+    display: block;
+    box-sizing: border-box;
+    max-width: 100%;
+    margin-top: 4px;
+    padding: 7px;
+    border: 1px solid #d9cbbd;
+    border-radius: 5px;
+    background: #fff;
+    font: inherit;
+}
+
+.grupo-pago-solicitud textarea {
+    width: 100%;
+    resize: vertical;
+}
+
+.preparacion-solicitud > div {
+    min-width: 0;
+}
+
+/* ---------- Cabecera del pedido ---------- */
+
+.cabecera-pedido {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+}
+
+.codigo-pedido {
+    color: #63574b;
+    font-size: .85rem;
+    white-space: nowrap;
+}
+
+.datos-pedido {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+}
+
+/* ---------- Mensajes por proveedor ---------- */
+
+.fichas-mensajes-proveedores {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+    align-items: start;
+    gap: 8px;
+}
+
+.ficha-mensaje-proveedor {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 10px 50px 10px 12px;
+    border: 1px solid #e6dcd1;
+    border-radius: 7px;
+    background: #fcfaf7;
+}
+
+.ficha-mensaje-proveedor p {
+    margin: 0;
+    font-size: .85rem;
+}
+
+.editor-mensaje-proveedor {
+    order: 1;
+    flex-basis: 100%;
+    min-width: 0;
+}
+
+.editor-mensaje-proveedor:not([open]) {
+    flex-basis: 0;
+}
+
+.editor-mensaje-proveedor summary {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid #e6dcd1;
+    border-radius: 6px;
+    background: #fff;
+    color: #4e2900;
+    cursor: pointer;
+    list-style: none;
+}
+
+.editor-mensaje-proveedor summary::-webkit-details-marker {
+    display: none;
+}
+
+.editor-mensaje-proveedor textarea {
+    display: block;
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #d9cbbd;
+    border-radius: 6px;
+    resize: vertical;
+    font: inherit;
+}
+
+@media (min-width: 1280px) {
+    .mesa-solicitudes {
+        grid-template-columns: 215px minmax(0, 1fr);
+    }
+}
+
+@media (min-width: 1450px) {
+    .preparacion-solicitud.con-pago {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 255px;
+        align-items: start;
+        gap: 14px;
+    }
+
+    .pago-pedido-solicitud {
+        padding-left: 12px;
+        border-left: 1px solid #e6dcd1;
+    }
+}
+
+@media (max-width: 800px) {
+    .mesa-solicitudes {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lista-pedidos {
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(155px, 45%);
+        max-height: none;
+        padding-bottom: 4px;
+    }
+}
+
+/* ---------- Lectura del pedido en pantallas angostas ---------- */
+
+@media (max-width: 600px) {
+    .tabla-solicitudes-scroll table,
+    .tabla-solicitudes-scroll tbody {
+        display: block;
+        min-width: 0;
+    }
+
+    .tabla-solicitudes-scroll thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .tabla-solicitudes-scroll tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 10px;
+        padding: 9px 0;
+        border-bottom: 1px solid #ece5de;
+    }
+
+    .tabla-solicitudes-scroll tbody td {
+        padding: 0;
+        border: 0;
+        text-align: left;
+        overflow-wrap: anywhere;
+    }
+
+    .tabla-solicitudes-scroll tbody td:first-child {
+        grid-column: 1 / -1;
+    }
+
+    .tabla-solicitudes-scroll td[data-etiqueta]::before {
+        content: attr(data-etiqueta);
+        display: block;
+        color: #63574b;
+        font-size: .78rem;
+    }
+}

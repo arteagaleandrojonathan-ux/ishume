@@ -1,7 +1,7 @@
 <?php
 class DataBase{
     private $host = "localhost";
-    private $db_name = "BD_ISHUME_1";
+    private $db_name = "bd_ishume_1_limpia";
     private $username = "root";
     private $password = "";
 

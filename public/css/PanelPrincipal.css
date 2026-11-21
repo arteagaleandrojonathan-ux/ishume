@@ -10,7 +10,7 @@ html {
 }
 
 body {
-    font-family: "Segoe UI", Arial, sans-serif;
+    font-family: var(--fuente-ishume, sans-serif);
     min-height: 100vh;
     background-color: #F5F3EF;
     color: #1A1A1A;
@@ -26,6 +26,8 @@ img {
    ===================================================== */
 
 .PanelPrincipal {
+    --fondo-menu: #121110;
+    --acento-menu: #f7931e;
     --ancho-menu-lateral: 240px;
     --alto-barra-movil: 0px;
     display: flex;
@@ -54,20 +56,28 @@ img {
     height: 100%;
     flex-shrink: 0;
     overflow-y: auto;        /* si la pantalla es baja, el menú hace scroll */
-    background-color: #171717;
-    padding: 30px 20px;
-    box-shadow: 4px 0 18px rgba(0, 0, 0, 0.12);
+    background-color: var(--fondo-menu);
+    padding: 24px 16px;
+    border-right: 1px solid #302821;
 }
 
 /* LOGO */
 
-.logo {
-    text-align: center;
-    font-size: 27px;
-    font-weight: 700;
-    color: #F4E7D0;
-    margin-bottom: 50px;
-    letter-spacing: 3px;
+.menu .logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 8px 18px;
+    margin-bottom: 17px;
+    border-bottom: 1px solid #3a2e24;
+}
+
+.marca-menu {
+    display: block;
+    flex: 0 0 auto;
+    width: 46px;
+    height: auto;
+    border-radius: 6px;
 }
 
 /* NAVEGACIÓN */
@@ -75,45 +85,52 @@ img {
 .menu nav {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 4px;
 }
 
 .menu nav a {
-    display: block;
-    padding: 13px 17px;
-    color: #E8E5DF;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 12px;
+    color: #eee7df;
     background-color: transparent;
     text-decoration: none;
-    border-radius: 8px;
-    font-size: 15px;
+    border-left: 2px solid transparent;
+    border-radius: 6px;
+    font-size: 14px;
     font-weight: 500;
 
-    transition: background-color 0.25s ease,
-                color 0.25s ease,
-                transform 0.25s ease;
+    transition: background-color 0.18s ease, color 0.18s ease;
 }
 
-/* AL PASAR EL RATÓN */
+.menu nav i {
+    width: 17px;
+    text-align: center;
+    color: #c2b4a5;
+}
 
 .menu nav a:hover {
-    background-color: #F7931E;
-    color: #171717;
-    transform: translateX(3px);
+    background-color: #25201c;
+    color: #fff;
 }
 
 /* APARTADO ACTUALMENTE SELECCIONADO */
 
-.menu nav a.activo {
-    background-color: #F7931E;
-    color: #171717;
+.menu nav a.activo,
+.menu nav a.activo:hover {
+    background-color: #362719;
+    border-left-color: var(--acento-menu);
+    color: #fff5e8;
 }
 
-/* MANTENER EL NARANJA AL PASAR EL RATÓN */
+.menu nav a.activo i {
+    color: var(--acento-menu);
+}
 
-.menu nav a.activo:hover {
-    background-color: #F7931E;
-    color: #171717;
-    transform: translateX(3px);
+.menu a:focus-visible {
+    outline: 2px solid var(--acento-menu);
+    outline-offset: -2px;
 }
 
 /* SUBMENÚ INVENTARIO */
@@ -127,26 +144,26 @@ img {
 
 .subopcion-inventario {
     display: none !important;
-    margin-left: 35px;
+    margin: 3px 0 0 28px;
     padding: 7px 17px !important;
-    color: #A9A49D !important;
+    color: #b9c1cc !important;
     font-size: 13px !important;
-    border-left: 2px solid #F7931E;
+    border-left: 2px solid #555d69;
     border-radius: 0 !important;
 }
 
 /* MOSTRAR PAPELERA AL PASAR POR INVENTARIO */
 
 .menu-inventario:hover .subopcion-inventario,
-.menu-inventario:focus-within .subopcion-inventario {
+.menu-inventario:focus-within .subopcion-inventario,
+.menu-inventario .subopcion-inventario.activo {
     display: block !important;
 }
 
 /* PAPELERA ACTIVA */
 
 .menu nav a.subopcion-inventario.activo {
-    background-color: #F7931E;
-    color: #171717 !important;
+    color: #fff5e8 !important;
 }
 
 
@@ -161,7 +178,7 @@ img {
 
     padding: 32px;
 
-    background-color: #F5F3EF;
+    background-color: #f6f5f2;
 
     overflow: auto;          /* antes "hidden": ahora hace scroll si el contenido es largo */
 }
@@ -255,12 +272,6 @@ img {
         padding: 26px 14px;
     }
 
-    .logo {
-        font-size: 23px;
-        margin-bottom: 36px;
-        letter-spacing: 2px;
-    }
-
     .menu nav a {
         padding: 12px 14px;
     }
@@ -308,16 +319,25 @@ img {
         height: var(--alto-barra-movil);
         padding: 0 16px;
 
-        background-color: #171717;
-        color: #F4E7D0;
-        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+        background-color: var(--fondo-menu);
+        color: #fff;
+        border-bottom: 1px solid #3a2e24;
 
-        font-size: 19px;
+        font-size: 16px;
         font-weight: 700;
-        letter-spacing: 3px;
+        letter-spacing: 2px;
 
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
+    }
+
+    .marca-menu-movil {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 23px;
+        height: auto;
+        border-radius: 4px;
     }
 
     /* Icono de las 3 rayas */
@@ -329,7 +349,7 @@ img {
         width: 24px;
         height: 2px;
         border-radius: 2px;
-        background-color: #F4E7D0;
+        background-color: #e5e7eb;
         transition: transform 0.25s ease, opacity 0.25s ease;
     }
 
@@ -403,20 +423,22 @@ img {
 
     .menu {
         position: fixed;
-        top: 0;
+        top: var(--alto-barra-movil);
         left: 0;
         bottom: 0;
         z-index: 1050;
 
         width: min(280px, 82vw);
-        height: 100%;
-        padding: 26px 18px;
+        height: auto;
+        padding: 16px;
+        visibility: hidden;
 
         transform: translateX(-105%);
-        transition: transform 0.28s ease;
+        transition: transform 0.22s ease, visibility 0.22s;
     }
 
     .menu-toggle:checked ~ .menu {
+        visibility: visible;
         transform: translateX(0);
         box-shadow: 8px 0 28px rgba(0, 0, 0, 0.35);
     }
@@ -485,12 +507,8 @@ img {
 }
 
 
-/* ---------- Pantallas táctiles: sin efecto de "desplazarse" al tocar ---------- */
-
-@media (hover: none) {
-
-    .menu nav a:hover,
-    .menu nav a.activo:hover {
-        transform: none;
+@media (prefers-reduced-motion: reduce) {
+    .menu, .menu nav a, .menu-fondo, .menu-icono, .menu-icono::before, .menu-icono::after {
+        transition: none;
     }
 }

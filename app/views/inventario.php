@@ -13,7 +13,7 @@
             </div>
 
 
-                <button type="submit" class="boton-buscar">
+                <button type="submit" class="boton-buscar btn btn-sm accion-ishume btn-neutro-ishume">
                     Buscar
                 </button>
 
@@ -132,16 +132,16 @@
                 <td ><?= $datos['Color']  ?></td>
                 <td ><?= $datos['NivelEducativo']  ?></td>
                 <td ><?= $datos['Estado']  ?></td>
-                <td>
-                    <a class ="lin-editar "href="?opcion=editar&idModelo=<?=$datos['idModelo'] ?>">Editar</a>
+                <td><div class="acciones-fila-ishume">
+                    <a class="btn btn-sm accion-ishume btn-neutro-ishume accion-icono" aria-label="Editar modelo" title="Editar modelo" href="?opcion=editar&idModelo=<?=$datos['idModelo'] ?>"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></a>
                     <button type="button"
-                        class="boton-baja"
+                        class="boton-baja btn btn-sm accion-ishume btn-outline-danger accion-icono" aria-label="Dar de baja" title="Dar de baja"
                         data-id="<?= $datos['idModelo'] ?>"
                         data-nombre="<?= htmlspecialchars($datos['NombreMaterial']) ?>"
                         data-stock="<?= $datos['Cantidad'] ?>">
-                            Dar de baja
+                            <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
                     </button>
-                </td>
+                </div></td>
 
             </tr>
         <?php endforeach; ?>

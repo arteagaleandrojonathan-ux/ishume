@@ -29,11 +29,10 @@
         <header class="encabezado-ventas">
             <div>
                 <h1>Ventas</h1>
-                <p>Ventas registradas en el sistema.</p>
             </div>
 
-            <a href="index.php?opcion=contratos" class="btn-volver-contratos">
-                ← Volver 
+            <a href="index.php?opcion=resumenVentas" class="btn btn-sm accion-ishume btn-neutro-ishume">
+                Resumen de ventas
             </a>
         </header>
 
@@ -95,7 +94,7 @@
                             <tr>
                                 <th>Código</th>
                                 <th>Contrato</th>
-                                <th>Colegio</th>
+                                <th>Colegio / Tipo</th>
                                 <th>Cliente</th>
                                 <th>Fecha contrato</th>
                                 <th>Cantidad</th>
@@ -152,15 +151,15 @@
                                         <div class="acciones-venta">
 
                                             <a href="index.php?opcion=detalleVenta&idVenta=<?= urlencode($venta['idVenta']) ?>"
-                                                class="btn-ver-detalle">
+                                                class="btn-ver-detalle btn btn-sm accion-ishume btn-neutro-ishume">
                                                 Ver
                                             </a>
 
                                             <?php if (strtoupper(trim($venta['Estado'])) == 'PENDIENTE'): ?>
 
-                                                <button type="button" class="btn-anular-venta"
+                                                <button type="button" class="btn btn-sm accion-ishume btn-outline-danger"
                                                     data-anular-registro="<?= escapar($venta['idVenta']) ?>">
-                                                    Anular
+                                                    <i class="fa-solid fa-ban" aria-hidden="true"></i> Anular
                                                 </button>
                                             <?php endif; ?>
 

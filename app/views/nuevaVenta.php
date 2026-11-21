@@ -4,7 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nueva venta - ISHUME</title>
+    <?php require __DIR__ . '/recursosVistas.php'; ?>
     <link rel="stylesheet" href="css/nuevaVenta.css">
+    <link rel="stylesheet" href="css/tipografia.css">
+    <link rel="stylesheet" href="css/avisos.css">
+    <link rel="stylesheet" href="css/componentesVistas.css">
+    <script src="js/avisos.js" defer></script>
 </head>
 <body>
 
@@ -20,8 +25,8 @@
                     <strong><?= htmlspecialchars($idContrato) ?></strong>
                 </p>
             </div>
-            <a href="index.php?opcion=listaContratos" class="btn-volver-contratos">    
-                ← Volver
+            <a href="index.php?opcion=listaContratos" class="btn btn-sm accion-ishume btn-neutro-ishume accion-volver">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>Volver</span>
             </a>
         </header>
 
@@ -124,7 +129,7 @@
 
                             <button
                                 type="button"
-                                class="agregarProducto"
+                                class="agregarProducto btn btn-sm accion-ishume btn-ishume"
                                 data-id="<?= htmlspecialchars($producto['idModelo']) ?>"
                                 data-nombre="<?= htmlspecialchars($producto['NombreMaterial']) ?>"
                                 data-precio="<?= htmlspecialchars($producto['Precio']) ?>"
@@ -145,7 +150,7 @@
 
                 <h2>Resumen de venta</h2>
 
-                <div id="resumenVenta">
+                <div id="resumenVenta" data-productos-pedido="<?= htmlspecialchars(json_encode($productosPedido), ENT_QUOTES, 'UTF-8') ?>">
                     <p>Aún no has agregado productos.</p>
                 </div>
 
@@ -161,7 +166,7 @@
                 <button
                     type="button"
                     id="registrarVenta"
-                    class="boton-registrar-venta"
+                    class="boton-registrar-venta btn btn-sm accion-ishume btn-ishume"
                     data-id-contrato="<?= htmlspecialchars($idContrato) ?>"
                     disabled
                 >
@@ -177,9 +182,11 @@
     <!-- PANEL DE REGISTRO DE PAGOS -->
         <div id="panelPagos" class="panel-pagos" hidden>
 
-            <div class="contenido-panel-pagos">
+            <div class="contenido-panel-pagos subpanel-ishume">
 
-                <h2>Registrar pago</h2>
+                <header class="cabecera-subpanel">
+                    <h2>Registrar pago</h2>
+                </header>
 
                 <p>
                     Total de la venta:
@@ -231,7 +238,7 @@
 
                 </div>
 
-                <button type="button" id="agregarMetodoPago">
+                <button type="button" id="agregarMetodoPago" class="btn btn-sm accion-ishume btn-neutro-ishume">
                     + Agregar otro método de pago
                 </button>
 
@@ -249,13 +256,13 @@
 
                 </div>
 
-                <div class="acciones-panel-pagos">
+                <div class="acciones-panel-pagos pie-subpanel">
 
-                    <button type="button" id="cancelarPago">
+                    <button type="button" id="cancelarPago" class="btn btn-sm accion-ishume btn-neutro-ishume">
                         Cancelar
                     </button>
 
-                    <button type="button" id="confirmarVenta">
+                    <button type="button" id="confirmarVenta" class="btn btn-sm accion-ishume btn-ishume">
                         Confirmar venta
                     </button>
 

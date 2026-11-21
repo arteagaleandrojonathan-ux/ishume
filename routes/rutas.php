@@ -49,6 +49,12 @@
             $controller = new ContratosController();
             $controller->nuevoContrato();
             break;  
+
+        case 'nuevoContratoEvento':
+            require_once __DIR__ . '/../app/controllers/contratos.php';
+            $controller = new ContratosController();
+            $controller->nuevoContrato(true);
+            break;
              
         case 'obtenerDistritos':
             require_once __DIR__ . '/../app/controllers/contratos.php';
@@ -77,6 +83,12 @@
             require_once __DIR__ . '/../app/controllers/contratos.php';
             $controller = new ContratosController();
             $controller->listaContratos();
+            break;
+
+        case 'confirmarEventoCumplido':
+            require_once __DIR__ . '/../app/controllers/contratos.php';
+            $controller = new ContratosController();
+            $controller->confirmarEventoCumplido();
             break;
 
         case 'cancelarContratoSinVenta':
@@ -114,6 +126,11 @@
             $controller = new VentasController();
             $controller->ventas();
             break; 
+        case 'resumenVentas':
+            require_once __DIR__ . '/../app/controllers/ventas.php';
+            $controller = new VentasController();
+            $controller->resumenVentas();
+            break;
         case 'detalleVenta':
             require_once __DIR__ . '/../app/controllers/ventas.php';
             $controller = new VentasController();
@@ -143,6 +160,17 @@
             $controller->Compra();
             break;
         
+        case 'catalogosProveedores':
+            $vista = 'catalogosProveedores';
+            require_once __DIR__ . '/../app/views/PanelPrincipal.php';
+            break;
+
+        case 'productosPorComprar':
+            require_once __DIR__ . '/../app/controllers/compra.php';
+            $controller = new CompraController();
+            $controller->productosPorComprar();
+            break;
+
         case 'registrosCompra':
             require_once __DIR__ .'/../app/controllers/compra.php';
             $controller = new CompraController();
@@ -150,10 +178,8 @@
             break;
 
         case 'anularCompra':
-            require_once __DIR__ . '/../app/controllers/compra.php';
-            $controller = new CompraController();
-            $controller->AnularCompra();
-            break;    
+            header('Location: index.php?opcion=registrosCompra', true, 303);
+            break;
                     
         case 'registrarCompra':
             require_once __DIR__ . '/../app/controllers/compra.php';

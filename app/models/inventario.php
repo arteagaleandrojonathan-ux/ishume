@@ -182,6 +182,84 @@ class Inventario {
         return $consulta->fetch();
     }
 
+    // Configuración incluye también los modelos archivados.
+    public function buscarParaConfigurar($buscar) {
+        $consulta = $this->db->prepare('SELECT m.idModelo, m.NombreMaterial, m.Estado,
+            m.Precio, m.Cantidad, c.NombreCategoria
+            FROM modelos m JOIN categorias c USING (idCategoria)
+            WHERE m.NombreMaterial LIKE ? OR m.idModelo LIKE ?
+            ORDER BY m.Estado DESC, m.NombreMaterial, m.idModelo');
+        $consulta->execute(['%' . $buscar . '%', '%' . $buscar . '%']);
+        return $consulta->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function obtenerModeloConfiguracion($idModelo) {
+        $consulta = $this->db->prepare('SELECT m.*, pm.idProveedor, pm.PrecioCompra
+            FROM modelos m LEFT JOIN ProveedorModelo pm USING (idModelo) WHERE m.idModelo = ?');
+        $consulta->execute([$idModelo]);
+        return $consulta->fetch(PDO::FETCH_ASSOC);
+    }
+
+    // El modelo y su costo de proveedor se guardan juntos.
+    public function guardarModeloCatalogo($idModelo, $datos) {
+        $nuevo = $idModelo === '';
+        if ($nuevo && (int)$this->db->query("SELECT GET_LOCK(CONCAT(DATABASE(), ':modelos'), 5)")->fetchColumn() !== 1) {
+            throw new DomainException('El catálogo está ocupado. Vuelve a intentar.');
+        }
+
+        try {
+            $this->db->beginTransaction();
+            if ($nuevo) {
+                $numero = 1 + (int)$this->db->query("SELECT MAX(CAST(SUBSTRING(idModelo, 5) AS UNSIGNED))
+                    FROM modelos WHERE idModelo REGEXP '^MOD-[0-9]{3}$'")->fetchColumn();
+                if ($numero > 999) {
+                    throw new DomainException('Se alcanzó el límite de códigos MOD.');
+                }
+                $idModelo = sprintf('MOD-%03d', $numero);
+                $this->db->prepare('INSERT INTO modelos (idModelo, idCategoria, idTipoMarco, NombreMaterial, Precio,
+                    TamañoHorizontal, TamañoVertical, Color, NivelEducativo, Imagen, Cantidad)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)')->execute([
+                    $idModelo, $datos['idCategoria'], $datos['idTipoMarco'], $datos['NombreMaterial'], $datos['Precio'],
+                    $datos['TamañoHorizontal'], $datos['TamañoVertical'], $datos['Color'], $datos['NivelEducativo'], $datos['Imagen']
+                ]);
+            } else {
+                $this->db->prepare('UPDATE modelos SET idCategoria = ?, idTipoMarco = ?, NombreMaterial = ?, Precio = ?,
+                    TamañoHorizontal = ?, TamañoVertical = ?, Color = ?, NivelEducativo = ?, Imagen = COALESCE(?, Imagen)
+                    WHERE idModelo = ?')->execute([
+                    $datos['idCategoria'], $datos['idTipoMarco'], $datos['NombreMaterial'], $datos['Precio'],
+                    $datos['TamañoHorizontal'], $datos['TamañoVertical'], $datos['Color'], $datos['NivelEducativo'],
+                    $datos['Imagen'], $idModelo
+                ]);
+            }
+
+            if ($datos['idProveedor'] === '') {
+                $this->db->prepare('DELETE FROM ProveedorModelo WHERE idModelo = ?')->execute([$idModelo]);
+            } else {
+                $this->db->prepare('INSERT INTO ProveedorModelo (idModelo, idProveedor, PrecioCompra) VALUES (?, ?, ?)
+                    ON DUPLICATE KEY UPDATE idProveedor = VALUES(idProveedor), PrecioCompra = VALUES(PrecioCompra)')
+                    ->execute([$idModelo, $datos['idProveedor'], $datos['PrecioCompra']]);
+            }
+
+            $this->db->commit();
+            return $idModelo;
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        } finally {
+            if ($nuevo) {
+                $this->db->query("SELECT RELEASE_LOCK(CONCAT(DATABASE(), ':modelos'))");
+            }
+        }
+    }
+
+    public function cambiarEstadoCatalogo($idModelo, $activo) {
+        $consulta = $this->db->prepare('UPDATE modelos SET Estado = ? WHERE idModelo = ?');
+        $consulta->execute([(int)$activo, $idModelo]);
+        return $consulta->rowCount() === 1;
+    }
+
     public function actualizarModelo($idModelo,$NombreMaterial,$Precio,$TamañoHorizontal,$TamañoVertical,
         $Color,$NivelEducativo) {
 

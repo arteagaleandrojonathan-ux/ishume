@@ -1,20 +1,20 @@
 Array
 (
-    [token] => 1d59cff5cc214386c7c92cdac37bc3e8
+    [token] => 0130303566efd4bf011ef16e358ee259
+    [TipoContrato] => evento
     [Nombre] => jonathan
     [Apellidos] => arteagaleandro
-    [Testigo] => samir perez
-    [TipoDOI] => DNI
-    [NumDOI] => 87687676
+    [TipoDOI] => 
+    [NumDOI] => 
     [Telefono] => 939438438
     [Correo] => arteagaleandrojonathan@gmail.com
     [DireccionCliente] => AA.HH Satelite Primaveral Mz: N ; Lote: 7
-    [buscarColegio] => A.A.H.H. Beata Melchorita N° 411
-    [idColegio] => CG-00021
     [Evento] => Por la plaza de chincha
     [Servicio] => Promocion
-    [FechaEvento] => 2026-12-12
+    [FechaEvento] => 2026-12-03
     [Direccion] => AA.HH Satelite Primaveral Mz: N ; Lote: 7
     [idProvincia] => PRO-0001
-    [idDistrito] => DIS-0002
+    [idDistrito] => DIS-0001
+    [MontoEvento] => 500
+    [Condiciones] => iojnknmojmjn
 )

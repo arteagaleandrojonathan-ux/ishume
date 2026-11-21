@@ -301,8 +301,9 @@ main form button:hover {
 .campo-filtro select {
     width: 100%;
     height: 42px;
-
-    padding: 12px;
+    padding: 6px 12px;
+    font-size: 14px;
+    line-height: 1.25;
 
     border: 1px solid #BEB7AE;
 
@@ -540,51 +541,7 @@ main form button:hover {
 
 /* CANCELAR */
 
-.boton-cancelar {
-    padding: 10px 20px;
-
-    border-radius: 8px;
-
-    background-color: #FFFFFF;
-
-    border: 1px solid #CFC7BD;
-
-    color: #514B44;
-
-    text-decoration: none;
-
-    transition: 0.2s ease;
-}
-
-
-.boton-cancelar:hover {
-    background-color: #F5F1EA;
-}
-
-
 /* GUARDAR */
-
-.boton-guardar {
-    padding: 10px 22px;
-
-    border: none;
-
-    border-radius: 8px;
-
-    background-color: #B28A5A;
-
-    color: #FFFFFF;
-
-    cursor: pointer;
-
-    transition: 0.2s ease;
-}
-
-
-.boton-guardar:hover {
-    background-color: #967044;
-}
-
 
 /* =====================================================
    MENSAJES DE ERROR
@@ -617,43 +574,7 @@ main form button:hover {
 
 
 /* EDITAR */
-.lin-editar {
-    background-color: #F7931E;
-
-    padding: 8px;
-
-    border-radius: 4px;
-
-    color: #FFFFFF;
-
-    text-decoration: none;
-
-    transition: 0.2s ease;
-}
-
-.lin-editar:hover {
-    background-color: #D97706;
-}
-
-
 /* DAR DE BAJA */
-
-.boton-baja {
-    padding: 9px 8px;
-    border: 1px solid #F7931E;
-    border-radius: 8px;
-    background-color: #FFFFFF;
-    color: #F7931E;
-    cursor: pointer;
-    transition: 0.2s ease;
-}
-
-.boton-baja:hover {
-    background-color: #D97706;
-    border-color: #D97706;
-    color: #FFFFFF;
-}
-
 
 /* =====================================================
    CABECERA INVENTARIO
@@ -668,7 +589,6 @@ main form button:hover {
 
     margin-bottom: 12px;
 }
-
 
 
 /* =====================================================
@@ -744,24 +664,6 @@ main form button:hover {
     color: #24211E;
 
     font-size: 21px;
-}
-
-
-.cerrar-baja {
-    border: none;
-
-    background: none;
-
-    font-size: 28px;
-
-    color: #716B63;
-
-    cursor: pointer;
-}
-
-
-.cerrar-baja:hover {
-    color: #24211E;
 }
 
 
@@ -904,30 +806,6 @@ main form button:hover {
 }
 
 
-.boton-confirmar-baja {
-    padding: 10px 20px;
-
-    border: none;
-
-    border-radius: 8px;
-
-    background-color: #A95353;
-
-    color: #FFFFFF;
-
-    cursor: pointer;
-
-    font-size: 14px;
-
-    transition: 0.2s ease;
-}
-
-
-.boton-confirmar-baja:hover {
-    background-color: #893E3E;
-}
-
-
 /* =====================================================
    FILA CLICABLE + PANEL LATERAL DE DETALLE
    ===================================================== */
@@ -1000,17 +878,7 @@ main form button:hover {
     width: 36px;
     height: 36px;
     margin-top: -6px;
-    background: none;
-    border: none;
-    border-radius: 8px;
-    font-size: 26px;
     line-height: 1;
-    cursor: pointer;
-    color: #6B665F;
-}
-
-.cerrar-detalle:hover {
-    color: #242220;
 }
 
 .imagen-detalle {
@@ -1172,15 +1040,6 @@ main form button:hover {
 
     /* Botones de la tabla más fáciles de tocar */
 
-    .lin-editar {
-        display: inline-block;
-        padding: 9px 12px;
-    }
-
-    .boton-baja {
-        padding: 9px 12px;
-    }
-
     /* Paginación */
 
     .paginacion .flecha {
@@ -1279,13 +1138,6 @@ main form button:hover {
         padding-top: 18px;
     }
 
-    .boton-cancelar,
-    .boton-guardar {
-        width: 100%;
-        text-align: center;
-        padding: 12px 16px;
-    }
-
     /* Botón confirmar baja a todo el ancho */
 
     #formBajaInventario .acciones-baja {
@@ -1294,7 +1146,6 @@ main form button:hover {
 
     .boton-confirmar-baja {
         width: 100%;
-        padding: 12px 16px;
     }
 
     /* Panel de detalle a todo el ancho */

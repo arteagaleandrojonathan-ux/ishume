@@ -58,34 +58,6 @@
     color: var(--detalle-texto-suave);
 }
 
-.btn-volver-detalle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-
-    height: 40px;
-    padding: 0 18px;
-
-    background: #FFFFFF;
-    color: #1A1A1A;
-    border: 1px solid #CFC8BF;
-    border-radius: 10px;
-
-    font-size: 14px;
-    text-decoration: none;
-    white-space: nowrap;
-}
-
-.btn-volver-detalle:hover {
-    background: #F5F3EF;
-}
-
-.btn-volver-detalle:focus-visible {
-    outline: 2px solid var(--ishume-naranja);
-    outline-offset: 2px;
-}
-
-
 /* ---------- Datos del contrato y del cliente ---------- */
 
 .datos-generales-venta {
@@ -351,20 +323,6 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 17px;
-    background: var(--ishume-naranja);
-    color: #fff;
-    border: 1px solid var(--ishume-naranja);
-    border-radius: 9px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: .2s ease;
-}
-
-.acciones-fechas-venta button:hover {
-    background: #df8015;
-    border-color: #df8015;
 }
 
 .modal-fechas-venta {
@@ -412,14 +370,6 @@
     color: var(--detalle-texto-suave);
 }
 
-.cerrar-modal-fechas {
-    border: none;
-    background: transparent;
-    color: #777;
-    font-size: 27px;
-    cursor: pointer;
-}
-
 .campo-fecha-venta {
     display: flex;
     flex-direction: column;
@@ -460,30 +410,6 @@
     justify-content: flex-end;
     gap: 10px;
     margin-top: 25px;
-}
-
-.acciones-modal-fechas button {
-    padding: 11px 17px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-#cancelarModalFechas {
-    background: #fff;
-    border: 1px solid #d8d2ca;
-    color: #444;
-}
-
-#guardarFechasVenta {
-    background: var(--ishume-naranja);
-    border: 1px solid var(--ishume-naranja);
-    color: #fff;
-}
-
-#guardarFechasVenta:hover {
-    background: #df8015;
 }
 
 @media (max-width: 420px) {
@@ -534,11 +460,6 @@
         gap: 12px 16px;
     }
 
-    .btn-volver-detalle {
-        height: 38px;
-        padding: 0 14px;
-    }
-
     /* Tablas */
 
     .tabla-detalle-scroll {
@@ -576,7 +497,6 @@
     .acciones-fechas-venta button {
         width: 100%;
         justify-content: center;
-        padding: 12px 17px;
     }
 
     /* Ventana de edición de fechas */
@@ -626,11 +546,9 @@
 
     .acciones-modal-fechas button {
         width: 100%;
-        padding: 12px 17px;
     }
+
 }
-
-
 
 
 /* =====================================================
@@ -697,20 +615,6 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 12px 20px;
-    background: var(--ishume-naranja);
-    color: #FFFFFF;
-    border: 1px solid var(--ishume-naranja);
-    border-radius: 9px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: .2s ease;
-}
-
-.acciones-nuevo-pago button:hover {
-    background: #DF8015;
-    border-color: #DF8015;
 }
 
 .acciones-nuevo-pago button:focus-visible {
@@ -777,18 +681,8 @@
     width: 36px;
     height: 36px;
     margin: -6px -6px 0 0;
-    border: none;
-    background: transparent;
-    color: #777777;
-    font-size: 27px;
     line-height: 1;
-    cursor: pointer;
 }
-
-.cerrar-modal-pago:hover {
-    color: #1A1A1A;
-}
-
 
 /* Campos del formulario */
 
@@ -848,40 +742,9 @@
     margin-top: 25px;
 }
 
-.acciones-modal-pago button {
-    padding: 11px 17px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: .2s ease;
-}
-
-#cancelarModalPago {
-    background: #FFFFFF;
-    border: 1px solid #D8D2CA;
-    color: #444444;
-}
-
-#cancelarModalPago:hover {
-    background: #F5F3EF;
-}
-
-#guardarPagoAdicional {
-    background: var(--ishume-naranja);
-    border: 1px solid var(--ishume-naranja);
-    color: #FFFFFF;
-}
-
-#guardarPagoAdicional:hover {
-    background: #DF8015;
-}
-
 #guardarPagoAdicional:disabled {
     opacity: .65;
-    cursor: not-allowed;
 }
-
 
 /* =====================================================
    RESPONSIVE - RESUMEN Y MODAL DE PAGOS
@@ -940,7 +803,6 @@
 
     .acciones-modal-pago button {
         width: 100%;
-        padding: 12px 17px;
     }
 
 }

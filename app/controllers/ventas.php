@@ -13,22 +13,38 @@ class VentasController {
     // Mostrar el listado de ventas
     public function ventas() {
 
+        $idVenta = trim($_GET['idVenta']?? '');
+        if ($idVenta === '' && ($_GET['tipo'] ?? '') === 'evento') {
+            header('Location: index.php?opcion=listaContratos&tipo=evento');
+            return;
+        }
         $ventas = $this->AccionModelo->obtenerVentas();
 
-        //comprobar si llegamos desde un contrato en espeficico
-        $idVenta = trim($_GET['idVenta']?? '');
-
         // si se recibe el ID de la venta filtramos la lista de esA VENTA gracias a su ID
-        if($idVenta !==''){
-            $ventas = array_filter($ventas, function($venta) use ($idVenta){
-                return $venta['idVenta'] === $idVenta;
-            });
-            
-        }
+        $ventas = array_filter($ventas, function ($venta) use ($idVenta) {
+            return $idVenta !== '' ? $venta['idVenta'] === $idVenta : $venta['idColegio'] !== null;
+        });
 
         $vista = 'ventas';
 
         require_once __DIR__ . "/../views/PanelPrincipal.php";
+    }
+
+    public function resumenVentas() {
+        require_once __DIR__ . '/../models/contrato.php';
+        $modelo = new Contrato();
+        $mes = filter_input(INPUT_GET, 'mes', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 12]]) ?: (int)date('m');
+        $anio = filter_input(INPUT_GET, 'anio', FILTER_VALIDATE_INT, ['options' => ['min_range' => 2000, 'max_range' => 2100]]) ?: (int)date('Y');
+
+        $resumen = $modelo->obtenerResumenPanel($anio);
+        $resumenMensual = $modelo->obtenerResumenMensual($mes, $anio);
+        $totalEventosCumplidos = $modelo->obtenerTotalEventosCumplidos($mes, $anio);
+        $cobrosDelMes = $modelo->obtenerCobrosDelMes($mes, $anio);
+        $pagosPorVencer = $modelo->obtenerPagosPorVencer($mes, $anio);
+        $ultimosPagos = $modelo->obtenerUltimosPagos($mes, $anio);
+
+        $vista = 'resumenVentas';
+        require_once __DIR__ . '/../views/PanelPrincipal.php';
     }
 
     // Mostrar pantalla para registrar una venta
@@ -42,6 +58,20 @@ class VentasController {
         }
 
         $productos = $this->AccionModelo->obtenerProductosActivos();
+
+        $cantidadesPedido = $this->AccionModelo->cantidadesDelPedido($idContrato);
+        $productosPedido = [];
+        foreach ($productos as $producto) {
+            $idModelo = $producto['idModelo'];
+            if (isset($cantidadesPedido[$idModelo])) {
+                $productosPedido[] = [
+                    'idModelo' => $idModelo,
+                    'nombre' => $producto['NombreMaterial'],
+                    'precio' => (float)$producto['Precio'],
+                    'cantidad' => (int)$cantidadesPedido[$idModelo],
+                ];
+            }
+        }
 
         $metodosPago = $this->AccionModelo->obtenerMetodosPago();
 

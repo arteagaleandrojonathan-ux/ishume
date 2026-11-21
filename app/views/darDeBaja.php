@@ -1,16 +1,16 @@
 
 <div class="modal-baja" id="modalBaja">
 
-    <div class="contenido-baja">
+    <div class="contenido-baja subpanel-ishume">
 
-        <div class="cabecera-baja">
+        <div class="cabecera-baja cabecera-subpanel">
 
             <h2>Dar de baja producto</h2>
 
             <button type="button"
-                    id="cerrarModalBaja"
-                    class="cerrar-baja">
-                ×
+                    id="cerrarModalBaja" aria-label="Cerrar" title="Cerrar"
+                    class="cerrar-baja btn btn-sm accion-ishume btn-neutro-ishume accion-icono">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
 
         </div>
@@ -43,7 +43,7 @@
                     Cantidad a retirar
                 </label>
 
-                <input type="number"
+                <input class="form-control" type="number"
                        name="Cantidad"
                        id="cantidadBaja"
                        min="1"
@@ -60,7 +60,7 @@
                     Motivo de la baja
                 </label>
 
-                <textarea name="Motivo"
+                <textarea class="form-control" name="Motivo"
                           id="motivoBaja"
                           maxlength="500"
                           placeholder="Especifique el motivo de la baja..."></textarea>
@@ -70,11 +70,11 @@
 
             </div>
 
-            <div class="acciones-baja">
+            <div class="acciones-baja pie-subpanel">
 
                 <button type="submit"
-                        class="boton-confirmar-baja">
-                    Dar de baja
+                        class="boton-confirmar-baja btn btn-sm accion-ishume btn-outline-danger">
+                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i> Dar de baja
                 </button>
 
             </div>

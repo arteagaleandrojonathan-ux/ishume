@@ -22,10 +22,10 @@ function mostrarFecha($fecha) {
         </div>
 
         <div class="acciones-detalle-contrato">
-            <a href="index.php?opcion=listaContratos" class="btn-volver-contratos">
-                ← Volver
+            <a href="index.php?opcion=listaContratos<?= empty($contrato['NombreColegio']) ? '&amp;tipo=evento' : '' ?>" class="btn btn-sm accion-ishume btn-neutro-ishume accion-volver">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>Volver</span>
             </a>
-            <button type="button" class="btn-imprimir-contrato" onclick="window.print()">
+            <button type="button" class="btn btn-sm accion-ishume btn-neutro-ishume" onclick="window.print()">
                 <i class="fa-solid fa-print" aria-hidden="true"></i>
                 Imprimir
             </button>
@@ -88,16 +88,22 @@ function mostrarFecha($fecha) {
 
             </div>
 
+            <?php if (!empty($contrato['NombreColegio'])): ?>
             <div class="seccion-contrato">
-                <h3>DATOS DEL CLIENTE</h3>
+                <h3>DATOS DEL COLEGIO</h3>
 
                 <div class="datos-contrato">
                     <p>
                         <strong>Colegio:</strong>
                         <?= mostrarDato($contrato['NombreColegio']) ?>
                     </p>
+                    <?php if (($contrato['GradoSeccion'] ?? '') !== ''): ?>
+                        <p><strong>Grado y sección:</strong> <?= mostrarDato($contrato['GradoSeccion']) ?></p>
+                    <?php endif; ?>
                 </div>
             </div>
+
+            <?php endif; ?>
 
             <div class="seccion-contrato">
                 <h3>INFORMACION DEL CONTRATO</h3>
@@ -130,9 +136,11 @@ function mostrarFecha($fecha) {
             </div>
 
             <div class="seccion-contrato">
-                <h3>DATOS DEL PAGO</h3>
+                <h3><?= isset($contrato['MontoEvento']) ? 'PRECIO DEL EVENTO' : 'DATOS DEL PAGO' ?></h3>
 
-                <?php if ($contrato['PrecioTotal'] !== null): ?>
+                <?php if (isset($contrato['MontoEvento'])): ?>
+                    <p>S/ <?= number_format((float)$contrato['MontoEvento'], 2) ?></p>
+                <?php elseif ($contrato['PrecioTotal'] !== null): ?>
 
                 <div class="detalle-pagos">
 

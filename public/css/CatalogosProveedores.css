@@ -1,0 +1,55 @@
+.catalogos-proveedores {
+    max-width: 1240px;
+    margin: auto;
+}
+
+.encabezado-catalogo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.encabezado-catalogo h1 { font-size: clamp(23px, 4vw, 32px); }
+
+.proveedores-catalogo,
+.productos-catalogo {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    gap: 12px;
+}
+
+.proveedores-catalogo a,
+.productos-catalogo article,
+.catalogo-vacio {
+    border: 1px solid #e9ddcf;
+    border-radius: 10px;
+    background: white;
+}
+
+.proveedores-catalogo a {
+    padding: 12px 16px;
+    color: #402b18;
+    text-decoration: none;
+}
+
+.proveedores-catalogo a[aria-current="page"],
+.proveedores-catalogo a:hover {
+    background: #fff1df;
+    border-color: #f7931e;
+}
+
+.proveedores-catalogo span { display: block; font-size: 13px; margin-top: 4px; }
+.nivel-catalogo, .catalogo-vacio { margin-top: 22px; }
+.nivel-catalogo h2 { margin-bottom: 10px; font-size: 20px; }
+.catalogo-vacio, .nombre-producto-catalogo { padding: 12px; }
+.productos-catalogo article { overflow: hidden; }
+.productos-catalogo img { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: contain; }
+.nombre-producto-catalogo h3 { font-size: 15px; }
+.nombre-producto-catalogo p { margin-top: 4px; color: #62584e; font-size: 13px; }
+
+@media (max-width: 600px) {
+    .productos-catalogo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

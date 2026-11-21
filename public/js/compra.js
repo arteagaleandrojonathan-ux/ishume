@@ -1,5 +1,4 @@
 document.addEventListener('DOMContentLoaded', function () {
-
     //BUSCADOR
     const buscarProducto = document.getElementById('buscarProducto');
     const sugerenciasProductos = document.getElementById('sugerenciasProductos');
@@ -26,18 +25,194 @@ document.addEventListener('DOMContentLoaded', function () {
     const formCompra = document.getElementById('formCompra');
     
     let productosCompra = [];
+    let proveedorElegido = proveedorInput.value;
+    const productoElegido = document.getElementById('productoElegidoCompra');
 
 
     botonCancelar.style.display = 'none';   
 
 
-    formCompra.addEventListener('submit', function () {
+    const panelPago = document.getElementById('panelPagoCompra');
+    const yapeVerificado = document.getElementById('yapeVerificadoCompra');
+    const botonGuardarPago = document.getElementById('guardarPagoCompra');
+    const errorPago = document.getElementById('errorPagoCompra');
+    const abonoAnuarios = document.getElementById('abonoAnuarios');
+    const motivoSinAbono = document.getElementById('motivoSinAbono');
+    let guardarCompra = false;
+    let importePago = 0;
+    let abonoInvalido = false;
+
+    function actualizarImportesPago() {
+        let cuadros = 0;
+        let anuarios = 0;
+        const catalogo = catalogosCompra[proveedorInput.value];
+        productosCompra.forEach(function (producto) {
+            const importe = Math.round(producto.subtotal * 100);
+            if (catalogo?.productos[producto.codigoCatalogo]?.tipo === 'anuario') anuarios += importe;
+            else cuadros += importe;
+        });
+
+        document.getElementById('importeCuadrosCompra').textContent = 'S/ ' + (cuadros / 100).toFixed(2);
+        document.getElementById('importeAnuariosCompra').textContent = 'S/ ' + (anuarios / 100).toFixed(2);
+        document.getElementById('bloqueAbonoAnuarios').hidden = anuarios === 0;
+        abonoAnuarios.disabled = anuarios === 0;
+        abonoAnuarios.max = (anuarios / 100).toFixed(2);
+        const abono = anuarios ? Math.round(Number(abonoAnuarios.value) * 100) : 0;
+        abonoInvalido = anuarios > 0 && !abonoAnuarios.validity.valid;
+        const maximo = 'S/ ' + (anuarios / 100).toFixed(2);
+        const avisoAbono = document.getElementById('errorAbonoCompra');
+        document.getElementById('limiteAbonoCompra').textContent = 'Máximo ' + maximo + '. Si no abonas, indica el motivo.';
+        avisoAbono.hidden = !abonoInvalido;
+        avisoAbono.textContent = abonoInvalido ? (abonoAnuarios.validity.rangeOverflow
+            ? 'El abono no puede superar ' + maximo + '.'
+            : 'Ingresa un importe válido desde S/ 0.00, con hasta dos decimales.') : '';
+        abonoAnuarios.setAttribute('aria-invalid', String(abonoInvalido));
+        const sinAbono = anuarios > 0 && !abonoInvalido && abono === 0;
+        document.getElementById('bloqueMotivoSinAbono').hidden = !sinAbono;
+        motivoSinAbono.disabled = !sinAbono;
+        motivoSinAbono.required = sinAbono;
+        importePago = abonoInvalido ? 0 : cuadros + abono;
+        document.getElementById('importePagoAhora').textContent = abonoInvalido ? '—' : 'S/ ' + (importePago / 100).toFixed(2);
+        document.getElementById('filaSaldoAnuarios').hidden = anuarios === 0 || abonoInvalido;
+        document.getElementById('saldoAnuariosCompra').textContent = 'S/ ' + ((anuarios - abono) / 100).toFixed(2);
+        actualizarBotonPago();
+    }
+
+    function actualizarBotonPago() {
+        const esYape = panelPago.querySelector('[name="medioPagoPrueba"]:checked').value === 'yape';
+        const pagaConYape = esYape && importePago > 0;
+        const tieneWhatsApp = Boolean(catalogosCompra[proveedorInput.value]?.whatsapp);
+        document.getElementById('pagoCompraYape').hidden = !pagaConYape;
+        const codigoSeguridad = document.getElementById('codigoSeguridadYape');
+        codigoSeguridad.disabled = !pagaConYape;
+        codigoSeguridad.required = pagaConYape;
+        document.getElementById('avisoWhatsAppProveedor').hidden = !pagaConYape || tieneWhatsApp;
+        botonGuardarPago.hidden = pagaConYape && !yapeVerificado.checked;
+        botonGuardarPago.disabled = abonoInvalido;
+        botonGuardarPago.textContent = pagaConYape && tieneWhatsApp ? 'Abrir mensaje' : 'Guardar compra';
+    }
+
+    yapeVerificado.addEventListener('change', actualizarBotonPago);
+    abonoAnuarios.addEventListener('input', function () {
+        yapeVerificado.checked = false;
+        actualizarImportesPago();
+    });
+
+    const numeroYape = document.getElementById('numeroYapeProveedor');
+    const estadoCopiarYape = document.getElementById('estadoCopiarYape');
+
+    document.getElementById('copiarNumeroYape').addEventListener('click', async function () {
+        try {
+            if (navigator.clipboard) {
+                await navigator.clipboard.writeText(numeroYape.value);
+            } else {
+                numeroYape.focus();
+                numeroYape.select();
+                numeroYape.setSelectionRange(0, numeroYape.value.length);
+                if (!document.execCommand('copy')) throw new Error();
+            }
+            estadoCopiarYape.textContent = 'Número copiado. Pégalo en Yape.';
+        } catch {
+            numeroYape.focus();
+            numeroYape.select();
+            estadoCopiarYape.textContent = 'Mantén pulsado el número para copiarlo.';
+        }
+    });
+
+    formCompra.addEventListener('submit', function (evento) {
+        if (guardarCompra) {
+            prepararProductos();
+            return;
+        }
+
+        evento.preventDefault();
+        if (!proveedorInput.value || productosCompra.length === 0) {
+            mostrarAviso('Selecciona un proveedor y agrega al menos un producto.');
+            return;
+        }
+
+        document.getElementById('totalPagoCompra').textContent = totalCompra.textContent;
+        yapeVerificado.checked = false;
+        errorPago.hidden = true;
+        abonoAnuarios.value = '';
+        motivoSinAbono.value = '';
+        actualizarImportesPago();
+        document.getElementById('qrYapeProveedor').hidden = proveedorInput.value !== 'PRV-TEST';
+        estadoCopiarYape.textContent = '';
+        panelPago.showModal();
+    });
+
+    panelPago.querySelectorAll('[name="medioPagoPrueba"]').forEach(function (opcion) {
+        opcion.addEventListener('change', function () {
+            const esYape = opcion.value === 'yape';
+            document.getElementById('pagoCompraTransferencia').hidden = esYape;
+            actualizarBotonPago();
+        });
+    });
+
+    document.getElementById('volverPagoCompra').addEventListener('click', function () {
+        panelPago.close();
+    });
+
+    botonGuardarPago.addEventListener('click', async function () {
+        const medio = panelPago.querySelector('[name="medioPagoPrueba"]:checked').value;
+        if (abonoInvalido || !formCompra.reportValidity()) return;
+        if (medio === 'yape' && importePago > 0 && !yapeVerificado.checked) return;
+        if (medio !== 'yape' || importePago === 0 || !catalogosCompra[proveedorInput.value]?.whatsapp) {
+            guardarCompra = true;
+            formCompra.requestSubmit();
+            guardarCompra = false;
+            return;
+        }
+
+        const ventanaWhatsApp = window.open('about:blank', '_blank');
+        if (ventanaWhatsApp) ventanaWhatsApp.opener = null;
+        botonGuardarPago.disabled = true;
+        errorPago.hidden = true;
         prepararProductos();
 
-    })
+        try {
+            const respuesta = await fetch(formCompra.action, { method: 'POST', body: new FormData(formCompra) });
+            const destino = new URL(respuesta.url);
+            if (!respuesta.ok || destino.searchParams.get('registro') !== 'exito') {
+                throw new Error(destino.searchParams.get('error') || 'No se pudo confirmar el registro de la compra.');
+            }
+
+            const html = await respuesta.text().catch(function () { return ''; });
+            const pagina = new DOMParser().parseFromString(html, 'text/html');
+            const urlMensaje = pagina.querySelector('.enlace-whatsapp-compra[href]')?.href;
+            const confirmacion = document.getElementById('confirmacionCompra');
+            const enlace = confirmacion.querySelector('.enlace-whatsapp-compra');
+            enlace.hidden = !urlMensaje;
+            if (urlMensaje) enlace.href = urlMensaje;
+
+            window.history.replaceState(null, '', destino.href);
+            panelPago.close();
+            botonCancelar.click();
+            confirmacion.hidden = false;
+            confirmacion.focus();
+            botonGuardarPago.disabled = false;
+
+            if (ventanaWhatsApp && !ventanaWhatsApp.closed) {
+                if (urlMensaje) ventanaWhatsApp.location.replace(urlMensaje);
+                else ventanaWhatsApp.close();
+            }
+        } catch (error) {
+            if (ventanaWhatsApp && !ventanaWhatsApp.closed) ventanaWhatsApp.close();
+            errorPago.textContent = error.message;
+            errorPago.hidden = false;
+            botonGuardarPago.disabled = false;
+        }
+    });
 
 
     proveedorInput.addEventListener('change', function () {
+        if (productosCompra.length > 0) {
+            this.value = proveedorElegido;
+            mostrarAviso('Quita los productos de la compra antes de cambiar de proveedor.');
+            return;
+        }
+        proveedorElegido = this.value;
         const opcionSeleccionada = this.options[this.selectedIndex];
         const ruc = opcionSeleccionada.dataset.ruc;
         const telefono = opcionSeleccionada.dataset.telefono;
@@ -45,36 +220,41 @@ document.addEventListener('DOMContentLoaded', function () {
          rucProveedor.value = ruc || '';
 
         telefonoProveedor.value = telefono || '';
+        buscarProducto.value = '';
+        modeloSeleccionado.value = '';
+        productoElegido.textContent = '';
+        mostrarCatalogo();
     });
 
     botonAgregar.addEventListener('click', function () {
-        const idModelo = modeloSeleccionado.value;
+        const codigoCatalogo = modeloSeleccionado.value;
         const idProveedor = proveedorInput.value;
-        const cantidad = parseInt(cantidadInput.value);
-        const precioCompra = parseFloat(precioInput.value);
+        const cantidad = Number(cantidadInput.value);
+        const precioCompra = Number(precioInput.value);
 
-        if (idModelo === '') {
-            alert('Seleccione un modelo.');
+        if (codigoCatalogo === '') {
+            mostrarAviso('Selecciona un producto de su catálogo.');
             return;
         }
         if (idProveedor === '') {
-            alert('Seleccione un proveedor.');
+            mostrarAviso('Seleccione un proveedor.');
             return;
         }
 
-        if (isNaN(cantidad) || cantidad <= 0) {
-            alert('Ingrese una cantidad válida.');
+        if (!Number.isInteger(cantidad) || cantidad <= 0) {
+            mostrarAviso('Ingrese una cantidad válida.');
             return;
         }
 
-        if (isNaN(precioCompra) || precioCompra < 0) {
-            alert('Ingrese un precio de compra válido.');
+        if (!precioInput.value || !Number.isFinite(precioCompra) || precioCompra <= 0 || !precioInput.checkValidity()) {
+            mostrarAviso('Ingrese un precio de compra válido.');
             return;
         }
 
         const subtotal = cantidad * precioCompra;
             productosCompra.push({
-                idModelo: idModelo,
+                codigoCatalogo: codigoCatalogo,
+                nombre: productoElegido.textContent,
                 cantidad: cantidad,
                 precioCompra: precioCompra,
                 subtotal: subtotal
@@ -83,8 +263,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
             buscarProducto.value = '';
             modeloSeleccionado.value = '';
+            productoElegido.textContent = '';
             cantidadInput.value = '';
             precioInput.value = '';
+            mostrarCatalogo();
         });
 
 
@@ -103,177 +285,74 @@ document.addEventListener('DOMContentLoaded', function () {
         cantidadInput.value = '';
         precioInput.value = '';
         proveedorInput.value = '';
+        proveedorElegido = '';
+        productoElegido.textContent = '';
         rucProveedor.value = '';
         telefonoProveedor.value = '';
 
         document.getElementById('observacion').value = '';
         actualizarBotonCancelar();
+        mostrarCatalogo();
         });
 
-    let resultadosBusqueda = [];
-    let indiceSeleccionado = -1;
+    function mostrarCatalogo() {
+        const catalogo = catalogosCompra[proveedorInput.value];
+        const productos = Object.entries(catalogo?.productos || {});
+        const texto = buscarProducto.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        const estado = document.getElementById('estadoCatalogoCompra');
 
-    buscarProducto.addEventListener('input', function () {
-        const texto = this.value.toLowerCase().trim();
-
-        sugerenciasProductos.innerHTML = '';
-
-        resultadosBusqueda = [];
-        indiceSeleccionado = -1;
-
-        modeloSeleccionado.value = '';
-        if (texto === '') {
-
+        sugerenciasProductos.replaceChildren();
+        buscarProducto.disabled = productos.length === 0;
+        sugerenciasProductos.hidden = true;
+        if (!proveedorInput.value) {
+            estado.textContent = 'Selecciona un proveedor para ver su catálogo.';
+            return;
+        }
+        if (!productos.length) {
+            estado.textContent = 'Este proveedor todavía no tiene productos en su catálogo.';
             return;
         }
 
-        resultadosBusqueda = modelosDisponibles.filter(function (modelo) {
-
-            return modelo.NombreMaterial
-                .toLowerCase()
-                .includes(texto);
-
+        const coincidencias = productos.filter(function ([codigo, ficha]) {
+            const descripcion = (ficha.nombre + ' ' + ficha.serie + ' ' + ficha.nivel + ' ' + codigo)
+                .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            return descripcion.includes(texto);
         });
+        estado.textContent = coincidencias.length ? coincidencias.length + ' productos disponibles' : 'No encontramos productos con esa búsqueda.';
+        sugerenciasProductos.hidden = coincidencias.length === 0;
 
-        if (resultadosBusqueda.length === 0) {
-
-            const mensaje = document.createElement('div');
-
-            mensaje.classList.add('sugerencia-producto');
-
-            mensaje.textContent = 'No se encontraron productos';
-
-            sugerenciasProductos.appendChild(mensaje);
-
-            return;
-        }
-
-        resultadosBusqueda.forEach(function (modelo, indice) {
-
-            const sugerencia = document.createElement('div');
-
-            sugerencia.classList.add('sugerencia-producto');
-            sugerencia.textContent = modelo.NombreMaterial;
-            sugerencia.dataset.indice = indice;
-            sugerencia.addEventListener('click', function () {
-            seleccionarProducto(indice);
-
+        coincidencias.forEach(function ([codigo, ficha]) {
+            const boton = document.createElement('button');
+            boton.type = 'button';
+            boton.className = 'ficha-catalogo-compra';
+            const imagen = document.createElement('img');
+            imagen.src = ficha.imagen;
+            imagen.alt = '';
+            imagen.loading = 'lazy';
+            const nombre = document.createElement('strong');
+            nombre.textContent = ficha.nombre;
+            const descripcion = document.createElement('span');
+            descripcion.textContent = ficha.serie + (ficha.pagina ? ' · Pág. ' + ficha.pagina : '');
+            boton.append(imagen, nombre, descripcion);
+            boton.setAttribute('aria-pressed', String(modeloSeleccionado.value === codigo));
+            boton.addEventListener('click', function () {
+                modeloSeleccionado.value = codigo;
+                productoElegido.textContent = ficha.nombre + ' · ' + descripcion.textContent;
+                sugerenciasProductos.querySelectorAll('button').forEach(function (fichaBoton) {
+                    fichaBoton.setAttribute('aria-pressed', String(fichaBoton === boton));
+                });
+                cantidadInput.value = '1';
+                cantidadInput.focus();
+            });
+            sugerenciasProductos.append(boton);
         });
-
-        sugerenciasProductos.appendChild(sugerencia);
-        });
-        });
-
-    buscarProducto.addEventListener('keydown', function (event) {
-        const sugerencias =
-            sugerenciasProductos.querySelectorAll(
-                '.sugerencia-producto'
-            );
-
-
-    // ================================================
-    // FLECHA ABAJO
-    // ================================================
-
-    if (event.key === 'ArrowDown') {
-        event.preventDefault();
-
-        if (sugerencias.length === 0) {
-            return;
-        }
-
-        indiceSeleccionado++;
-
-        if (indiceSeleccionado >= sugerencias.length) {
-            indiceSeleccionado = 0;
-
-        }
-
-        actualizarSugerenciaActiva(sugerencias);
     }
 
-
-    else if (event.key === 'ArrowUp') {
-        event.preventDefault();
-
-        if (sugerencias.length === 0) {
-            return;
-        }
-
-        indiceSeleccionado--;
-
-        if (indiceSeleccionado < 0) {
-            indiceSeleccionado =
-                sugerencias.length - 1;
-
-        }
-
-        actualizarSugerenciaActiva(sugerencias);
-    }
-
-    else if (event.key === 'Enter') {
-
-        event.preventDefault();
-        if(resultadosBusqueda.length === 1){
-            seleccionarProducto(0);
-            return;
-        }
-        if (
-            indiceSeleccionado >= 0 &&
-            indiceSeleccionado < resultadosBusqueda.length
-        ) {
-            seleccionarProducto(indiceSeleccionado);
-        }
-    }
-
-    else if (event.key === 'Escape') {
-            sugerenciasProductos.innerHTML = '';
-            indiceSeleccionado = -1;
-        }
-        });
-
-
-
-    function actualizarSugerenciaActiva(sugerencias) {
-
-        sugerencias.forEach(function (sugerencia, indice) {
-            if (indice === indiceSeleccionado) {
-                sugerencia.classList.add(
-                    'sugerencia-activa'
-            );
-
-            } else {
-                sugerencia.classList.remove(
-                    'sugerencia-activa'
-                );
-
-            }
-
-        });
-
-    }
-
-    function seleccionarProducto(indice) {
-        const modelo = resultadosBusqueda[indice];
-
-        if (!modelo) {
-            return;
-        }
-
-
-        buscarProducto.value =
-            modelo.NombreMaterial;
-
-
-        modeloSeleccionado.value =
-            modelo.idModelo;
-
-
-        sugerenciasProductos.innerHTML = '';
-
-        indiceSeleccionado = -1;
-
-    }
+    buscarProducto.addEventListener('input', mostrarCatalogo);
+    buscarProducto.addEventListener('keydown', function (evento) {
+        if (evento.key === 'Enter') evento.preventDefault();
+    });
+    mostrarCatalogo();
 
     function prepararProductos(){
         productosInput.value = JSON.stringify(productosCompra);
@@ -298,18 +377,19 @@ document.addEventListener('DOMContentLoaded', function () {
             const fila = document.createElement('tr');
 
             fila.innerHTML = `
-                <td>${producto.idModelo}</td>
+                <td></td>
                 <td>${producto.cantidad}</td>
                 <td>S/ ${producto.precioCompra.toFixed(2)}</td>
                  <td>S/ ${producto.subtotal.toFixed(2)}</td>
                  <td>
-                    <button type="button" class="boton-eliminar-producto"
+                    <button type="button" class="boton-eliminar-producto btn btn-sm accion-ishume btn-outline-danger"
                     data-indice="${indice}">
-                         Eliminar
+                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i> Quitar
                     </button>
                 </td>
             `;
 
+            fila.cells[0].textContent = producto.nombre;
             listaProductos.appendChild(fila);
 
         });

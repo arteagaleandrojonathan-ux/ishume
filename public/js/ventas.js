@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const buscarProducto = document.getElementById('buscarProducto');
     const registrarVenta = document.getElementById('registrarVenta');
 
-    let productosVenta = [];
+    let productosVenta = JSON.parse(resumenVenta.dataset.productosPedido || '[]');
     let categoriaSeleccionada = 'todos';
 
 
@@ -109,7 +109,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const precio = parseFloat(boton.dataset.precio);
 
             if (!Number.isInteger(cantidad) || cantidad <= 0) {
-                alert('Ingresa una cantidad válida.');
+                mostrarAviso('Ingresa una cantidad válida.');
                 return;
             }
 
@@ -166,7 +166,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const eliminar = document.createElement('button');
             eliminar.type = 'button';
-            eliminar.textContent = 'Quitar';
+            eliminar.classList.add('btn', 'btn-sm', 'accion-ishume', 'btn-outline-danger');
+            eliminar.innerHTML = '<i class="fa-solid fa-trash-can" aria-hidden="true"></i> Quitar';
 
             eliminar.addEventListener('click', () => {
                 productosVenta.splice(indice, 1);
@@ -180,6 +181,8 @@ document.addEventListener('DOMContentLoaded', () => {
         totalVenta.textContent = total.toFixed(2);
         registrarVenta.disabled = false;
     }
+
+    mostrarResumen();
 
     // PANEL DE PAGOS
     const panelPagos = document.getElementById('panelPagos');
@@ -262,7 +265,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const eliminar = document.createElement('button');
         eliminar.type = 'button';
         eliminar.className = 'eliminar-pago';
-        eliminar.textContent = 'Quitar';
+        eliminar.classList.add('btn', 'btn-sm', 'accion-ishume', 'btn-outline-danger');
+        eliminar.innerHTML = '<i class="fa-solid fa-trash-can" aria-hidden="true"></i> Quitar';
 
         eliminar.addEventListener('click', () => {
             nuevaFila.remove();
@@ -278,14 +282,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // Abrir panel de pagos
     registrarVenta.addEventListener('click', () => {
         if (productosVenta.length === 0) {
-            alert('Agrega al menos un producto.');
+            mostrarAviso('Agrega al menos un producto.');
             return;
         }
 
         const idContrato = registrarVenta.dataset.idContrato;
 
         if (!idContrato) {
-            alert('No se encontró el contrato.');
+            mostrarAviso('No se encontró el contrato.');
             return;
         }
 
@@ -333,11 +337,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!idMetodoPago || montoTexto.trim() === '' ||
                 !Number.isFinite(monto) || monto <= 0) {
-                    alert('Completa correctamente el método y el monto de cada pago.');
+                    mostrarAviso('Completa correctamente el método y el monto de cada pago.');
                 return;
             }
             if (['MET-0001', 'MET-0003'].includes(idMetodoPago) &&numeroOperacion === '') {
-                alert('Debes ingresar el número de operación para Yape o Transferencia.');
+                mostrarAviso('Debes ingresar el número de operación para Yape o Transferencia.');
                 return;
             }
 
@@ -350,14 +354,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (pagos.length === 0) {
-            alert('Agrega al menos un pago.');
+            mostrarAviso('Agrega al menos un pago.');
             return;
         }
 
         const sumaPagos = pagos.reduce((suma, pago) => suma + pago.monto, 0);
 
         if (sumaPagos > total + 0.001) {
-            alert('La suma de los pagos no puede superar el total de la venta.');
+            mostrarAviso('La suma de los pagos no puede superar el total de la venta.');
             return;
         }
 
@@ -392,11 +396,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 );
             }
 
-            alert('Venta registrada correctamente.');
+            await mostrarAviso('Venta registrada correctamente.', 'exito');
             window.location.href = `index.php?opcion=detalleVenta&idVenta=${encodeURIComponent(resultado.idVenta)}`;
 
         } catch (error) {
-            alert(error.message);
+            mostrarAviso(error.message);
             confirmarVenta.disabled = false;
             confirmarVenta.textContent = 'Confirmar venta';
         }
@@ -449,13 +453,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 throw new Error(resultado.mensaje || 'No se pudieron guardar las fechas.');
             }
 
-            alert(resultado.mensaje);
+            await mostrarAviso(resultado.mensaje, 'exito');
 
             window.location.reload();
 
         } catch (error) {
             console.error('Error al actualizar fechas:', error);
-            alert(error.message);
+            mostrarAviso(error.message);
 
         } finally {
             botonGuardar.disabled = false;
@@ -529,7 +533,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Validar método de pago
         if (!idMetodoPago) {
-            alert('Selecciona un método de pago.');
+            mostrarAviso('Selecciona un método de pago.');
             return;
         }
 
@@ -539,12 +543,12 @@ document.addEventListener('DOMContentLoaded', () => {
             !Number.isFinite(monto) ||
             monto <= 0
         ) {
-            alert('Ingresa un monto válido.');
+            mostrarAviso('Ingresa un monto válido.');
             return;
         }
 
         if (monto > saldoMaximo + 0.001) {
-            alert('El monto no puede superar el saldo pendiente.');
+            mostrarAviso('El monto no puede superar el saldo pendiente.');
             return;
         }
 
@@ -553,7 +557,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ['MET-0001', 'MET-0003'].includes(idMetodoPago) &&
             numeroOperacion === ''
         ) {
-            alert('Debes ingresar el número de operación para Yape o Transferencia.');
+            mostrarAviso('Debes ingresar el número de operación para Yape o Transferencia.');
             return;
         }
 
@@ -586,7 +590,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 );
             }
 
-            alert('¡Pago registrado correctamente!');
+            await mostrarAviso('¡Pago registrado correctamente!', 'exito');
 
             // Actualizar saldo e historial de pagos.
             window.location.reload();
@@ -594,7 +598,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (error) {
 
             console.error('Error al registrar pago:', error);
-            alert(error.message);
+            mostrarAviso(error.message);
 
             botonGuardar.disabled = false;
             botonGuardar.textContent = 'Registrar pago';

@@ -1,5 +1,35 @@
 # Registro de cambios
 
+## Compras — Selección desde el catálogo del proveedor
+
+- El formulario muestra nombres cortos y permite buscar y elegir productos del proveedor por nombre, serie o nivel.
+- Las compras nuevas guardan la referencia y el nombre del catálogo sin sumar inventario al registrar el pedido. Los detalles antiguos siguen consultando su modelo de inventario.
+
+## Historial de anulaciones en Ventas
+
+- `AnularVentas` guarda una fila por venta anulada con el motivo y la fecha. El detalle de venta consulta esa tabla y el historial de pagos se conserva.
+- La migración reemplaza `AnularCompras`, limpia sus registros de prueba y mueve los motivos existentes desde `Ventas`. Las fechas antiguas desconocidas quedan vacías.
+
+## Compras — Panel de pago de prueba
+
+- Se retiró la cancelación de compras. El método de pago ahora se muestra en Ver detalle.
+- Las compras guardan el método elegido en el panel y lo muestran en Registros de compra.
+- Confirmar compra abre un panel con Yape y Transferencia bancaria. Yape permite mostrar una imagen local y preparar un mensaje de WhatsApp cuando el usuario confirma el abono manualmente.
+
+## 2026-11-18 — Contratos de evento particular
+
+- Los eventos nuevos guardan el precio en el contrato y regresan al listado de Eventos al registrar. El listado mantiene separados Colegios y Eventos.
+- Nuevo contrato tiene dos bloques arriba, Colegio y Evento, con rutas propias. Evento omite colegio, grado y testigo y aparece en los flujos de ventas y del panel.
+
+## 2026-11-18 — Grado y sección del contrato
+
+- Los contratos admiten grado y sección como texto libre junto al colegio o institución. El dato aparece en el listado, el detalle y el PDF cuando está registrado.
+- Nuevo contrato incluye el campo opcional de condiciones y usa la columna existente para guardarlo.
+
+## 2026-11-17 — Dashboard de prueba en Inicio
+
+- Vista responsive con crecimiento mensual en unidades, gráfico de líneas con puntos, gráfico circular por categoría y ranking de cuadros por tipo de marco. Las cifras son de ejemplo y se muestran identificadas como tales.
+
 ## 2026-11-17 — Desglose mensual de cobros
 
 - El indicador mensual suma los abonos registrados por fecha de pago. Al desplegarlo, muestra por separado los cobros asociados a ventas vigentes y a ventas anuladas.

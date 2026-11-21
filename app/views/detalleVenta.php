@@ -24,8 +24,8 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
             </p>
         </div>
 
-        <a href="index.php?opcion=ventas" class="btn-volver-detalle">
-            ← Volver 
+        <a href="index.php?opcion=ventas" class="btn btn-sm accion-ishume btn-neutro-ishume accion-volver">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>Volver</span>
         </a>
     </header>
 
@@ -33,7 +33,7 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
     <section class="datos-generales-venta">
 
         <div class="dato-venta">
-            <span>Colegio</span>
+            <span>Colegio / Tipo</span>
             <strong><?= escaparDetalle($venta['NombreColegio']) ?></strong>
         </div>
 
@@ -72,6 +72,12 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
             <div class="dato-venta">
                 <span>Motivo de anulación</span>
                 <strong style="overflow-wrap: anywhere"><?= escaparDetalle($venta['MotivoAnulacion']) ?></strong>
+            </div>
+        <?php endif; ?>
+        <?php if (!empty($venta['FechaAnulacion'])): ?>
+            <div class="dato-venta">
+                <span>Fecha de anulación</span>
+                <strong><?= date('d/m/Y H:i', strtotime($venta['FechaAnulacion'])) ?></strong>
             </div>
         <?php endif; ?>
 
@@ -115,9 +121,9 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
      <?php if (strtoupper(trim($venta['EstadoVenta'])) === 'PENDIENTE'): ?>
         <div class="acciones-fechas-venta">
         
-            <button type="button" id="btnEditarFechasVenta"
+            <button type="button" id="btnEditarFechasVenta" class="btn btn-sm accion-ishume btn-neutro-ishume"
                 onclick="document.getElementById('modalFechasVenta').classList.add('mostrar')">
-                ✎ Editar fechas
+                <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Editar fechas
             </button>
         </div>
     <?php endif; ?>
@@ -127,18 +133,18 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
 <!-- MODAL PARA EDITAR FECHAS -->
 <div class="modal-fechas-venta" id="modalFechasVenta">
 
-    <div class="contenido-modal-fechas">
+    <div class="contenido-modal-fechas subpanel-ishume">
 
-        <div class="encabezado-modal-fechas">
+        <div class="encabezado-modal-fechas cabecera-subpanel">
             <div>
                 <h2>Editar fechas</h2>
                 <p>Actualiza las fechas programadas para esta venta.</p>
             </div>
 
             <button type="button"
-                    class="cerrar-modal-fechas"
-                    id="cerrarModalFechas">
-                &times;
+                    class="btn btn-sm accion-ishume btn-neutro-ishume accion-icono cerrar-modal-fechas"
+                    id="cerrarModalFechas" aria-label="Cerrar" title="Cerrar">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
         </div>
 
@@ -188,15 +194,15 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
             </div>
 
             <!-- BOTONES -->
-            <div class="acciones-modal-fechas">
+            <div class="acciones-modal-fechas pie-subpanel">
 
                 <button type="button"
-                        id="cancelarModalFechas">
+                        id="cancelarModalFechas" class="btn btn-sm accion-ishume btn-neutro-ishume">
                     Cancelar
                 </button>
 
                 <button type="submit"
-                        id="guardarFechasVenta">
+                        id="guardarFechasVenta" class="btn btn-sm accion-ishume btn-ishume">
                     Guardar cambios
                 </button>
 
@@ -378,8 +384,8 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
 
         <div class="acciones-nuevo-pago">
 
-            <button type="button" id="btnAbrirModalPago">
-                + Registrar nuevo pago
+            <button type="button" id="btnAbrirModalPago" class="btn btn-sm accion-ishume btn-ishume">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i> Registrar pago
             </button>
 
         </div>
@@ -391,9 +397,9 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
 <!-- MODAL PARA REGISTRAR NUEVO PAGO -->
 <div class="modal-pago-venta" id="modalNuevoPago">
 
-    <div class="contenido-modal-pago">
+    <div class="contenido-modal-pago subpanel-ishume">
 
-        <div class="encabezado-modal-pago">
+        <div class="encabezado-modal-pago cabecera-subpanel">
 
             <div>
                 <h2>Registrar nuevo pago</h2>
@@ -401,9 +407,9 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
             </div>
 
             <button type="button"
-                    id="cerrarModalPago"
-                    class="cerrar-modal-pago">
-                &times;
+                    id="cerrarModalPago" aria-label="Cerrar" title="Cerrar"
+                    class="btn btn-sm accion-ishume btn-neutro-ishume accion-icono cerrar-modal-pago">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
 
         </div>
@@ -496,13 +502,13 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
 
             </div>
 
-            <div class="acciones-modal-pago">
+            <div class="acciones-modal-pago pie-subpanel">
 
-                <button type="button" id="cancelarModalPago">
+                <button type="button" id="cancelarModalPago" class="btn btn-sm accion-ishume btn-neutro-ishume">
                     Cancelar
                 </button>
 
-                <button type="submit" id="guardarPagoAdicional">
+                <button type="submit" id="guardarPagoAdicional" class="btn btn-sm accion-ishume btn-ishume">
                     Registrar pago
                 </button>
 

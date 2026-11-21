@@ -160,132 +160,132 @@ constraint fk_categoria foreign key (idCategoria) references categorias(idCatego
 constraint fk_tipomarco foreign key (idTipoMarco) references TipoMarco(idTipoMarco)
 );
 
-INSERT INTO modelos VALUES ('MOD-001', 'CAT-002', 'TIP-001', 'Unicornio', 125.00, 0, 60.00, 50.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-001.png', true);
-INSERT INTO modelos VALUES ('MOD-002', 'CAT-002', 'TIP-001', 'Mi Principe', 125.00, 0, 60.00, 50.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-002.png', true);
-INSERT INTO modelos VALUES ('MOD-003', 'CAT-002', 'TIP-001', 'Mi Dulce Princesa', 125.00, 0, 60.00, 50.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-003.png', true);
-INSERT INTO modelos VALUES ('MOD-004', 'CAT-002', 'TIP-001', 'Mi Principe', 125.00, 0, 60.00, 50.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-004.png', true);
-INSERT INTO modelos VALUES ('MOD-005', 'CAT-002', 'TIP-001', 'Unicornio', 125.00, 0, 60.00, 50.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-005.png', true);
-INSERT INTO modelos VALUES ('MOD-006', 'CAT-002', 'TIP-001', 'Principes', 125.00, 0, 60.00, 50.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-006.png', true);
-INSERT INTO modelos VALUES ('MOD-007', 'CAT-002', 'TIP-003', 'Ultrabrillante', 125.00, 0, 0.00, 0.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-007.png', true);
-INSERT INTO modelos VALUES ('MOD-008', 'CAT-002', 'TIP-003', 'Ultrabrillante', 130.00, 0, 0.00, 0.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-008.png', true);
+INSERT INTO modelos VALUES ('MOD-001', 'CAT-002', 'TIP-001', 'Unicornio', 125.00, 0, 60.00, 50.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-001.webp', true);
+INSERT INTO modelos VALUES ('MOD-002', 'CAT-002', 'TIP-001', 'Mi Principe', 125.00, 0, 60.00, 50.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-002.webp', true);
+INSERT INTO modelos VALUES ('MOD-003', 'CAT-002', 'TIP-001', 'Mi Dulce Princesa', 125.00, 0, 60.00, 50.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-003.webp', true);
+INSERT INTO modelos VALUES ('MOD-004', 'CAT-002', 'TIP-001', 'Mi Principe', 125.00, 0, 60.00, 50.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-004.webp', true);
+INSERT INTO modelos VALUES ('MOD-005', 'CAT-002', 'TIP-001', 'Unicornio', 125.00, 0, 60.00, 50.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-005.webp', true);
+INSERT INTO modelos VALUES ('MOD-006', 'CAT-002', 'TIP-001', 'Principes', 125.00, 0, 60.00, 50.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-006.webp', true);
+INSERT INTO modelos VALUES ('MOD-007', 'CAT-002', 'TIP-003', 'Ultrabrillante', 125.00, 0, 0.00, 0.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-007.webp', true);
+INSERT INTO modelos VALUES ('MOD-008', 'CAT-002', 'TIP-003', 'Ultrabrillante', 130.00, 0, 0.00, 0.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-008.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-009', 'CAT-002', 'TIP-004', 'Mi Principe', 130.00, 0, 65.00, 51.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-009.png', true);
-INSERT INTO modelos VALUES ('MOD-010', 'CAT-002', 'TIP-004', 'Pequeños Guerreros', 130.00, 0, 65.00, 51.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-010.png', true);
-INSERT INTO modelos VALUES ('MOD-011', 'CAT-002', 'TIP-004', 'Mi Pequeña Astronauta', 130.00, 0, 65.00, 51.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-011.png', true);
-INSERT INTO modelos VALUES ('MOD-012', 'CAT-002', 'TIP-004', 'Mundo Labubu', 130.00, 0, 65.00, 51.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-012.png', true);
-INSERT INTO modelos VALUES ('MOD-013', 'CAT-002', 'TIP-004', 'Aventureros del Saber', 130.00, 0, 65.00, 51.00, 'Marrón', 'Inicial', 'img/modelo/extraidas/MOD-013.png', true);
-INSERT INTO modelos VALUES ('MOD-014', 'CAT-002', 'TIP-004', 'Estrellitas del Saber', 130.00, 0, 65.00, 51.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-014.png', true);
-INSERT INTO modelos VALUES ('MOD-015', 'CAT-002', 'TIP-004', 'Mundo Labubu', 130.00, 0, 65.00, 51.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-015.png', true);
-INSERT INTO modelos VALUES ('MOD-016', 'CAT-002', 'TIP-004', 'Ositos Cariñositos', 130.00, 0, 65.00, 51.00, 'Verde', 'Inicial', 'img/modelo/extraidas/MOD-016.png', true);
+INSERT INTO modelos VALUES ('MOD-009', 'CAT-002', 'TIP-004', 'Mi Principe', 130.00, 0, 65.00, 51.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-009.webp', true);
+INSERT INTO modelos VALUES ('MOD-010', 'CAT-002', 'TIP-004', 'Pequeños Guerreros', 130.00, 0, 65.00, 51.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-010.webp', true);
+INSERT INTO modelos VALUES ('MOD-011', 'CAT-002', 'TIP-004', 'Mi Pequeña Astronauta', 130.00, 0, 65.00, 51.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-011.webp', true);
+INSERT INTO modelos VALUES ('MOD-012', 'CAT-002', 'TIP-004', 'Mundo Labubu', 130.00, 0, 65.00, 51.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-012.webp', true);
+INSERT INTO modelos VALUES ('MOD-013', 'CAT-002', 'TIP-004', 'Aventureros del Saber', 130.00, 0, 65.00, 51.00, 'Marrón', 'Inicial', 'img/modelo/extraidas/MOD-013.webp', true);
+INSERT INTO modelos VALUES ('MOD-014', 'CAT-002', 'TIP-004', 'Estrellitas del Saber', 130.00, 0, 65.00, 51.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-014.webp', true);
+INSERT INTO modelos VALUES ('MOD-015', 'CAT-002', 'TIP-004', 'Mundo Labubu', 130.00, 0, 65.00, 51.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-015.webp', true);
+INSERT INTO modelos VALUES ('MOD-016', 'CAT-002', 'TIP-004', 'Ositos Cariñositos', 130.00, 0, 65.00, 51.00, 'Verde', 'Inicial', 'img/modelo/extraidas/MOD-016.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-017', 'CAT-002', 'TIP-004', 'Sonic Speed', 130.00, 0, 45.00, 30.00, 'Multicolor', 'Inicial', 'img/modelo/extraidas/MOD-017.png', true);
-INSERT INTO modelos VALUES ('MOD-018', 'CAT-002', 'TIP-004', 'Mundo Arácnido', 130.00, 0, 45.00, 30.00, 'Multicolor', 'Inicial', 'img/modelo/extraidas/MOD-018.png', true);
-INSERT INTO modelos VALUES ('MOD-019', 'CAT-002', 'TIP-004', 'Encanto Rosa', 130.00, 0, 45.00, 30.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-019.png', true);
-INSERT INTO modelos VALUES ('MOD-020', 'CAT-002', 'TIP-004', 'Mundo de Aprendizaje', 130.00, 0, 45.00, 30.00, 'Multicolor', 'Inicial', 'img/modelo/extraidas/MOD-020.png', true);
-INSERT INTO modelos VALUES ('MOD-021', 'CAT-002', 'TIP-004', 'Vocales', 130.00, 0, 45.00, 30.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-021.png', true);
-INSERT INTO modelos VALUES ('MOD-022', 'CAT-002', 'TIP-004', 'Desvanecido', 130.00, 0, 45.00, 30.00, 'Morado', 'Inicial', 'img/modelo/extraidas/MOD-022.png', true);
+INSERT INTO modelos VALUES ('MOD-017', 'CAT-002', 'TIP-004', 'Sonic Speed', 130.00, 0, 45.00, 30.00, 'Multicolor', 'Inicial', 'img/modelo/extraidas/MOD-017.webp', true);
+INSERT INTO modelos VALUES ('MOD-018', 'CAT-002', 'TIP-004', 'Mundo Arácnido', 130.00, 0, 45.00, 30.00, 'Multicolor', 'Inicial', 'img/modelo/extraidas/MOD-018.webp', true);
+INSERT INTO modelos VALUES ('MOD-019', 'CAT-002', 'TIP-004', 'Encanto Rosa', 130.00, 0, 45.00, 30.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-019.webp', true);
+INSERT INTO modelos VALUES ('MOD-020', 'CAT-002', 'TIP-004', 'Mundo de Aprendizaje', 130.00, 0, 45.00, 30.00, 'Multicolor', 'Inicial', 'img/modelo/extraidas/MOD-020.webp', true);
+INSERT INTO modelos VALUES ('MOD-021', 'CAT-002', 'TIP-004', 'Vocales', 130.00, 0, 45.00, 30.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-021.webp', true);
+INSERT INTO modelos VALUES ('MOD-022', 'CAT-002', 'TIP-004', 'Desvanecido', 130.00, 0, 45.00, 30.00, 'Morado', 'Inicial', 'img/modelo/extraidas/MOD-022.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-023', 'CAT-002', 'TIP-004', 'Guerreros', 130.00, 0, 65.00, 51.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-023.png', true);
-INSERT INTO modelos VALUES ('MOD-024', 'CAT-002', 'TIP-004', 'Sticht', 130.00, 0, 65.00, 51.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-024.png', true);
-INSERT INTO modelos VALUES ('MOD-025', 'CAT-002', 'TIP-004', 'Pequeñas Aventuras', 130.00, 0, 65.00, 51.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-025.png', true);
-INSERT INTO modelos VALUES ('MOD-026', 'CAT-002', 'TIP-004', 'Mundo de Fantasias', 130.00, 0, 65.00, 51.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-026.png', true);
-INSERT INTO modelos VALUES ('MOD-027', 'CAT-002', 'TIP-004', 'Mi Primer Logro', 130.00, 0, 45.00, 30.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-027.png', true);
+INSERT INTO modelos VALUES ('MOD-023', 'CAT-002', 'TIP-004', 'Guerreros', 130.00, 0, 65.00, 51.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-023.webp', true);
+INSERT INTO modelos VALUES ('MOD-024', 'CAT-002', 'TIP-004', 'Sticht', 130.00, 0, 65.00, 51.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-024.webp', true);
+INSERT INTO modelos VALUES ('MOD-025', 'CAT-002', 'TIP-004', 'Pequeñas Aventuras', 130.00, 0, 65.00, 51.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-025.webp', true);
+INSERT INTO modelos VALUES ('MOD-026', 'CAT-002', 'TIP-004', 'Mundo de Fantasias', 130.00, 0, 65.00, 51.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-026.webp', true);
+INSERT INTO modelos VALUES ('MOD-027', 'CAT-002', 'TIP-004', 'Mi Primer Logro', 130.00, 0, 45.00, 30.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-027.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-028', 'CAT-002', 'TIP-005', 'Cuadro Egresada', 135.00, 0, 69.50, 51.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-028.png', true);
-INSERT INTO modelos VALUES ('MOD-029', 'CAT-002', 'TIP-005', 'Cuadro Egresado', 135.00, 0, 69.50, 51.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-029.png', true);
-INSERT INTO modelos VALUES ('MOD-030', 'CAT-002', 'TIP-005', 'Cuadro Lila', 135.00, 0, 69.50, 51.00, 'Lila', 'Inicial', 'img/modelo/extraidas/MOD-030.png', true);
-INSERT INTO modelos VALUES ('MOD-031', 'CAT-002', 'TIP-005', 'Cuadro Azul', 135.00, 0, 69.50, 51.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-031.png', true);
-INSERT INTO modelos VALUES ('MOD-032', 'CAT-002', 'TIP-005', 'Mip Princesa Kpop', 135.00, 0, 69.50, 51.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-032.png', true);
-INSERT INTO modelos VALUES ('MOD-033', 'CAT-002', 'TIP-005', 'Mi principe', 135.00, 0, 69.50, 51.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-033.png', true);
+INSERT INTO modelos VALUES ('MOD-028', 'CAT-002', 'TIP-005', 'Cuadro Egresada', 135.00, 0, 69.50, 51.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-028.webp', true);
+INSERT INTO modelos VALUES ('MOD-029', 'CAT-002', 'TIP-005', 'Cuadro Egresado', 135.00, 0, 69.50, 51.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-029.webp', true);
+INSERT INTO modelos VALUES ('MOD-030', 'CAT-002', 'TIP-005', 'Cuadro Lila', 135.00, 0, 69.50, 51.00, 'Lila', 'Inicial', 'img/modelo/extraidas/MOD-030.webp', true);
+INSERT INTO modelos VALUES ('MOD-031', 'CAT-002', 'TIP-005', 'Cuadro Azul', 135.00, 0, 69.50, 51.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-031.webp', true);
+INSERT INTO modelos VALUES ('MOD-032', 'CAT-002', 'TIP-005', 'Mip Princesa Kpop', 135.00, 0, 69.50, 51.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-032.webp', true);
+INSERT INTO modelos VALUES ('MOD-033', 'CAT-002', 'TIP-005', 'Mi principe', 135.00, 0, 69.50, 51.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-033.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-034', 'CAT-002', 'TIP-005', 'Cuadro Box Reflex', 135.00, 0, 0.00, 0.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-034.png', true);
-INSERT INTO modelos VALUES ('MOD-035', 'CAT-002', 'TIP-005', 'Cuadro Marmol Blue', 140.00, 0, 69.50, 50.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-035.png', true);
-INSERT INTO modelos VALUES ('MOD-036', 'CAT-002', 'TIP-005', 'Cuadro Marmol Pink', 140.00, 0, 69.50, 50.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-036.png', true);
+INSERT INTO modelos VALUES ('MOD-034', 'CAT-002', 'TIP-005', 'Cuadro Box Reflex', 135.00, 0, 0.00, 0.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-034.webp', true);
+INSERT INTO modelos VALUES ('MOD-035', 'CAT-002', 'TIP-005', 'Cuadro Marmol Blue', 140.00, 0, 69.50, 50.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-035.webp', true);
+INSERT INTO modelos VALUES ('MOD-036', 'CAT-002', 'TIP-005', 'Cuadro Marmol Pink', 140.00, 0, 69.50, 50.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-036.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-037', 'CAT-002', 'TIP-006', 'Caballero Roblox', 140.00, 0, 0.00, 0.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-037.png', true);
-INSERT INTO modelos VALUES ('MOD-038', 'CAT-002', 'TIP-006', 'Princesitas', 140.00, 0, 0.00, 0.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-038.png', true);
-INSERT INTO modelos VALUES ('MOD-039', 'CAT-002', 'TIP-006', 'Guerreras K-pop', 140.00, 0, 0.00, 0.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-039.png', true);
-INSERT INTO modelos VALUES ('MOD-040', 'CAT-002', 'TIP-006', 'Super Kids', 140.00, 0, 0.00, 0.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-040.png', true);
+INSERT INTO modelos VALUES ('MOD-037', 'CAT-002', 'TIP-006', 'Caballero Roblox', 140.00, 0, 0.00, 0.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-037.webp', true);
+INSERT INTO modelos VALUES ('MOD-038', 'CAT-002', 'TIP-006', 'Princesitas', 140.00, 0, 0.00, 0.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-038.webp', true);
+INSERT INTO modelos VALUES ('MOD-039', 'CAT-002', 'TIP-006', 'Guerreras K-pop', 140.00, 0, 0.00, 0.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-039.webp', true);
+INSERT INTO modelos VALUES ('MOD-040', 'CAT-002', 'TIP-006', 'Super Kids', 140.00, 0, 0.00, 0.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-040.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-041', 'CAT-002', 'TIP-006', 'Cuadro Diagron', 140.00, 0, 69.50, 51.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-041.png', true);
-INSERT INTO modelos VALUES ('MOD-042', 'CAT-002', 'TIP-006', 'Cuadro Diagron', 140.00, 0, 69.50, 51.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-042.png', true);
+INSERT INTO modelos VALUES ('MOD-041', 'CAT-002', 'TIP-006', 'Cuadro Diagron', 140.00, 0, 69.50, 51.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-041.webp', true);
+INSERT INTO modelos VALUES ('MOD-042', 'CAT-002', 'TIP-006', 'Cuadro Diagron', 140.00, 0, 69.50, 51.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-042.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-043', 'CAT-002', 'TIP-006', 'Dúo Mármol Blue', 140.00, 0, 0.00, 0.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-043.png', true);
-INSERT INTO modelos VALUES ('MOD-044', 'CAT-002', 'TIP-006', 'Dúo Mármol Pink', 140.00, 0, 0.00, 0.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-044.png', true);
+INSERT INTO modelos VALUES ('MOD-043', 'CAT-002', 'TIP-006', 'Dúo Mármol Blue', 140.00, 0, 0.00, 0.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-043.webp', true);
+INSERT INTO modelos VALUES ('MOD-044', 'CAT-002', 'TIP-006', 'Dúo Mármol Pink', 140.00, 0, 0.00, 0.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-044.webp', true);
 
 
 -- ==========================================
 -- BOOKS - INICIAL
 -- ==========================================
-INSERT INTO modelos VALUES ('MOD-045', 'CAT-001', 'TIP-007', 'Cuadro Book', 160.00, 0, 29.70, 29.70, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-045.png', true);
-INSERT INTO modelos VALUES ('MOD-046', 'CAT-001', 'TIP-007', 'Cuadro Book', 160.00, 0, 29.70, 29.70, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-046.png', true);
+INSERT INTO modelos VALUES ('MOD-045', 'CAT-001', 'TIP-007', 'Cuadro Book', 160.00, 0, 29.70, 29.70, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-045.webp', true);
+INSERT INTO modelos VALUES ('MOD-046', 'CAT-001', 'TIP-007', 'Cuadro Book', 160.00, 0, 29.70, 29.70, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-046.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-047', 'CAT-001', 'TIP-007', 'Cuadro Book Giratorio', 160.00, 0, 0.00, 0.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-047.png', true);
-INSERT INTO modelos VALUES ('MOD-048', 'CAT-001', 'TIP-007', 'Cuadro Book Giratorio', 160.00, 0, 0.00, 0.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-048.png', true);
+INSERT INTO modelos VALUES ('MOD-047', 'CAT-001', 'TIP-007', 'Cuadro Book Giratorio', 160.00, 0, 0.00, 0.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-047.webp', true);
+INSERT INTO modelos VALUES ('MOD-048', 'CAT-001', 'TIP-007', 'Cuadro Book Giratorio', 160.00, 0, 0.00, 0.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-048.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-049', 'CAT-001', 'TIP-007', 'Book Secret Giratorio', 175.00, 0, 0.00, 0.00, 'Morado', 'Inicial', 'img/modelo/extraidas/MOD-049.png', true);
-INSERT INTO modelos VALUES ('MOD-050', 'CAT-001', 'TIP-007', 'Book Secret Giratorio', 175.00, 0, 0.00, 0.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-050.png', true);
+INSERT INTO modelos VALUES ('MOD-049', 'CAT-001', 'TIP-007', 'Book Secret Giratorio', 175.00, 0, 0.00, 0.00, 'Morado', 'Inicial', 'img/modelo/extraidas/MOD-049.webp', true);
+INSERT INTO modelos VALUES ('MOD-050', 'CAT-001', 'TIP-007', 'Book Secret Giratorio', 175.00, 0, 0.00, 0.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-050.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-051', 'CAT-001', 'TIP-008', 'Book Diagon Premium', 155.00, 0, 25.00, 25.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-051.png', true);
-INSERT INTO modelos VALUES ('MOD-052', 'CAT-001', 'TIP-008', 'Book Diagon Premium', 155.00, 0, 25.00, 25.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-052.png', true);
+INSERT INTO modelos VALUES ('MOD-051', 'CAT-001', 'TIP-008', 'Book Diagon Premium', 155.00, 0, 25.00, 25.00, 'Rosado', 'Inicial', 'img/modelo/extraidas/MOD-051.webp', true);
+INSERT INTO modelos VALUES ('MOD-052', 'CAT-001', 'TIP-008', 'Book Diagon Premium', 155.00, 0, 25.00, 25.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-052.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-053', 'CAT-001', 'TIP-009', 'Book White', 140.00, 0, 30.00, 25.00, 'Rosa', 'Inicial', 'img/modelo/extraidas/MOD-053.png', true);
-INSERT INTO modelos VALUES ('MOD-054', 'CAT-001', 'TIP-009', 'Book White', 140.00, 0, 30.00, 25.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-054.png', true);
+INSERT INTO modelos VALUES ('MOD-053', 'CAT-001', 'TIP-009', 'Book White', 140.00, 0, 30.00, 25.00, 'Rosa', 'Inicial', 'img/modelo/extraidas/MOD-053.webp', true);
+INSERT INTO modelos VALUES ('MOD-054', 'CAT-001', 'TIP-009', 'Book White', 140.00, 0, 30.00, 25.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-054.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-055', 'CAT-001', 'TIP-009', 'Book Premium', 160.00, 0, 30.00, 20.00, 'Rosa', 'Inicial', 'img/modelo/extraidas/MOD-055.png', true);
-INSERT INTO modelos VALUES ('MOD-056', 'CAT-001', 'TIP-009', 'Book Premium', 160.00, 0, 30.00, 20.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-056.png', true);
+INSERT INTO modelos VALUES ('MOD-055', 'CAT-001', 'TIP-009', 'Book Premium', 160.00, 0, 30.00, 20.00, 'Rosa', 'Inicial', 'img/modelo/extraidas/MOD-055.webp', true);
+INSERT INTO modelos VALUES ('MOD-056', 'CAT-001', 'TIP-009', 'Book Premium', 160.00, 0, 30.00, 20.00, 'Azul', 'Inicial', 'img/modelo/extraidas/MOD-056.webp', true);
 
 
 -- ==========================================
 -- PRIMARIA Y SECUNDARIA
 -- ==========================================
-INSERT INTO modelos VALUES ('MOD-057', 'CAT-002', 'TIP-002', 'Maravillas Grad', 125.00, 0, 0.00, 0.00, 'Marrón', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-057.png', true);
-INSERT INTO modelos VALUES ('MOD-058', 'CAT-002', 'TIP-001', 'Mi Promo', 125.00, 0, 0.00, 0.00, 'Multicolor', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-058.png', true);
-INSERT INTO modelos VALUES ('MOD-059', 'CAT-002', 'TIP-001', 'Mi Promo', 125.00, 0, 0.00, 0.00, 'Blanco', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-059.png', true);
+INSERT INTO modelos VALUES ('MOD-057', 'CAT-002', 'TIP-002', 'Maravillas Grad', 125.00, 0, 0.00, 0.00, 'Marrón', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-057.webp', true);
+INSERT INTO modelos VALUES ('MOD-058', 'CAT-002', 'TIP-001', 'Mi Promo', 125.00, 0, 0.00, 0.00, 'Multicolor', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-058.webp', true);
+INSERT INTO modelos VALUES ('MOD-059', 'CAT-002', 'TIP-001', 'Mi Promo', 125.00, 0, 0.00, 0.00, 'Blanco', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-059.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-060', 'CAT-002', 'TIP-003', 'Ultrabrillante', 130.00, 0, 0.00, 0.00, 'Multicolor', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-060.png', true);
+INSERT INTO modelos VALUES ('MOD-060', 'CAT-002', 'TIP-003', 'Ultrabrillante', 130.00, 0, 0.00, 0.00, 'Multicolor', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-060.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-061', 'CAT-002', 'TIP-004', 'Mi Promocion', 130.00, 0, 68.00, 54.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-061.png', true);
-INSERT INTO modelos VALUES ('MOD-062', 'CAT-002', 'TIP-004', 'Mi Promocion', 130.00, 0, 68.00, 54.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-062.png', true);
-INSERT INTO modelos VALUES ('MOD-063', 'CAT-002', 'TIP-004', 'Universitario', 130.00, 0, 68.00, 54.00, 'Azul', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-063.png', true);
-INSERT INTO modelos VALUES ('MOD-064', 'CAT-002', 'TIP-004', 'Class Off', 130.00, 0, 68.00, 54.00, 'Rojo', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-064.png', true);
-INSERT INTO modelos VALUES ('MOD-065', 'CAT-002', 'TIP-004', 'Maravillas del Mundo', 130.00, 0, 68.00, 54.00, 'Azul', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-065.png', true);
-INSERT INTO modelos VALUES ('MOD-066', 'CAT-002', 'TIP-004', 'Graduacion', 130.00, 0, 68.00, 54.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-066.png', true);
-INSERT INTO modelos VALUES ('MOD-067', 'CAT-002', 'TIP-004', 'Class of Black', 130.00, 0, 68.00, 54.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-067.png', true);
+INSERT INTO modelos VALUES ('MOD-061', 'CAT-002', 'TIP-004', 'Mi Promocion', 130.00, 0, 68.00, 54.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-061.webp', true);
+INSERT INTO modelos VALUES ('MOD-062', 'CAT-002', 'TIP-004', 'Mi Promocion', 130.00, 0, 68.00, 54.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-062.webp', true);
+INSERT INTO modelos VALUES ('MOD-063', 'CAT-002', 'TIP-004', 'Universitario', 130.00, 0, 68.00, 54.00, 'Azul', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-063.webp', true);
+INSERT INTO modelos VALUES ('MOD-064', 'CAT-002', 'TIP-004', 'Class Off', 130.00, 0, 68.00, 54.00, 'Rojo', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-064.webp', true);
+INSERT INTO modelos VALUES ('MOD-065', 'CAT-002', 'TIP-004', 'Maravillas del Mundo', 130.00, 0, 68.00, 54.00, 'Azul', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-065.webp', true);
+INSERT INTO modelos VALUES ('MOD-066', 'CAT-002', 'TIP-004', 'Graduacion', 130.00, 0, 68.00, 54.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-066.webp', true);
+INSERT INTO modelos VALUES ('MOD-067', 'CAT-002', 'TIP-004', 'Class of Black', 130.00, 0, 68.00, 54.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-067.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-068', 'CAT-002', 'TIP-005', 'Dorado', 135.00, 0, 67.00, 52.00, 'Dorado', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-068.png', true);
-INSERT INTO modelos VALUES ('MOD-069', 'CAT-002', 'TIP-005', 'Azul Oscuro', 135.00, 0, 67.00, 52.00, 'Azul Oscuro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-069.png', true);
-INSERT INTO modelos VALUES ('MOD-070', 'CAT-002', 'TIP-005', 'Dorado Claro', 135.00, 0, 67.00, 52.00, 'Dorado Claro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-070.png', true);
-INSERT INTO modelos VALUES ('MOD-071', 'CAT-002', 'TIP-005', 'Marron Madera', 135.00, 0, 67.00, 52.00, 'Marrón', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-071.png', true);
-INSERT INTO modelos VALUES ('MOD-072', 'CAT-002', 'TIP-005', 'White Marmol', 135.00, 0, 67.00, 52.00, 'Blanco', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-072.png', true);
-INSERT INTO modelos VALUES ('MOD-073', 'CAT-002', 'TIP-005', 'Black Marmol', 135.00, 0, 67.00, 52.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-073.png', true);
+INSERT INTO modelos VALUES ('MOD-068', 'CAT-002', 'TIP-005', 'Dorado', 135.00, 0, 67.00, 52.00, 'Dorado', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-068.webp', true);
+INSERT INTO modelos VALUES ('MOD-069', 'CAT-002', 'TIP-005', 'Azul Oscuro', 135.00, 0, 67.00, 52.00, 'Azul Oscuro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-069.webp', true);
+INSERT INTO modelos VALUES ('MOD-070', 'CAT-002', 'TIP-005', 'Dorado Claro', 135.00, 0, 67.00, 52.00, 'Dorado Claro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-070.webp', true);
+INSERT INTO modelos VALUES ('MOD-071', 'CAT-002', 'TIP-005', 'Marron Madera', 135.00, 0, 67.00, 52.00, 'Marrón', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-071.webp', true);
+INSERT INTO modelos VALUES ('MOD-072', 'CAT-002', 'TIP-005', 'White Marmol', 135.00, 0, 67.00, 52.00, 'Blanco', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-072.webp', true);
+INSERT INTO modelos VALUES ('MOD-073', 'CAT-002', 'TIP-005', 'Black Marmol', 135.00, 0, 67.00, 52.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-073.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-074', 'CAT-002', 'TIP-006', 'Cuadro Box Reflex White y Black', 135.00, 0, 0.00, 0.00, 'Blanco y Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-074.png', true);
-INSERT INTO modelos VALUES ('MOD-075', 'CAT-002', 'TIP-006', 'Encajonado Blue', 140.00, 0, 67.00, 52.00, 'Azul', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-075.png', true);
-INSERT INTO modelos VALUES ('MOD-076', 'CAT-002', 'TIP-006', 'Encajonado Black', 140.00, 0, 67.00, 52.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-076.png', true);
-INSERT INTO modelos VALUES ('MOD-077', 'CAT-002', 'TIP-006', 'Encajonado White', 140.00, 0, 67.00, 52.00, 'Blanco', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-077.png', true);
+INSERT INTO modelos VALUES ('MOD-074', 'CAT-002', 'TIP-006', 'Cuadro Box Reflex White y Black', 135.00, 0, 0.00, 0.00, 'Blanco y Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-074.webp', true);
+INSERT INTO modelos VALUES ('MOD-075', 'CAT-002', 'TIP-006', 'Encajonado Blue', 140.00, 0, 67.00, 52.00, 'Azul', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-075.webp', true);
+INSERT INTO modelos VALUES ('MOD-076', 'CAT-002', 'TIP-006', 'Encajonado Black', 140.00, 0, 67.00, 52.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-076.webp', true);
+INSERT INTO modelos VALUES ('MOD-077', 'CAT-002', 'TIP-006', 'Encajonado White', 140.00, 0, 67.00, 52.00, 'Blanco', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-077.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-078', 'CAT-002', 'TIP-006', 'Cuadro Diagon', 140.00, 0, 67.00, 52.00, 'Rosado', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-078.png', true);
-INSERT INTO modelos VALUES ('MOD-079', 'CAT-002', 'TIP-006', 'Cuadro Diagon', 140.00, 0, 67.00, 52.00, 'Verde', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-079.png', true);
-INSERT INTO modelos VALUES ('MOD-080', 'CAT-002', 'TIP-006', 'Cuadro Diagon', 140.00, 0, 67.00, 52.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-080.png', true);
+INSERT INTO modelos VALUES ('MOD-078', 'CAT-002', 'TIP-006', 'Cuadro Diagon', 140.00, 0, 67.00, 52.00, 'Rosado', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-078.webp', true);
+INSERT INTO modelos VALUES ('MOD-079', 'CAT-002', 'TIP-006', 'Cuadro Diagon', 140.00, 0, 67.00, 52.00, 'Verde', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-079.webp', true);
+INSERT INTO modelos VALUES ('MOD-080', 'CAT-002', 'TIP-006', 'Cuadro Diagon', 140.00, 0, 67.00, 52.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-080.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-081', 'CAT-002', 'TIP-006', 'Black Conmemorativo', 140.00, 0, 0.00, 0.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-081.png', true);
-INSERT INTO modelos VALUES ('MOD-082', 'CAT-002', 'TIP-006', 'White Conmemorativo', 140.00, 0, 0.00, 0.00, 'Blanco', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-082.png', true);
+INSERT INTO modelos VALUES ('MOD-081', 'CAT-002', 'TIP-006', 'Black Conmemorativo', 140.00, 0, 0.00, 0.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-081.webp', true);
+INSERT INTO modelos VALUES ('MOD-082', 'CAT-002', 'TIP-006', 'White Conmemorativo', 140.00, 0, 0.00, 0.00, 'Blanco', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-082.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-083', 'CAT-002', 'TIP-006', 'Duo Marmol White', 140.00, 0, 0.00, 0.00, 'Blanco', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-083.png', true);
-INSERT INTO modelos VALUES ('MOD-084', 'CAT-002', 'TIP-006', 'Duo Marmol Black', 140.00, 0, 0, 0, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-084.png', true);
+INSERT INTO modelos VALUES ('MOD-083', 'CAT-002', 'TIP-006', 'Duo Marmol White', 140.00, 0, 0.00, 0.00, 'Blanco', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-083.webp', true);
+INSERT INTO modelos VALUES ('MOD-084', 'CAT-002', 'TIP-006', 'Duo Marmol Black', 140.00, 0, 0, 0, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-084.webp', true);
 
-INSERT INTO modelos VALUES ('MOD-085', 'CAT-002', 'TIP-006', 'Me Gradue Encajonado', 140.00, 0, 69.50, 51.00, 'Blanco', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-085.png', true);
+INSERT INTO modelos VALUES ('MOD-085', 'CAT-002', 'TIP-006', 'Me Gradue Encajonado', 140.00, 0, 69.50, 51.00, 'Blanco', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-085.webp', true);
 -- ==========================================
 -- BOOKS - PRIMARIA Y SECUNDARIA
 -- ==========================================
-INSERT INTO modelos VALUES ('MOD-086', 'CAT-001', 'TIP-009', 'Book Premium', 150.00, 0, 30.00, 20.00, 'Blanco', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-086.png', true);
-INSERT INTO modelos VALUES ('MOD-087', 'CAT-001', 'TIP-008', 'Book Premium Promo 3D', 150.00, 0, 25.00, 25.00, 'Marrón', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-087.png', true);
-INSERT INTO modelos VALUES ('MOD-088', 'CAT-001', 'TIP-009', 'Book Black', 140.00, 0, 30.00, 25.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-088.png', true);
-INSERT INTO modelos VALUES ('MOD-089', 'CAT-001', 'TIP-009', 'Book White', 140.00, 0, 30.00, 25.00, 'Blanco', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-089.png', true);
-INSERT INTO modelos VALUES ('MOD-090', 'CAT-001', 'TIP-007', 'Giratorio Book Giratorio', 160.00, 0, 33.00, 29.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-090.png', true);
-INSERT INTO modelos VALUES ('MOD-091', 'CAT-001', 'TIP-007', 'Cuadro Book Secret', 160.00, 0, 29.70, 29.70, 'Marrón', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-091.png', true);
-INSERT INTO modelos VALUES ('MOD-092', 'CAT-001', 'TIP-007', 'Giratorio Secret', 175.00, 0, 30.00, 20.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-092.png', true);
+INSERT INTO modelos VALUES ('MOD-086', 'CAT-001', 'TIP-009', 'Book Premium', 150.00, 0, 30.00, 20.00, 'Blanco', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-086.webp', true);
+INSERT INTO modelos VALUES ('MOD-087', 'CAT-001', 'TIP-008', 'Book Premium Promo 3D', 150.00, 0, 25.00, 25.00, 'Marrón', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-087.webp', true);
+INSERT INTO modelos VALUES ('MOD-088', 'CAT-001', 'TIP-009', 'Book Black', 140.00, 0, 30.00, 25.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-088.webp', true);
+INSERT INTO modelos VALUES ('MOD-089', 'CAT-001', 'TIP-009', 'Book White', 140.00, 0, 30.00, 25.00, 'Blanco', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-089.webp', true);
+INSERT INTO modelos VALUES ('MOD-090', 'CAT-001', 'TIP-007', 'Giratorio Book Giratorio', 160.00, 0, 33.00, 29.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-090.webp', true);
+INSERT INTO modelos VALUES ('MOD-091', 'CAT-001', 'TIP-007', 'Cuadro Book Secret', 160.00, 0, 29.70, 29.70, 'Marrón', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-091.webp', true);
+INSERT INTO modelos VALUES ('MOD-092', 'CAT-001', 'TIP-007', 'Giratorio Secret', 175.00, 0, 30.00, 20.00, 'Negro', 'Primaria y Secundaria', 'img/modelo/extraidas_primaria/MOD-PS-092.webp', true);
 																																
 CREATE TABLE BajasInventario (
     idBaja CHAR(8) PRIMARY KEY NOT NULL,
@@ -303,6 +303,9 @@ CREATE TABLE Compras (
     idProveedor CHAR(8) NOT NULL,
     FechaCompra DATETIME NOT NULL,
     TotalCompra DECIMAL(10,2) NOT NULL,
+    MetodoPago VARCHAR(20) NULL,
+    MontoPagadoInicial DECIMAL(10,2) NULL,
+    MotivoSinAbono VARCHAR(255) NULL,
     Observacion VARCHAR(500) NULL,
     Estado BOOLEAN NOT NULL DEFAULT TRUE,
 
@@ -312,7 +315,10 @@ CONSTRAINT fk_compra_proveedor FOREIGN KEY (idProveedor) REFERENCES proveedores(
 CREATE TABLE Contratos (
 		idContrato CHAR(8) PRIMARY KEY NOT NULL,
 		idCliente CHAR(8) NOT NULL,
-		idColegio CHAR(8) NOT NULL,
+		idColegio CHAR(8) NULL,
+		GradoSeccion VARCHAR(80) NULL,
+		MontoEvento DECIMAL(10,2) NULL,
+		FechaCumplimiento DATETIME NULL,
 		idDistrito CHAR(8) NOT NULL,
 		Evento VARCHAR(150) NOT NULL,
 		Servicio VARCHAR(150) NOT NULL,
@@ -387,7 +393,9 @@ CREATE TABLE DetalleVenta (
 CREATE TABLE DetalleCompra (
     idDetalleCompra CHAR(8) PRIMARY KEY NOT NULL,
     idCompra CHAR(8) NOT NULL,
-    idModelo CHAR(7) NOT NULL,
+    idModelo CHAR(7) NULL,
+    CodigoCatalogo VARCHAR(30) NULL,
+    NombreCatalogo VARCHAR(150) NULL,
     Cantidad INT NOT NULL,
     PrecioCompra DECIMAL(10,2) NOT NULL,
     SubTotal DECIMAL(10,2) NOT NULL,
@@ -401,14 +409,56 @@ CREATE TABLE DetalleCompra (
 );
 
 
-CREATE TABLE AnularCompras (
-    idAnulacion CHAR(8) PRIMARY KEY NOT NULL,
-    idCompra char(8) NOT NULL,
-    idDetalleCompra CHAR(8) NULL,
-    FechaAnulacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    Motivo VARCHAR(500) NOT NULL,
-    
-    CONSTRAINT fk_anularcompras_detalle FOREIGN KEY (idDetalleCompra) REFERENCES DetalleCompra(idDetalleCompra),
-    CONSTRAINT fk_anularcompras_compra FOREIGN KEY (idCompra) REFERENCES Compras(idCompra)
- 
+CREATE TABLE AnularVentas (
+    idVenta CHAR(8) PRIMARY KEY,
+    FechaAnulacion DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
+    Motivo VARCHAR(255) NULL,
+    CONSTRAINT fk_anularventas_venta FOREIGN KEY (idVenta) REFERENCES Ventas(idVenta)
 );
+
+
+CREATE TABLE IF NOT EXISTS SolicitudesCatalogo (
+    idSolicitud INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    Nombre VARCHAR(100) NOT NULL,
+    Colegio VARCHAR(150) NOT NULL,
+    GradoSeccion VARCHAR(80) NULL,
+    Fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    Estado ENUM('PENDIENTE', 'APROBADA', 'DESCARTADA') NOT NULL DEFAULT 'PENDIENTE'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS DetalleSolicitudCatalogo (
+    idSolicitud INT UNSIGNED NOT NULL,
+    idModelo CHAR(7) NOT NULL,
+    NombreProducto VARCHAR(100) NOT NULL,
+    Cantidad INT UNSIGNED NOT NULL CHECK (Cantidad BETWEEN 1 AND 999),
+    PRIMARY KEY (idSolicitud, idModelo),
+    FOREIGN KEY (idSolicitud) REFERENCES SolicitudesCatalogo(idSolicitud),
+    FOREIGN KEY (idModelo) REFERENCES modelos(idModelo)
+) ENGINE=InnoDB;
+
+-- Relaciona cada modelo del catálogo de clientes con su proveedor habitual.
+CREATE TABLE IF NOT EXISTS ProveedorModelo (
+    idModelo CHAR(7) PRIMARY KEY,
+    idProveedor CHAR(8) NOT NULL,
+    PrecioCompra DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (PrecioCompra >= 0),
+    FOREIGN KEY (idModelo) REFERENCES modelos(idModelo),
+    FOREIGN KEY (idProveedor) REFERENCES proveedores(idProveedor)
+) ENGINE=InnoDB;
+
+-- Guarda una compra por proveedor y evita volver a registrar la misma solicitud.
+CREATE TABLE IF NOT EXISTS ComprasSolicitud (
+    idSolicitud INT UNSIGNED NOT NULL,
+    idProveedor CHAR(8) NOT NULL,
+    idCompra CHAR(8) NOT NULL UNIQUE,
+    PRIMARY KEY (idSolicitud, idProveedor),
+    FOREIGN KEY (idSolicitud) REFERENCES SolicitudesCatalogo(idSolicitud),
+    FOREIGN KEY (idProveedor) REFERENCES proveedores(idProveedor),
+    FOREIGN KEY (idCompra) REFERENCES Compras(idCompra)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS ContratoSolicitud (
+    idSolicitud INT UNSIGNED PRIMARY KEY,
+    idContrato CHAR(8) NOT NULL UNIQUE,
+    FOREIGN KEY (idSolicitud) REFERENCES SolicitudesCatalogo(idSolicitud),
+    FOREIGN KEY (idContrato) REFERENCES Contratos(idContrato)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

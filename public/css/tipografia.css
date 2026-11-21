@@ -1,0 +1,13 @@
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&display=swap");
+
+:root {
+    --fuente-ishume: "Montserrat", "Segoe UI", Arial, sans-serif;
+}
+
+body {
+    font-family: var(--fuente-ishume);
+}
+
+:where(button, input, select, textarea) {
+    font-family: inherit;
+}

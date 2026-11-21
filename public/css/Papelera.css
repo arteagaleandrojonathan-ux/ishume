@@ -8,7 +8,7 @@
     width: 100%;
     box-sizing: border-box;
     padding: 3px 0 25px 0px;
-    font-family: "Segoe UI", Arial, sans-serif;
+    font-family: var(--fuente-ishume, sans-serif);
 }
 
 /* =====================================================
@@ -31,37 +31,9 @@
 }
 
 
-
 /* =====================================================
    BOTÓN VOLVER
    ===================================================== */
-
-.boton-volver {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-
-    padding: 10px 18px;
-
-    border: 1px solid #D9D9D9;
-    border-radius: 6px;
-
-    background-color: #FFFFFF;
-    color: #555555;
-
-    font-size: 14px;
-    font-weight: 600;
-
-    text-decoration: none;
-
-    transition: 0.2s ease;
-}
-
-.boton-volver:hover {
-    border-color: #F7931E;
-    background-color: #FFF8F0;
-    color: #F7931E;
-}
 
 /* PANEL PAPELERA INVENTARIO*/
 .panel-papelera-inventario {
@@ -153,9 +125,6 @@
 }
 
 
-
-
-
 /* =====================================================
    SIN REGISTROS
    ===================================================== */
@@ -207,10 +176,6 @@
 
     .cabecera-bajas h2 {
         font-size: 20px;
-    }
-
-    .boton-volver {
-        padding: 10px 16px;
     }
 
     .tabla-papelera-inventario th,

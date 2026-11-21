@@ -423,19 +423,25 @@ $saldoPendiente = (float)($contrato['SaldoPendiente'] ?? 0);
 
     <div class="seccion">
 
-        <h3>DATOS DEL COLEGIO</h3>
+        <h3><?= empty($contrato['NombreColegio']) ? 'UBICACIÓN DEL EVENTO' : 'DATOS DEL COLEGIO' ?></h3>
 
         <table class="datos">
 
             <tr>
+                <?php if (!empty($contrato['NombreColegio'])): ?>
                 <td>
                     <span class="etiqueta">Nombre del colegio</span>
                     <span class="valor">
                         <?= mostrarDatoPDF($contrato['NombreColegio'] ?? '') ?>
                     </span>
+                    <?php if (($contrato['GradoSeccion'] ?? '') !== ''): ?>
+                        <span class="etiqueta">Grado y sección</span>
+                        <span class="valor"><?= mostrarDatoPDF($contrato['GradoSeccion']) ?></span>
+                    <?php endif; ?>
                 </td>
 
-                <td>
+                <?php endif; ?>
+                <td colspan="<?= empty($contrato['NombreColegio']) ? 2 : 1 ?>">
                     <span class="etiqueta">Provincia</span>
                     <span class="valor">
                         <?= mostrarDatoPDF($contrato['NomProvincia'] ?? '') ?>
@@ -521,9 +527,11 @@ $saldoPendiente = (float)($contrato['SaldoPendiente'] ?? 0);
 
 <div class="seccion">
 
-    <h3>DATOS DEL PAGO</h3>
+    <h3><?= isset($contrato['MontoEvento']) ? 'PRECIO DEL EVENTO' : 'DATOS DEL PAGO' ?></h3>
 
-    <?php if (($contrato['PrecioTotal'] ?? null) !== null): ?>
+    <?php if (isset($contrato['MontoEvento'])): ?>
+        <p>S/ <?= number_format((float)$contrato['MontoEvento'], 2) ?></p>
+    <?php elseif (($contrato['PrecioTotal'] ?? null) !== null): ?>
 
         <div class="detalle-pagos">
 

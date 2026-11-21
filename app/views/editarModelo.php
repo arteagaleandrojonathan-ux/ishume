@@ -2,10 +2,10 @@
 
 <div class="modal-editar">
 
-    <div class="contenido-editar">
+    <div class="contenido-editar subpanel-ishume">
         
         <!-- CABECERA -->
-        <div class="cabecera-editar">
+        <div class="cabecera-editar cabecera-subpanel">
 
             <h2>Editar modelo</h2>
 
@@ -104,13 +104,13 @@
             </div>
 
             <!-- BOTONES -->
-            <div class="acciones-editar">
+            <div class="acciones-editar pie-subpanel">
 
-                <a href="index.php?opcion=inventario" class="boton-cancelar">
+                <a href="index.php?opcion=inventario" class="boton-cancelar btn btn-sm accion-ishume btn-neutro-ishume">
                     Cancelar
                 </a>
 
-                <button type="submit" class="boton-guardar">
+                <button type="submit" class="boton-guardar btn btn-sm accion-ishume btn-ishume">
                     Guardar 
                 </button>
 

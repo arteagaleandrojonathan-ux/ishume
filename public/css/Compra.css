@@ -63,7 +63,7 @@
 .titulo-seccion-compra h2 {
     margin: 0;
 
-    font-family: "Segoe UI", Arial, sans-serif;
+    font-family: var(--fuente-ishume, sans-serif);
 
     font-size: 20px;
 
@@ -75,7 +75,7 @@
 .titulo-seccion-compra p {
     margin: 5px 0 0;
 
-    font-family: "Segoe UI", Arial, sans-serif;
+    font-family: var(--fuente-ishume, sans-serif);
 
     font-size: 13px;
 
@@ -137,7 +137,7 @@
 }
 
 .campo-compra label {
-    font-family: "Segoe UI", Arial, sans-serif;
+    font-family: var(--fuente-ishume, sans-serif);
 
     font-size: 14px;
 
@@ -168,7 +168,7 @@
 
     color: #3F3F3F;
 
-    font-family: "Segoe UI", Arial, sans-serif;
+    font-family: var(--fuente-ishume, sans-serif);
 
     font-size: 14px;
 
@@ -255,36 +255,7 @@
 
 .boton-agregar-producto {
     height: 40px;
-
-    padding: 0 17px;
-
-    border: 1px solid #F7931E;
-
-    border-radius: 6px;
-
-    background-color: #FFFFFF;
-
-    color: #F7931E;
-
-    font-family: "Segoe UI", Arial, sans-serif;
-
-    font-size: 14px;
-
-    font-weight: 600;
-
-    cursor: pointer;
-
-    transition: 0.2s ease;
 }
-
-.boton-agregar-producto:hover {
-    background-color: #F7931E;
-
-    color: #FFFFFF;
-
-    box-shadow: 0 4px 12px rgba(247, 147, 30, 0.20);
-}
-
 
 /* =====================================================
    TABLA
@@ -305,7 +276,7 @@
 
     border-collapse: collapse;
 
-    font-family: "Segoe UI", Arial, sans-serif;
+    font-family: var(--fuente-ishume, sans-serif);
 
     font-size: 14px;
 }
@@ -361,35 +332,6 @@
    BOTÓN ELIMINAR
    ===================================================== */
 
-.boton-eliminar-producto {
-    padding: 7px 12px;
-
-    border: 1px solid #D9D9D9;
-
-    border-radius: 5px;
-
-    background-color: #FFFFFF;
-
-    color: #555555;
-
-    font-family: "Segoe UI", Arial, sans-serif;
-
-    font-size: 13px;
-
-    cursor: pointer;
-
-    transition: 0.2s ease;
-}
-
-.boton-eliminar-producto:hover {
-    border-color: #F7931E;
-
-    background-color: #FFF8F0;
-
-    color: #F7931E;
-}
-
-
 /* =====================================================
    TOTAL
    ===================================================== */
@@ -407,7 +349,7 @@
 }
 
 .total-compra span {
-    font-family: "Segoe UI", Arial, sans-serif;
+    font-family: var(--fuente-ishume, sans-serif);
 
     font-size: 15px;
 
@@ -415,7 +357,7 @@
 }
 
 .total-compra strong {
-    font-family: "Segoe UI", Arial, sans-serif;
+    font-family: var(--fuente-ishume, sans-serif);
 
     font-size: 22px;
 
@@ -469,70 +411,9 @@
    BOTÓN CANCELAR
    ===================================================== */
 
-.boton-cancelar-compra {
-    padding: 10px 18px;
-
-    border: 1px solid #D9D9D9;
-
-    border-radius: 6px;
-
-    background-color: #FFFFFF;
-
-    color: #555555;
-
-    font-family: "Segoe UI", Arial, sans-serif;
-
-    font-size: 14px;
-
-    font-weight: 600;
-
-    cursor: pointer;
-
-    transition: 0.2s ease;
-}
-
-.boton-cancelar-compra:hover {
-    background-color: #F5F5F5;
-
-    border-color: #BDBDBD;
-
-    color: #333333;
-}
-
-
 /* =====================================================
    BOTÓN REGISTRAR
    ===================================================== */
-
-.boton-registrar-compra {
-    padding: 10px 20px;
-
-    border: 1px solid #F7931E;
-
-    border-radius: 6px;
-
-    background-color: #F7931E;
-
-    color: #FFFFFF;
-
-    font-family: "Segoe UI", Arial, sans-serif;
-
-    font-size: 14px;
-
-    font-weight: 600;
-
-    cursor: pointer;
-
-    transition: 0.2s ease;
-}
-
-.boton-registrar-compra:hover {
-    background-color: #D97706;
-
-    border-color: #D97706;
-
-    box-shadow: 0 4px 12px rgba(247, 147, 30, 0.25);
-}
 
 /* =====================================================
    BUSCADOR DE PRODUCTOS
@@ -572,7 +453,7 @@
 
     color: #3F3F3F;
 
-    font-family: "Segoe UI", Arial, sans-serif;
+    font-family: var(--fuente-ishume, sans-serif);
 
     font-size: 14px;
 
@@ -652,23 +533,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 10px 18px;
-    border: 1px solid #F7931E;
-    border-radius: 6px;
-    background-color: #FFFFFF;
-    color: #F7931E;
-    font-size: 14px;
-    font-weight: 600;
-    text-decoration: none;
-    transition: 0.2s ease;
 }
-
-.boton-ver-registros:hover {
-    background-color: #F7931E;
-    color: #FFFFFF;
-    box-shadow: 0 4px 12px rgba(247, 147, 30, 0.20);
-}
-
 
 /* =====================================================
    RESPONSIVE
@@ -780,10 +645,6 @@
         padding: 11px 12px;
     }
 
-    .boton-eliminar-producto {
-        padding: 8px 12px;
-    }
-
     /* Total */
 
     .total-compra {
@@ -809,7 +670,6 @@
     .boton-registrar-compra,
     .boton-ver-registros {
         width: 100%;
-        padding: 12px 16px;
         text-align: center;
     }
 
@@ -862,4 +722,148 @@
     .agregar-producto {
         grid-template-columns: 1fr;
     }
+}
+.panel-pago-compra .medios-pago-compra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding: 10px;
+    margin-bottom: 14px;
+    border: 1px solid #e5d4c5;
+    border-radius: 8px;
+}
+
+.panel-pago-compra input:not([type="radio"]):not([type="checkbox"]) {
+    width: 100%;
+    margin-bottom: 10px;
+    padding: 8px;
+    border: 1px solid #e5d4c5;
+    border-radius: 6px;
+    font: inherit;
+}
+
+.qr-yape-compra {
+    width: min(230px, 100%);
+    margin: 0 auto 12px;
+}
+
+.qr-yape-compra img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.enlace-whatsapp-compra {
+    display: inline-block;
+    margin-inline-start: 8px;
+    color: #17663b;
+    font-weight: 600;
+}
+
+
+.catalogo-compra:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(120px, 100%), 1fr));
+    gap: 10px;
+    max-height: 360px;
+    overflow: auto;
+    padding: 4px;
+    margin: 12px 0 18px;
+}
+
+.ficha-catalogo-compra {
+    display: grid;
+    align-content: start;
+    gap: 5px;
+    padding: 8px;
+    border: 1px solid #e9ddcf;
+    border-radius: 8px;
+    background: #fff;
+    color: #342719;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.ficha-catalogo-compra img {
+    width: 100%;
+    height: 130px;
+    object-fit: contain;
+}
+
+.ficha-catalogo-compra span { font-size: 12px; }
+.ficha-catalogo-compra:hover,
+.ficha-catalogo-compra[aria-pressed="true"] { border-color: #f7931e; background: #fff1df; }
+.mensaje-compra-exito[hidden],
+.enlace-whatsapp-compra[hidden] {
+    display: none;
+}
+.copiar-numero-yape {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.panel-pago-compra .copiar-numero-yape input {
+    flex: 1 1 110px;
+    width: auto;
+    min-width: 0;
+}
+
+.copiar-numero-yape button {
+    padding: 8px 12px;
+    border: 1px solid #e5b77f;
+    border-radius: 6px;
+    background: #fff2e0;
+    color: #613400;
+    font: inherit;
+    cursor: pointer;
+}
+
+#estadoCopiarYape:empty { display: none; }
+.panel-anulacion.panel-pago-compra {
+    width: min(480px, calc(100% - 28px));
+    border-top: 3px solid #f7931e;
+}
+
+.panel-pago-compra .resumen-pago-compra,
+.panel-pago-compra .bloque-abono-compra {
+    margin-bottom: 12px;
+    padding: 12px;
+    border: 1px solid #ece2d8;
+    border-radius: 8px;
+    background: #faf8f5;
+}
+
+.panel-pago-compra .resumen-pago-compra p:not([hidden]),
+.panel-pago-compra .bloque-abono-compra > p:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin: 0 0 6px;
+}
+
+.panel-pago-compra .resumen-pago-compra p:last-child { margin-bottom: 0; }
+.panel-pago-compra .resumen-pago-compra strong { white-space: nowrap; }
+.panel-pago-compra .total-pago-ahora { background: #fff2e1; border-color: #f0c99b; }
+.panel-pago-compra .total-pago-ahora p:first-child { font-size: 17px; font-weight: 700; }
+.panel-pago-compra .ayuda-abono-compra { color: #67594b; font-size: 13px; }
+.panel-pago-compra .error-abono-compra { color: #a32c23; font-size: 14px; font-weight: 600; }
+.panel-pago-compra input[aria-invalid="true"] { border-color: #bd392f !important; }
+.panel-pago-compra .acciones-anulacion .confirmar-anulacion:disabled {
+    opacity: 0.55;
+}
+
+.acceso-pedidos-compra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 12px;
+    border: 1px solid #e6dcd1;
+    border-radius: 8px;
+    background: #fff;
 }

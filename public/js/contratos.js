@@ -91,7 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
-    buscarColegio.addEventListener('input', () => {
+    buscarColegio?.addEventListener('input', () => {
         const textoBusqueda = buscarColegio.value.trim();
 
         limpiarColegio();
@@ -124,7 +124,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const agregar = document.createElement('button');
                 agregar.type = 'button';
-                agregar.className = 'boton-secundario';
+                agregar.className = 'btn btn-sm accion-ishume btn-neutro-ishume';
                 agregar.textContent = '+ Agregarlo como colegio nuevo';
 
                 agregar.addEventListener('click', () => {
@@ -165,13 +165,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Cerrar el modal con "Cancelar"
-    btnCancelarColegio.addEventListener('click', () => {
+    btnCancelarColegio?.addEventListener('click', () => {
         modalColegio.classList.remove('mostrar');
         errorColegioNuevo.textContent = '';
     });
 
     // REGISTRAR EL COLEGIO NUEVO
-    btnRegistrarColegio.addEventListener('click', async() => {
+    btnRegistrarColegio?.addEventListener('click', async() => {
         const nombreNuevo = nombreColegioNuevo.value.trim();
         errorColegioNuevo.textContent = '';
 
@@ -209,7 +209,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Enter dentro del modal = Registrar colegio (opcional, puedes borrarlo)
-    nombreColegioNuevo.addEventListener('keydown', (e) => {
+    nombreColegioNuevo?.addEventListener('keydown', (e) => {
         if(e.key === 'Enter') btnRegistrarColegio.click();
     });
 
@@ -231,7 +231,7 @@ document.addEventListener('DOMContentLoaded', () => {
         apellidos.value = apellidos.value.replace(/[^\p{L} .'-]/gu, '');
     });
 
-    testigo.addEventListener('input', () => {
+    testigo?.addEventListener('input', () => {
         testigo.value = testigo.value.replace(/[^\p{L} .'-]/gu, '');
     });
 
@@ -323,15 +323,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 if( !datos.ok){
 
                     if(datos.errores){
-                        alert(Object.values(datos.errores).join('\n'));
+                        mostrarAviso(Object.values(datos.errores).join('\n'));
                     }else{
-                        alert('Error al registrar el contrato. Contrato ya registrado.' );
+                        mostrarAviso(datos.mensaje || 'No se pudo registrar el contrato.');
                     }
                     return;
                 }
 
                 // Guardamos el ID del contrato registrado
                 const idContratoRegistrado = datos.idContrato;
+                if (datosFormulario.get('TipoContrato') === 'evento') {
+                    window.location.href = 'index.php?opcion=listaContratos&tipo=evento&registrado=1';
+                    return;
+                }
 
                 // Mostramos el modal
                 const modalVenta = document.getElementById('modalContinuarVenta');
@@ -339,7 +343,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 document.getElementById('btnMasTarde').addEventListener('click', () => {
                     modalVenta.classList.remove('mostrar');
-                    alert('El contrato quedó registrado. Puedes continuar con la venta más tarde.');
+                    mostrarAviso('El contrato quedó registrado. Puedes continuar con la venta más tarde.', 'exito');
                 });
 
                 document.getElementById('btnContinuarVenta').href =
@@ -348,7 +352,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             } catch (error) {
                 console.error('Error al registrar el contrato:', error);
-                alert('Ocurrió un error al intentar registrar el contrato.');
+                mostrarAviso('Ocurrió un error al intentar registrar el contrato.');
             }
 
         });

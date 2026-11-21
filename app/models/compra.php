@@ -22,23 +22,13 @@ class Compra{
         return $consulta->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function obtenerModelos(){
-        $sql = "SELECT  idModelo, NombreMaterial, Color, NivelEducativo
-                FROM modelos
-                WHERE Estado = True 
-                AND Cantidad >= 0 
-                ORDER BY idModelo ASC";
-
-        $consulta = $this->db->prepare($sql);
-        $consulta->execute();
-        return $consulta->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-
-    public function registrarCompra($idProveedor, $observacion, $productos){
+    public function registrarCompra($idProveedor, $observacion, $productos, $metodoPago = null, $abonoAnuarios = '', $motivo = '', $yapeVerificado = false, $codigoSeguridad = '', $desdeSolicitud = false){
+        $transaccionPropia = !$this->db->inTransaction();
         try {
 
-        $this->db->beginTransaction();
+        if ($transaccionPropia) {
+            $this->db->beginTransaction();
+        }
 
         // VERIFICAR QUE EL PROVEEDOR EXISTA Y ESTÉ ACTIVO
         $sqlProveedor = "SELECT idProveedor
@@ -82,9 +72,9 @@ class Compra{
 
         //INSERTAR CABECERA DE LA COMPRA
         $sqlCompra = "INSERT INTO Compras
-                      (idCompra, idProveedor, FechaCompra, TotalCompra, Observacion, Estado)
+                      (idCompra, idProveedor, FechaCompra, TotalCompra, MetodoPago, Observacion, Estado)
                       VALUES
-                      (:idCompra, :idProveedor, :FechaCompra, 0, :Observacion, true)";
+                      (:idCompra, :idProveedor, :FechaCompra, 0, :MetodoPago, :Observacion, true)";
 
         $consultaCompra = $this->db->prepare($sqlCompra);
 
@@ -92,19 +82,33 @@ class Compra{
             ':idCompra' => $idCompra,
             ':idProveedor' => $idProveedor,
             ':FechaCompra' => $fechaCompra,
+            ':MetodoPago' => $metodoPago,
             ':Observacion' => $observacion !== '' ? $observacion : null
         ]);
 
 
+        $catalogos = require __DIR__ . '/../config/catalogosProveedores.php';
+        $productosProveedor = $catalogos[$idProveedor]['productos'] ?? [];
+
         //PREPARAR DETALLE
         $totalCompra = 0;
+        $totalAnuarios = 0;
 
 
         foreach ($productos as $producto) {
 
-            $idModelo = $producto['idModelo'];
-            $cantidad = (int) $producto['cantidad'];
-            $precioCompra = (float) $producto['precioCompra'];
+            $codigo = $producto['codigoCatalogo'] ?? '';
+            $ficha = $desdeSolicitud ? $producto : (is_string($codigo) ? ($productosProveedor[$codigo] ?? null) : null);
+            if (!$ficha) {
+                throw new Exception('Selecciona un producto del catálogo del proveedor.');
+            }
+
+            $nombreCatalogo = $desdeSolicitud ? null : $ficha['nombre'] . ' · ' . $ficha['serie'];
+            if (isset($ficha['pagina'])) {
+                $nombreCatalogo .= ' · Pág. ' . $ficha['pagina'];
+            }
+            $cantidad = filter_var($producto['cantidad'] ?? null, FILTER_VALIDATE_INT);
+            $precioCompra = filter_var($producto['precioCompra'] ?? null, FILTER_VALIDATE_FLOAT);
 
 
             // Validaciones
@@ -112,38 +116,20 @@ class Compra{
                 throw new Exception('La cantidad debe ser mayor a cero.');
             }
 
-            if ($precioCompra < 0) {
-                throw new Exception('El precio de compra no puede ser negativo.');
+            $minimo = $desdeSolicitud ? 0 : 0.01;
+            if ($precioCompra === false || !is_finite($precioCompra) || $precioCompra < $minimo || round($precioCompra, 2) !== $precioCompra) {
+                throw new Exception('El precio de compra debe ser mayor a cero y tener como máximo dos decimales.');
             }
 
 
             
-            // OBTENER MODELO Y BLOQUEAR SU REGISTRO
-            $sqlModelo = "SELECT idModelo
-                          FROM modelos
-                          WHERE idModelo = :idModelo
-                          AND Estado = true
-                          FOR UPDATE";
-
-            $consultaModelo = $this->db->prepare($sqlModelo);
-
-            $consultaModelo->execute([
-                ':idModelo' => $idModelo
-            ]);
-
-            $modelo = $consultaModelo->fetch(PDO::FETCH_ASSOC);
-
-            if (!$modelo) {
-                throw new Exception(
-                    'El modelo ' . $idModelo . ' no existe o se encuentra inactivo.'
-                );
-            }
-
-
             // CALCULAR SUBTOTAL EN EL SERVIDOR
             $subtotal = $cantidad * $precioCompra;
 
             $totalCompra += $subtotal;
+            if (($ficha['tipo'] ?? 'cuadro') === 'anuario') {
+                $totalAnuarios += (int)round($subtotal * 100);
+            }
 
 
             //GENERAR ID DEL DETALLE
@@ -169,64 +155,195 @@ class Compra{
 
             // INSERTAR DETALLE
             $sqlDetalle = "INSERT INTO DetalleCompra
-                           (idDetalleCompra, idCompra, idModelo, Cantidad, PrecioCompra, SubTotal)
+                           (idDetalleCompra, idCompra, idModelo, CodigoCatalogo, NombreCatalogo, Cantidad, PrecioCompra, SubTotal)
                            VALUES
-                           (:idDetalleCompra, :idCompra, :idModelo, :Cantidad, :PrecioCompra, :SubTotal)";
+                           (:idDetalleCompra, :idCompra, :idModelo, :CodigoCatalogo, :NombreCatalogo, :Cantidad, :PrecioCompra, :SubTotal)";
 
             $consultaDetalle = $this->db->prepare($sqlDetalle);
 
             $consultaDetalle->execute([
                 ':idDetalleCompra' => $idDetalleCompra,
                 ':idCompra' => $idCompra,
-                ':idModelo' => $idModelo,
+                ':idModelo' => $desdeSolicitud ? $producto['idModelo'] : null,
+                ':CodigoCatalogo' => $desdeSolicitud ? null : $codigo,
+                ':NombreCatalogo' => $nombreCatalogo,
                 ':Cantidad' => $cantidad,
                 ':PrecioCompra' => $precioCompra,
                 ':SubTotal' => $subtotal
             ]);
 
 
-            //AUMENTAR STOCK
-            $sqlStock = "UPDATE modelos
-                         SET Cantidad = Cantidad + :Cantidad
-                         WHERE idModelo = :idModelo";
-
-            $consultaStock = $this->db->prepare($sqlStock);
-
-            $consultaStock->execute([
-                ':Cantidad' => $cantidad,
-                ':idModelo' => $idModelo
-            ]);
         }
 
-
         // ACTUALIZAR TOTAL DE LA COMPRA
-        if ($totalCompra <= 0) {
+        if (!$desdeSolicitud && $totalCompra <= 0) {
             throw new Exception('La compra debe tener al menos un producto con un importe válido.');
         }
 
+        $abono = 0;
+        if ($totalAnuarios > 0) {
+            $abonoAnuarios = $abonoAnuarios === '' ? '0' : $abonoAnuarios;
+            if (!is_string($abonoAnuarios) || !preg_match('/^\d{1,8}(?:\.\d{1,2})?$/D', $abonoAnuarios)) {
+                throw new Exception('Ingresa un abono válido para los anuarios. Puedes ingresar 0 e indicar el motivo.');
+            }
+            $abono = (int)round((float)$abonoAnuarios * 100);
+            if ($abono > $totalAnuarios) {
+                throw new Exception('El abono por anuarios no puede superar S/ ' . number_format($totalAnuarios / 100, 2) . '.');
+            }
+            if ($abono === 0 && (!is_string($motivo) || trim($motivo) === '' || mb_strlen(trim($motivo)) > 255)) {
+                throw new Exception('Indica por qué los anuarios quedan sin abono.');
+            }
+        }
+
+        $pagado = ((int)round($totalCompra * 100) - $totalAnuarios + $abono) / 100;
+        if ($pagado > 0 && $metodoPago === 'yape') {
+            if (!is_string($codigoSeguridad) || !preg_match('/^[0-9]{3}$/D', $codigoSeguridad)) {
+                throw new Exception('Ingresa los 3 dígitos del código de seguridad del comprobante de Yape.');
+            }
+            if (!$yapeVerificado) {
+                throw new Exception('Verifica el pago en Yape antes de guardar.');
+            }
+        }
+
         $sqlTotal = "UPDATE Compras
-                     SET TotalCompra = :TotalCompra
+                     SET TotalCompra = :TotalCompra, MontoPagadoInicial = :pagado,
+                         MetodoPago = :metodo, MotivoSinAbono = :motivo
                      WHERE idCompra = :idCompra";
 
         $consultaTotal = $this->db->prepare($sqlTotal);
 
         $consultaTotal->execute([
             ':TotalCompra' => $totalCompra,
+            ':pagado' => $pagado,
+            ':metodo' => $pagado > 0 ? $metodoPago : null,
+            ':motivo' => $totalAnuarios > 0 && $abono === 0 ? trim($motivo) : null,
             ':idCompra' => $idCompra
         ]);
 
 
         // CONFIRMAR TODA LA OPERACIÓN
-        $this->db->commit();
+        if ($transaccionPropia) {
+            $this->db->commit();
+        }
 
         return $idCompra;
         } catch (Exception $e) {
 
-            if ($this->db->inTransaction()) {
+            if ($transaccionPropia && $this->db->inTransaction()) {
                 $this->db->rollBack();
             }
 
             throw $e;
+        }
+    }
+
+    // Registrar juntas las compras de una solicitud. Si una falla, se revierten todas.
+    public function registrarSolicitud($id, $pagos) {
+        require_once __DIR__ . '/solicitudCatalogo.php';
+        $this->db->beginTransaction();
+
+        try {
+            $bloqueo = $this->db->prepare('SELECT Estado FROM SolicitudesCatalogo WHERE idSolicitud = ? FOR UPDATE');
+            $bloqueo->execute([$id]);
+            if (!in_array($bloqueo->fetchColumn(), ['PENDIENTE', 'APROBADA'], true)) {
+                throw new DomainException('Esta solicitud ya no está disponible para comprar.');
+            }
+
+            $consulta = $this->db->prepare('SELECT 1 FROM ComprasSolicitud WHERE idSolicitud = ? LIMIT 1');
+            $consulta->execute([$id]);
+            if ($consulta->fetchColumn()) {
+                throw new DomainException('Las compras de esta solicitud ya fueron registradas.');
+            }
+
+            $solicitud = (new SolicitudCatalogo($this->db))->solicitudes($id)[$id] ?? null;
+            if (!$solicitud) {
+                throw new DomainException('La solicitud no tiene productos.');
+            }
+
+            $proveedores = array_column($this->obtenerProveedores(), null, 'idProveedor');
+            $grupos = [];
+
+            // Cantidades, proveedores y costos se consultan en la base antes de registrar.
+            foreach ($solicitud['productos'] as $producto) {
+                $modelo = $producto['idModelo'];
+                $proveedor = $producto['idProveedor'];
+                if (!is_string($proveedor) || !isset($proveedores[$proveedor])) {
+                    throw new DomainException('Falta un proveedor activo para ' . $producto['NombreProducto'] . '.');
+                }
+                if (!$producto['ModeloActivo']) {
+                    throw new DomainException('El modelo ' . $producto['NombreProducto'] . ' está inactivo en inventario.');
+                }
+                $tipo = $producto['idCategoria'] === 'CAT-001' ? 'anuario' : 'cuadro';
+                if ($tipo === 'anuario' && $proveedor !== 'PRV-001') {
+                    throw new DomainException('Los anuarios deben comprarse a Líder Book.');
+                }
+                $grupos[$proveedor][] = [
+                    'idModelo' => $modelo,
+                    'nombre' => $producto['NombreProducto'],
+                    'cantidad' => $producto['Cantidad'],
+                    'precioCompra' => $producto['Precio'],
+                    'tipo' => $tipo
+                ];
+            }
+
+            ksort($grupos);
+            $vincular = $this->db->prepare('INSERT INTO ComprasSolicitud (idSolicitud, idProveedor, idCompra) VALUES (?, ?, ?)');
+            $mensajes = [];
+            $codigo = 'COT-' . str_pad((string)$id, 5, '0', STR_PAD_LEFT);
+
+            foreach ($grupos as $proveedor => $productos) {
+                $pago = $pagos[$proveedor] ?? [];
+                $total = 0;
+                $anuarios = 0;
+                foreach ($productos as $producto) {
+                    $subtotal = (int)round($producto['precioCompra'] * 100) * $producto['cantidad'];
+                    $total += $subtotal;
+                    if ($producto['tipo'] === 'anuario') $anuarios += $subtotal;
+                }
+
+                if ((string)$total !== ($pago['total'] ?? null) || (string)$anuarios !== ($pago['totalAnuarios'] ?? null)) {
+                    throw new DomainException('Los importes cambiaron. Revisa los precios antes de confirmar.');
+                }
+                if ($total > 9999999999) {
+                    throw new DomainException('El total supera el máximo permitido por compra.');
+                }
+
+                $abono = $anuarios > 0 ? ($pago['abono'] ?? '') : '0';
+                $abono = $abono === '' ? '0' : $abono;
+                if (!is_string($abono) || !preg_match('/^\d{1,8}(\.\d{1,2})?$/D', $abono)) {
+                    throw new DomainException('Ingresa un abono válido para los anuarios.');
+                }
+                $pagado = $total - $anuarios + (int)round((float)$abono * 100);
+                $metodo = $pagado > 0 ? ($pago['metodo'] ?? '') : null;
+                $confirmado = ($pago['confirmado'] ?? '') === '1';
+                if ($pagado > 0 && (!$confirmado || !in_array($metodo, ['yape', 'transferencia'], true))) {
+                    throw new DomainException('Confirma el pago por Yape o transferencia de cada proveedor.');
+                }
+                $seguridad = $metodo === 'yape' ? ($pago['seguridad'] ?? '') : '';
+                $motivo = $pago['motivo'] ?? '';
+
+                $compra = $this->registrarCompra($proveedor, 'Solicitud ' . $codigo, $productos,
+                    $metodo, $abono, $motivo, $confirmado, $seguridad, true);
+                $vincular->execute([$id, $proveedor, $compra]);
+
+                $mensajes[] = [
+                    'compra' => $compra,
+                    'proveedor' => $proveedores[$proveedor],
+                    'productos' => $productos,
+                    'total' => $total,
+                    'pagado' => $pagado,
+                    'metodo' => $metodo,
+                    'seguridad' => $seguridad,
+                    'motivo' => $anuarios > 0 && (float)$abono === 0.0 ? trim($motivo) : ''
+                ];
+            }
+
+            $this->db->prepare("UPDATE SolicitudesCatalogo SET Estado = 'APROBADA' WHERE idSolicitud = ?")->execute([$id]);
+            $this->db->commit();
+            return $mensajes;
+        } catch (Throwable $error) {
+            $this->db->rollBack();
+            throw $error;
         }
     }
 
@@ -289,9 +406,11 @@ class Compra{
     public function obtenerDetalleCompra($idCompra){
         $sql = " SELECT C.idCompra, 
                     C.FechaCompra,
-                    C.TotalCompra, 
+                    C.TotalCompra,
+                    C.MetodoPago,
+                    C.MontoPagadoInicial, C.MotivoSinAbono, C.idProveedor,
                     C.Estado, 
-                    P.RazonSocial, 
+                    P.RazonSocial, P.Telefono,
                 COALESCE((
                     SELECT SUM(D2.SubTotal)
                     FROM DetalleCompra D2
@@ -308,8 +427,7 @@ class Compra{
         
                     DC.idDetalleCompra,
                     DC.idModelo, DC.Cantidad, DC.PrecioCompra, DC.SubTotal, DC.Estado AS EstadoDetalle, 
-                    A.Motivo AS MotivoAnulacion, A.FechaAnulacion,
-                    M.NombreMaterial, M.Color, M.NivelEducativo, C.Observacion
+                    COALESCE(DC.NombreCatalogo, M.NombreMaterial) AS NombreMaterial, M.Color, M.NivelEducativo, C.Observacion
 
 
             FROM Compras C
@@ -317,10 +435,8 @@ class Compra{
                 ON C.idProveedor = P.idProveedor
             INNER JOIN DetalleCompra DC
                 ON C.idCompra = DC.idCompra
-            INNER JOIN modelos M    
+            LEFT JOIN modelos M
                 ON DC.idModelo = M.idModelo
-            LEFT JOIN AnularCompras A
-                ON A.idDetalleCompra = DC.idDetalleCompra
             WHERE C.idCompra = :idCompra ORDER BY DC.idDetalleCompra ASC ";
 
         $consulta = $this->db->prepare($sql);
@@ -362,156 +478,6 @@ class Compra{
 
         return $consulta->fetchColumn();
 
-    }
-
-    /* =====================================================
-       CANCELAR PRODUCTOS DE UNA COMPRA (uno, varios o todos)
-       - Descuenta del stock lo que la compra había sumado
-       - Marca cada línea como cancelada
-       - Guarda un registro por línea en AnularCompras
-       - Si ya no queda ninguna línea vigente, la compra queda anulada
-       ===================================================== */
-    public function anularCompra($idCompra, array $idsDetalle, $motivo){
-        try {
-            $idsDetalle = array_values(array_unique(array_filter(array_map('strval', $idsDetalle))));
-
-            if ($motivo === '') {
-                throw new Exception('Debe indicar el motivo de la cancelación.');
-            }
-            if (mb_strlen($motivo) > 500) {
-                throw new Exception('El motivo no puede superar los 500 caracteres.');
-            }
-            if (count($idsDetalle) === 0) {
-                throw new Exception('Seleccione al menos un producto para cancelar.');
-            }
-
-            $this->db->beginTransaction();
-
-            // 1. La compra debe existir y estar vigente
-            $consultaCompra = $this->db->prepare(
-                "SELECT Estado FROM Compras WHERE idCompra = :idCompra FOR UPDATE"
-            );
-            $consultaCompra->execute([':idCompra' => $idCompra]);
-            $compra = $consultaCompra->fetch(PDO::FETCH_ASSOC);
-
-            if (!$compra) {
-                throw new Exception('La compra no existe.');
-            }
-            if (!(int) $compra['Estado']) {
-                throw new Exception('La compra ya se encuentra anulada.');
-            }
-
-            // 2. Las líneas elegidas deben ser de esta compra y seguir vigentes
-            $marcadores = [];
-            $parametros = [':idCompra' => $idCompra];
-            foreach ($idsDetalle as $i => $idDetalle) {
-                $marcadores[] = ':d' . $i;
-                $parametros[':d' . $i] = $idDetalle;
-            }
-
-            $consultaLineas = $this->db->prepare(
-                "SELECT idDetalleCompra, idModelo, Cantidad, SubTotal
-                 FROM DetalleCompra
-                 WHERE idCompra = :idCompra
-                 AND Estado = true
-                 AND idDetalleCompra IN (" . implode(',', $marcadores) . ")
-                 FOR UPDATE"
-            );
-            $consultaLineas->execute($parametros);
-            $lineas = $consultaLineas->fetchAll(PDO::FETCH_ASSOC);
-
-            if (count($lineas) !== count($idsDetalle)) {
-                throw new Exception('Alguno de los productos seleccionados no pertenece a la compra o ya fue cancelado.');
-            }
-
-            // 3. Procesar cada línea
-            $consultaStock = $this->db->prepare(
-                "SELECT NombreMaterial, Color, Cantidad FROM modelos WHERE idModelo = :idModelo FOR UPDATE"
-            );
-            $descontar = $this->db->prepare(
-                "UPDATE modelos SET Cantidad = Cantidad - :Cantidad WHERE idModelo = :idModelo"
-            );
-            $marcar = $this->db->prepare(
-                "UPDATE DetalleCompra SET Estado = false WHERE idDetalleCompra = :idDetalleCompra"
-            );
-            $insertar = $this->db->prepare(
-                "INSERT INTO AnularCompras (idAnulacion, idCompra, idDetalleCompra, Motivo)
-                 VALUES (:idAnulacion, :idCompra, :idDetalleCompra, :Motivo)"
-            );
-
-            foreach ($lineas as $linea) {
-
-                $consultaStock->execute([':idModelo' => $linea['idModelo']]);
-                $modelo = $consultaStock->fetch(PDO::FETCH_ASSOC);
-
-                if (!$modelo) {
-                    throw new Exception('El modelo ' . $linea['idModelo'] . ' ya no existe.');
-                }
-
-                if ((int) $modelo['Cantidad'] < (int) $linea['Cantidad']) {
-                    throw new Exception(
-                        'No se puede cancelar "' . $modelo['NombreMaterial'] . ' (' . $modelo['Color'] . ')": ' .
-                        'el stock actual (' . $modelo['Cantidad'] . ') es menor que la cantidad comprada (' .
-                        $linea['Cantidad'] . '). Parte de ese stock ya salió del inventario.'
-                    );
-                }
-
-                $descontar->execute([
-                    ':Cantidad' => (int) $linea['Cantidad'],
-                    ':idModelo' => $linea['idModelo']
-                ]);
-
-                $marcar->execute([':idDetalleCompra' => $linea['idDetalleCompra']]);
-
-                $ultimo = $this->db->query(
-                    "SELECT MAX(CAST(SUBSTRING(idAnulacion, 4) AS UNSIGNED)) FROM AnularCompras"
-                )->fetchColumn();
-                $numero = ($ultimo !== false && $ultimo !== null) ? ((int) $ultimo + 1) : 1;
-
-                $insertar->execute([
-                    ':idAnulacion' => 'AN-' . str_pad($numero, 5, '0', STR_PAD_LEFT),
-                    ':idCompra' => $idCompra,
-                    ':idDetalleCompra' => $linea['idDetalleCompra'],
-                    ':Motivo' => $motivo
-                ]);
-            }
-
-            // 4. Actualizar la compra según lo que quede vigente
-            $consultaResto = $this->db->prepare(
-                "SELECT COUNT(*) AS restantes, 
-                 FROM DetalleCompra
-                 WHERE idCompra = :idCompra AND Estado = true"
-            );
-            
-            $consultaResto->execute([':idCompra' => $idCompra]);
-            $resto = $consultaResto->fetch(PDO::FETCH_ASSOC);
-
-            $completa = ((int) $resto['restantes'] === 0);
-
-            if ($completa) {
-                $actualizar = $this->db->prepare(
-                    "UPDATE Compras 
-                     SET Estado = false
-                     WHERE idCompra = :idCompra"
-                    );
-                $actualizar->execute([':idCompra' => $idCompra]);
-            } else {
-                $actualizar = $this->db->prepare("UPDATE Compras SET TotalCompra = :total WHERE idCompra = :idCompra");
-                $actualizar->execute([':total' => $resto['total'], ':idCompra' => $idCompra]);
-            }
-
-            $this->db->commit();
-
-            return ['cantidad' => count($lineas), 'completa' => $completa];
-
-        } catch (Exception $e) {
-
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-
-            throw $e;
-        }
     }
 
 }
