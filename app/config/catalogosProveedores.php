@@ -72,6 +72,7 @@ return [
         'nombre' => 'Alexis (prueba)',
         'categoria' => 'Cuadros',
         'whatsapp' => '953203115',
+        'qrYape' => 'img/qr-yape-compra.png?v=2',
         'productos' => [
             'ALEXIS-01' => ['nombre' => 'Unicornio', 'serie' => 'Cuadro de prueba', 'nivel' => 'Inicial', 'imagen' => 'img/modelo/extraidas/MOD-001.webp'],
             'ALEXIS-02' => ['nombre' => 'Mi Príncipe', 'serie' => 'Cuadro de prueba', 'nivel' => 'Inicial', 'imagen' => 'img/modelo/extraidas/MOD-002.webp'],

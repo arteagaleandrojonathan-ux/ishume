@@ -48,38 +48,6 @@
     line-height: 1.1;
 }
 
-.nota-ejemplo {
-    font-size: 13px;
-    color: var(--panel-texto-suave);
-}
-
-.panel-buscador {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    flex: 0 1 420px;
-    min-width: 280px;
-}
-
-.panel-buscador label {
-    font-size: 13px;
-    color: var(--panel-texto-suave);
-}
-
-.panel-buscador input {
-    height: 44px;
-    padding: 0 14px;
-    border: 1px solid #CFC8BF;
-    border-radius: 10px;
-    background: #FFFFFF;
-    font-size: 15px;
-}
-
-.panel-buscador input:focus {
-    outline: 2px solid var(--ishume-naranja);
-    outline-offset: 1px;
-}
-
 
 /* ---------- Tarjetas (Contratos y Ventas) ---------- */
 
@@ -138,19 +106,6 @@
 .contador span {
     font-size: 13px;
     color: var(--panel-texto-suave);
-}
-
-.contador-destacado {
-    background: var(--ishume-naranja-claro);
-    border-color: var(--ishume-naranja);
-}
-
-.contador-destacado span {
-    color: #7A4A00;
-}
-
-.contador-destacado:hover {
-    background: #FFE9CC;
 }
 
 
@@ -354,11 +309,6 @@
 
     .panel-doble {
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-    }
-
-    .panel-buscador {
-        flex: 1 1 100%;
-        min-width: 0;
     }
 
     .tarjeta {

@@ -133,9 +133,7 @@
                     <small id="productoElegidoCompra" aria-live="polite"></small>
                 </div>
 
-                <script>
-                     const catalogosCompra = <?= json_encode($catalogos, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-                </script>
+                <script type="application/json" id="datosCatalogosCompra"><?= json_encode($catalogos, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
 
 
                 <!-- CANTIDAD -->

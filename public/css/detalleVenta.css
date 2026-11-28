@@ -46,6 +46,14 @@
     gap: 16px;
 }
 
+.encabezado-detalle-con-pago {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding: 10px 0;
+    background: var(--detalle-fondo-suave);
+}
+
 .encabezado-detalle h1 {
     margin: 0;
     font-size: 32px;
@@ -56,6 +64,24 @@
     margin: 6px 0 0;
     font-size: 14px;
     color: var(--detalle-texto-suave);
+}
+
+/* Aviso del pedido después de registrar el pago del cliente. */
+.aviso-pedido-proveedor.card {
+    position: fixed;
+    z-index: 1040;
+    inset-inline-end: 16px;
+    bottom: 16px;
+    width: min(340px, calc(100vw - 32px));
+    border-top: 3px solid var(--ishume-naranja);
+}
+
+.aviso-pedido-proveedor[hidden] {
+    display: none;
+}
+
+.aviso-pedido-proveedor a {
+    white-space: normal;
 }
 
 /* ---------- Datos del contrato y del cliente ---------- */
@@ -326,18 +352,18 @@
 }
 
 .modal-fechas-venta {
-    display: none;
     position: fixed;
     inset: 0;
-    z-index: 9999;
-    align-items: center;
-    justify-content: center;
-    padding: 15px;
-    background: rgba(0, 0, 0, .55);
+    width: min(480px, calc(100% - 30px));
+    max-height: calc(100% - 30px);
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
 }
 
-.modal-fechas-venta.mostrar {
-    display: flex;
+.modal-fechas-venta::backdrop {
+    background: rgba(0, 0, 0, .55);
 }
 
 .contenido-modal-fechas {
@@ -451,6 +477,10 @@
 
 @media (max-width: 768px) {
 
+    .encabezado-detalle-con-pago {
+        top: 56px;
+    }
+
     /* Título a la izquierda y "Volver" a la derecha (antes se apilaban) */
 
     .encabezado-detalle {
@@ -497,14 +527,6 @@
     .acciones-fechas-venta button {
         width: 100%;
         justify-content: center;
-    }
-
-    /* Ventana de edición de fechas */
-
-    .contenido-modal-fechas {
-        max-height: 90vh;
-        max-height: 90dvh;
-        overflow-y: auto;
     }
 
     .campo-fecha-venta input {
@@ -602,66 +624,12 @@
     color: var(--ishume-naranja);
 }
 
-/* Botón de registrar pago */
-
-.acciones-nuevo-pago {
-    display: flex;
-    justify-content: flex-end;
-    padding: 0 20px 20px;
-}
-
-.acciones-nuevo-pago button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-}
-
-.acciones-nuevo-pago button:focus-visible {
-    outline: 2px solid var(--ishume-naranja);
-    outline-offset: 3px;
-}
-
-
-/* =====================================================
-   MODAL PARA REGISTRAR NUEVO PAGO
-   ===================================================== */
-
-.modal-pago-venta {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 10000;
-    align-items: center;
-    justify-content: center;
-    padding: 15px;
-    background: rgba(0, 0, 0, .55);
-}
-
-.modal-pago-venta.mostrar {
-    display: flex;
-}
-
-.contenido-modal-pago {
-    width: 100%;
-    max-width: 480px;
-    max-height: 90vh;
-    max-height: 90dvh;
-    overflow-y: auto;
-    box-sizing: border-box;
-    padding: 25px;
-    background: #FFFFFF;
-    border: 1px solid var(--detalle-borde);
-    border-radius: 12px;
-    box-shadow: 0 10px 35px rgba(0, 0, 0, .18);
-}
-
+/* Diálogo de abonos de la venta. */
 .encabezado-modal-pago {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 15px;
-    margin-bottom: 25px;
 }
 
 .encabezado-modal-pago h2 {
@@ -686,11 +654,21 @@
 
 /* Campos del formulario */
 
+.campos-pago-adicional {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+    gap: 0 12px;
+}
+
 .campo-pago-venta {
     display: flex;
     flex-direction: column;
     gap: 8px;
     margin-bottom: 20px;
+}
+
+.campo-pago-venta[hidden] {
+    display: none;
 }
 
 .campo-pago-venta label {
@@ -733,15 +711,6 @@
 }
 
 
-/* Botones del modal */
-
-.acciones-modal-pago {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    margin-top: 25px;
-}
-
 #guardarPagoAdicional:disabled {
     opacity: .65;
 }
@@ -766,25 +735,9 @@
         font-size: 20px;
     }
 
-    .acciones-nuevo-pago {
-        padding: 0 15px 15px;
-    }
-
-    .acciones-nuevo-pago button {
-        width: 100%;
-    }
-
 }
 
 @media (max-width: 560px) {
-
-    .contenido-modal-pago {
-        padding: 20px 16px;
-    }
-
-    .encabezado-modal-pago {
-        margin-bottom: 18px;
-    }
 
     .encabezado-modal-pago h2 {
         font-size: 19px;
@@ -796,14 +749,6 @@
         font-size: 16px;
     }
 
-    .acciones-modal-pago {
-        flex-direction: column-reverse;
-        margin-top: 18px;
-    }
-
-    .acciones-modal-pago button {
-        width: 100%;
-    }
 
 }
 

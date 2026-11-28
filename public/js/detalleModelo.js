@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const cerrarBtn = document.getElementById('cerrarPanelDetalle');
     const imagen = document.getElementById('detalleImagen');
     const placeholder = imagen.dataset.placeholder;
-    const filas = document.querySelectorAll('.fila-modelo');
+    const tabla = document.querySelector('.tabla-contenedor tbody');
 
     const campos = {
         nombre: document.getElementById('detalleNombre'),
@@ -63,12 +63,11 @@ document.addEventListener('DOMContentLoaded', function () {
         filaActiva = null;
     }
 
-    filas.forEach(function (fila) {
-        fila.addEventListener('click', function (evento) {
-            // Los botones y enlaces de acciones siguen funcionando normal
-            if (evento.target.closest('a, button, input, select, textarea')) return;
-            abrir(fila);
-        });
+    tabla.addEventListener('click', function (evento) {
+        const fila = evento.target.closest('.fila-modelo');
+        // Los botones de cada fila conservan su propia acción.
+        if (!fila || evento.target.closest('a, button, input, select, textarea')) return;
+        abrir(fila);
     });
 
     cerrarBtn.addEventListener('click', cerrar);

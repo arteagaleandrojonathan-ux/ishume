@@ -1,5 +1,5 @@
 <?php
-/* Bloque reutilizable: lista de productos cancelados (se usa en "Ver detalle" y en "Cancelar") */
+/* Mostrar los productos cancelados en el historial de la compra. */
 $pintarCancelados = function (array $items) {
     if (empty($items)) { return; }
 
@@ -161,7 +161,11 @@ $pintarCancelados = function (array $items) {
 
 
                                 <td>
-                                    <?php if($compra['Estado']): ?>
+                                    <?php if ($compra['Estado'] && $compra['MontoPagadoInicial'] !== null && (float)$compra['MontoPagadoInicial'] < (float)$compra['TotalCompra']): ?>
+                                        <span class="badge text-bg-warning">Pago pendiente</span>
+                                    <?php elseif ($compra['Estado'] && (float)$compra['MontoPagadoInicial'] > 0): ?>
+                                        <span class="estado-compra activa">Pagada</span>
+                                    <?php elseif ($compra['Estado']): ?>
                                         <span class="estado-compra activa">Activa</span>
                                     <?php else: ?>
                                         <span class="estado-compra anulado">Anulado</span>
@@ -232,6 +236,8 @@ $pintarCancelados = function (array $items) {
                                             Yape
                                         <?php elseif (($DetalleCompra[0]['MetodoPago'] ?? '') === 'transferencia'): ?>
                                             Transferencia bancaria
+                                        <?php elseif (($DetalleCompra[0]['MetodoPago'] ?? '') === 'efectivo'): ?>
+                                            Efectivo
                                         <?php elseif (isset($DetalleCompra[0]['MontoPagadoInicial']) && (float)$DetalleCompra[0]['MontoPagadoInicial'] === 0.0): ?>
                                             Sin pago inicial
                                         <?php else: ?>

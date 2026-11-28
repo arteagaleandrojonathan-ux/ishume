@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . "/../config/conection.php";
+require_once __DIR__ . "/preciosVenta.php";
 class Venta{
     private PDO $db;
 
@@ -12,7 +13,7 @@ class Venta{
     public function obtenerProductosActivos() {
     
 
-        $sql = " SELECT modelos.idModelo, modelos.NombreMaterial, 
+        $sql = " SELECT modelos.idModelo, modelos.NombreMaterial, modelos.idCategoria,
             categorias.NombreCategoria, TipoMarco.NombreMarco, modelos.Precio, 
             modelos.NivelEducativo, modelos.Imagen
             FROM modelos 
@@ -39,7 +40,7 @@ class Venta{
     }
 
     // Obtener todas las ventas registradas
-    public function obtenerVentas() {
+    public function obtenerVentas(string $colegio = '') {
 
     $sql = "SELECT
                 v.idVenta,
@@ -52,6 +53,7 @@ class Venta{
                 c.FechaEvento,
                 c.Evento,
                 COALESCE(col.NombreColegio, 'Evento particular') AS NombreColegio,
+                CONVERT(col.NombreColegio USING utf8mb4) COLLATE utf8mb4_general_ci LIKE ? ESCAPE '!' AS CoincideColegio,
                 cli.Nombre,
                 cli.Apellidos
             FROM Ventas v
@@ -68,13 +70,82 @@ class Venta{
             END, c.FechaContrato DESC";
 
         $consulta = $this->db->prepare($sql);
-        $consulta->execute();
+        $busqueda = strtr($colegio, ['!' => '!!', '%' => '!%', '_' => '!_']);
+        $consulta->execute(['%' . $busqueda . '%']);
 
         return $consulta->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // Registrar una venta y sus detalles
-    public function registrarVenta($idContrato, $productos, $pagos) {
+    public function beneficiosVenta(string $idContrato): array {
+        return (new PreciosVenta($this->db))->beneficios($idContrato);
+    }
+
+    public function cotizarVenta(string $idContrato, array $productos, bool $aplicarDescuento): array {
+        return (new PreciosVenta($this->db))->calcular($idContrato, $productos, $aplicarDescuento);
+    }
+
+    // El alumno se suma a la venta vigente y genera un pedido nuevo de una unidad.
+    public function agregarAlumno(string $idVenta, string $idModelo, string $nombre, string $clave): int {
+        $this->db->beginTransaction();
+        try {
+            $consulta = $this->db->prepare("SELECT v.idContrato, c.GradoSeccion, co.NombreColegio,
+                    cl.Nombre, cl.Apellidos, cl.Telefono
+                FROM Ventas v JOIN Contratos c USING (idContrato) JOIN Colegios co USING (idColegio)
+                JOIN Cliente cl USING (idCliente)
+                WHERE v.idVenta = ? AND v.Estado <> 'ANULADA' AND c.Estado <> 'CANCELADO'
+                    AND co.TipoEntidad = 'COLEGIO' FOR UPDATE");
+            $consulta->execute([$idVenta]);
+            $venta = $consulta->fetch(PDO::FETCH_ASSOC);
+            if (!$venta) throw new DomainException('Selecciona una venta de colegio vigente.');
+
+            $guardado = $this->db->prepare('SELECT a.idSolicitud FROM VentaAlumnoAdicional a
+                JOIN DetalleVenta d USING (idDetalleVenta) WHERE a.Clave = ? AND d.idVenta = ?');
+            $guardado->execute([$clave, $idVenta]);
+            $idSolicitud = $guardado->fetchColumn();
+            if ($idSolicitud) {
+                $this->db->commit();
+                return (int)$idSolicitud;
+            }
+
+            $consulta = $this->db->prepare("SELECT NombreMaterial, Precio FROM modelos
+                WHERE idModelo = ? AND idCategoria = 'CAT-002' AND Estado = 1 AND Precio >= 0");
+            $consulta->execute([$idModelo]);
+            $modelo = $consulta->fetch(PDO::FETCH_ASSOC);
+            if (!$modelo) throw new DomainException('Elige un modelo de cuadro disponible.');
+
+            $consulta = $this->db->prepare("INSERT INTO SolicitudesCatalogo
+                (Nombre, Apellidos, Telefono, Colegio, GradoSeccion, Estado, RelacionAlumnos)
+                VALUES (?, ?, ?, ?, ?, 'APROBADA', ?)");
+            $consulta->execute([$venta['Nombre'], $venta['Apellidos'], $venta['Telefono'], $venta['NombreColegio'],
+                $venta['GradoSeccion'], json_encode([$idModelo => [$nombre]], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)]);
+            $idSolicitud = (int)$this->db->lastInsertId();
+            $this->db->prepare('INSERT INTO DetalleSolicitudCatalogo (idSolicitud, idModelo, NombreProducto, Cantidad)
+                VALUES (?, ?, ?, 1)')->execute([$idSolicitud, $idModelo, $modelo['NombreMaterial']]);
+
+            $idDetalle = 'DV-' . str_pad($this->ultimoNumeroDetalle() + 1, 5, '0', STR_PAD_LEFT);
+            $this->db->prepare('INSERT INTO DetalleVenta (idDetalleVenta, idVenta, idModelo, Cantidad, PrecioUnitario, SubTotal)
+                VALUES (?, ?, ?, 1, ?, ?)')->execute([$idDetalle, $idVenta, $idModelo, $modelo['Precio'], $modelo['Precio']]);
+            $this->db->prepare('INSERT INTO VentaAlumnoAdicional (idDetalleVenta, idSolicitud, Clave) VALUES (?, ?, ?)')
+                ->execute([$idDetalle, $idSolicitud, $clave]);
+
+            $this->db->prepare("UPDATE Ventas SET PrecioTotal = PrecioTotal + ?, CantidadPedidos = CantidadPedidos + 1,
+                Estado = CASE WHEN ? > 0 THEN 'PENDIENTE' ELSE Estado END WHERE idVenta = ?")
+                ->execute([$modelo['Precio'], $modelo['Precio'], $idVenta]);
+            $this->db->commit();
+            return $idSolicitud;
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $error;
+        }
+    }
+
+    private function ultimoNumeroDetalle(): int {
+        return (int)$this->db->query("SELECT MAX(CAST(SUBSTRING(idDetalleVenta, 4) AS UNSIGNED))
+            FROM DetalleVenta WHERE idDetalleVenta LIKE 'DV-%'")->fetchColumn();
+    }
+
+    // Registrar una venta y sus detalles.
+    public function registrarVenta($idContrato, $productos, $pagos, bool $aplicarDescuento = false, ?string $revision = null) {
 
         try {
 
@@ -129,101 +200,42 @@ class Venta{
             }
 
             $totalPagado = 0;
+            $metodosPago = array_column($this->obtenerMetodosPago(), null, 'idMetodoPago');
 
             foreach ($pagos as $pago) {
 
                 $idMetodoPago = trim($pago['idMetodoPago'] ?? '');
                 $monto = $pago['monto'] ?? null;
-                $numeroOperacion = trim($pago['numeroOperacion'] ?? '');
 
                 if ($idMetodoPago === '' || !is_numeric($monto) || !is_finite((float)$monto) ||(float)$monto <= 0) {
                     throw new Exception("Los datos de uno de los pagos no son válidos.");
                 }
 
-                if (in_array($idMetodoPago, ['MET-0001', 'MET-0003'], true) &&$numeroOperacion === '') {
-                    throw new Exception("El número de operación es obligatorio para Yape o Transferencia.");
-                }
-
-                $totalPagado += (float)$monto;
-            }
-
-            // Inicializar los totales y detalles de la venta
-                $totalVenta = 0;
-            $cantidadPedidos = 0;
-            $detalles = [];
-
-            // 4. Consultar y validar cada producto en la base de datos
-            $sqlProducto = "SELECT idModelo, NombreMaterial, Precio
-                            FROM modelos
-                            WHERE idModelo = :idModelo
-                            AND Estado = 1
-                            LIMIT 1";
-
-            $consultaProducto = $this->db->prepare($sqlProducto);
-
-            foreach ($productos as $producto) {
-
-                $idModelo = trim($producto['idModelo'] ?? '');
-                $cantidad = filter_var(
-                    $producto['cantidad'] ?? null,
-                    FILTER_VALIDATE_INT
+                $this->validarMetodoPago(
+                    $metodosPago[$idMetodoPago] ?? null,
+                    $pago['codigoSeguridad'] ?? '',
+                    ($pago['abonoVerificado'] ?? false) === true
                 );
 
-                if ($idModelo === '') {
-                    throw new Exception("Se recibió un producto sin código.");
-                }
-
-                if ($cantidad === false || $cantidad <= 0) {
-                    throw new Exception("La cantidad de un producto no es válida.");
-                }
-
-                $consultaProducto->execute([
-                    ':idModelo' => $idModelo
-                ]);
-
-                $datosProducto = $consultaProducto->fetch(PDO::FETCH_ASSOC);
-
-                if (!$datosProducto) {
-                    throw new Exception(
-                        "El producto con código " . $idModelo . " no existe o está inactivo."
-                    );
-                }
-
-                // El precio se obtiene directamente de la base de datos
-                $precioUnitario = (float) $datosProducto['Precio'];
-
-                if ($precioUnitario < 0) {
-                    throw new Exception("El precio del producto no es válido.");
-                }
-
-                $subtotal = $precioUnitario * $cantidad;
-
-                $totalVenta += $subtotal;
-                $cantidadPedidos += $cantidad;
-
-                $detalles[] = [
-                    'idModelo' => $idModelo,
-                    'cantidad' => $cantidad,
-                    'precioUnitario' => $precioUnitario,
-                    'subtotal' => $subtotal
-                ];
+                $totalPagado += (int)round((float)$monto * 100);
             }
 
-            // Validar que los pagos no superen el total de la venta
-            if (round($totalPagado, 2) > round($totalVenta, 2)) {
-                throw new Exception("La suma de los pagos no puede superar el total de la venta.");
+            $calculo = $this->cotizarVenta($idContrato, $productos, $aplicarDescuento);
+            if ($revision !== null && !hash_equals($calculo['revision'], $revision)) {
+                throw new DomainException('Cambiaron los precios o beneficios. Revisa el total actualizado antes de cobrar.');
             }
 
-            // Validar que el primer pago sea como mínimo el 50 % del total
-            $montoMinimo = round($totalVenta / 2, 2);
-
-            if (round($totalPagado, 2) < $montoMinimo) {
-                throw new Exception(
-                    "El pago inicial debe ser como mínimo el 50 % del total de la venta. Debes pagar S/ " .
-                    number_format($montoMinimo, 2, '.', '')
-                );
+            $totalVenta = $calculo['total'];
+            if ($totalPagado > $totalVenta) {
+                throw new DomainException('La suma de los pagos no puede superar el total de la venta.');
             }
 
+            // El adelanto se calcula sobre el total con sus beneficios.
+            $montoMinimo = intdiv($totalVenta + 1, 2);
+            if ($totalPagado < $montoMinimo) {
+                throw new DomainException('El pago inicial debe ser como mínimo del 50 % de la venta. Registra al menos S/ '
+                    . number_format($montoMinimo / 100, 2, '.', '') . '.');
+            }
 
             // 5. Generar el siguiente código de venta
             $sqlUltimaVenta = "SELECT MAX(CAST(SUBSTRING(idVenta, 4) AS UNSIGNED))
@@ -251,27 +263,21 @@ class Venta{
             $consultaVenta->execute([
                 ':idVenta' => $idVenta,
                 ':idContrato' => $idContrato,
-                ':cantidadPedidos' => $cantidadPedidos,
-                ':precioTotal' => $totalVenta
+                ':cantidadPedidos' => $calculo['cantidad'],
+                ':precioTotal' => $totalVenta / 100
             ]);
 
             // 7. Preparar el registro de los detalles
-            $sqlUltimoDetalle = "SELECT MAX(CAST(SUBSTRING(idDetalleVenta, 4) AS UNSIGNED))
-                                 AS ultimo
-                                 FROM DetalleVenta
-                                 WHERE idDetalleVenta LIKE 'DV-%'";
+            $ultimoNumeroDetalle = $this->ultimoNumeroDetalle();
 
-            $consultaUltimoDetalle = $this->db->query($sqlUltimoDetalle);
-            $ultimoNumeroDetalle = (int) $consultaUltimoDetalle->fetchColumn();
-
-            $sqlDetalle = "INSERT INTO DetalleVenta VALUES (
-                                :idDetalleVenta,:idVenta,:idModelo,NULL,NULL, :cantidad,:precioUnitario,
-                                0,:subtotal)";
+            $sqlDetalle = "INSERT INTO DetalleVenta
+                (idDetalleVenta, idVenta, idModelo, idDescuento, idPromocion, Cantidad, PrecioUnitario, Descuento, SubTotal)
+                VALUES (:idDetalleVenta, :idVenta, :idModelo, :idDescuento, :idPromocion, :cantidad, :precioUnitario, :descuento, :subtotal)";
 
             $consultaDetalle = $this->db->prepare($sqlDetalle);
 
             // 8. Registrar cada producto de la venta
-            foreach ($detalles as $detalle) {
+            foreach ($calculo['detalles'] as $detalle) {
 
                 $ultimoNumeroDetalle++;
 
@@ -287,21 +293,15 @@ class Venta{
                     ':idVenta' => $idVenta,
                     ':idModelo' => $detalle['idModelo'],
                     ':cantidad' => $detalle['cantidad'],
-                    ':precioUnitario' => $detalle['precioUnitario'],
-                    ':subtotal' => $detalle['subtotal']
+                    ':precioUnitario' => $detalle['precioUnitario'] / 100,
+                    ':idPromocion' => $detalle['idPromocion'],
+                    ':idDescuento' => $detalle['idDescuento'],
+                    ':descuento' => $detalle['descuento'] / 100,
+                    ':subtotal' => $detalle['subtotal'] / 100
                 ]);
             }
 
             // 9. Registrar los pagos
-            $sqlMetodo = "SELECT idMetodoPago
-                    FROM MetodoPago
-                    WHERE idMetodoPago = :idMetodoPago
-                    AND Estado = 1
-                    LIMIT 1";
-
-            $consultaMetodo = $this->db->prepare($sqlMetodo);
-
-            // Obtener el último código de pago
             $sqlUltimoPago = "SELECT MAX(CAST(SUBSTRING(idPago, 5) AS UNSIGNED))
                   FROM Pago
                   WHERE idPago LIKE 'PAG-%'";
@@ -310,9 +310,9 @@ class Venta{
 
             // Preparar inserción
             $sqlPago = "INSERT INTO Pago (idPago,idContrato,idMetodoPago,Monto,FechaPago,
-                NumOperacion,  Observacion, Estado ) 
-            VALUES 
-                (:idPago,:idContrato,:idMetodoPago,:monto,NOW(),:numeroOperacion,:observacion,1)";
+                CodigoSeguridadYape, Observacion, Estado)
+            VALUES
+                (:idPago,:idContrato,:idMetodoPago,:monto,NOW(),:codigoSeguridad,:observacion,1)";
 
             $consultaPago = $this->db->prepare($sqlPago);
 
@@ -321,17 +321,8 @@ class Venta{
                 $idMetodoPago = trim($pago['idMetodoPago']);
                 $monto = round((float)$pago['monto'], 2);
 
-                $numeroOperacion = trim($pago['numeroOperacion'] ?? '');
+                $codigoSeguridad = $metodosPago[$idMetodoPago]['RequiereCodigo'] ? $pago['codigoSeguridad'] : null;
                 $observacion = trim($pago['observacion'] ?? '');
-
-                // Verificar que el método de pago esté activo
-                $consultaMetodo->execute([
-                    ':idMetodoPago' => $idMetodoPago
-                ]);
-
-                if (!$consultaMetodo->fetch(PDO::FETCH_ASSOC)) {
-                    throw new Exception("Uno de los métodos de pago no existe o está inactivo.");
-                }
 
                 $ultimoNumeroPago++;
 
@@ -347,7 +338,7 @@ class Venta{
                     ':idContrato' => $idContrato,
                     ':idMetodoPago' => $idMetodoPago,
                     ':monto' => $monto,
-                    ':numeroOperacion' => $numeroOperacion !== '' ? $numeroOperacion : null,
+                    ':codigoSeguridad' => $codigoSeguridad,
                     ':observacion' => $observacion !== '' ? $observacion : null
                 ]);
             }
@@ -394,6 +385,13 @@ class Venta{
                 a.FechaAnulacion,
                 v.PrecioTotal,
                 v.Estado AS EstadoVenta,
+                col.TipoEntidad,
+                EXISTS (SELECT 1 FROM VentaAlumnoAdicional a JOIN DetalleVenta d USING (idDetalleVenta)
+                    WHERE d.idVenta = v.idVenta) OR s.RelacionAlumnos IS NOT NULL AS TieneRelacionAlumnos,
+                CASE WHEN s.Estado = 'APROBADA' AND (
+                    NOT EXISTS (SELECT 1 FROM ComprasSolicitud cs WHERE cs.idSolicitud = s.idSolicitud)
+                    OR EXISTS (SELECT 1 FROM ComprasSolicitud cs WHERE cs.idSolicitud = s.idSolicitud AND cs.AvisoPendiente = 1)
+                ) THEN s.idSolicitud END AS SolicitudPorPedir,
 
                 c.Evento,
                 c.Servicio,
@@ -424,6 +422,8 @@ class Venta{
                 ON c.idColegio = col.idColegio
 
             LEFT JOIN AnularVentas a ON a.idVenta = v.idVenta
+            LEFT JOIN ContratoSolicitud sc ON sc.idContrato = v.idContrato
+            LEFT JOIN SolicitudesCatalogo s ON s.idSolicitud = sc.idSolicitud
 
             WHERE v.idVenta = :idVenta
             LIMIT 1";
@@ -451,16 +451,19 @@ class Venta{
                 dv.Descuento,
                 dv.SubTotal,
                 dv.idDescuento,
-                dv.idPromocion
+                dv.idPromocion,
+                COALESCE(pr.NombrePromo, de.Nombre) AS NombreBeneficio,
+                a.idSolicitud AS SolicitudAdicional
 
             FROM DetalleVenta dv
-
-            INNER JOIN modelos m
-                ON dv.idModelo = m.idModelo
+            INNER JOIN modelos m ON dv.idModelo = m.idModelo
+            LEFT JOIN Promociones pr USING (idPromocion)
+            LEFT JOIN Descuentos de USING (idDescuento)
+            LEFT JOIN VentaAlumnoAdicional a USING (idDetalleVenta)
 
             WHERE dv.idVenta = :idVenta
 
-            ORDER BY m.NombreMaterial ASC";
+            ORDER BY m.NombreMaterial ASC, dv.idDetalleVenta ASC";
 
         $consulta = $this->db->prepare($sql);
 
@@ -480,6 +483,7 @@ class Venta{
                 p.Monto,
                 p.FechaPago,
                 p.NumOperacion,
+                p.CodigoSeguridadYape,
                 p.Observacion
 
             FROM Pago p
@@ -504,17 +508,27 @@ class Venta{
         return $consulta->fetchAll(PDO::FETCH_ASSOC);
     }
     
-    //OBtener los metodos de pago 
-    public function obtenerMetodosPago(){
-        $sql = "SELECT idMetodoPago, NombreMetodo
-        FROM MetodoPago
-        WHERE Estado = 1
-        ORDER BY NombreMetodo ASC";
+    // Métodos disponibles para el pago inicial y los abonos del cliente.
+    public function obtenerMetodosPago() {
+        $sql = "SELECT idMetodoPago, NombreMetodo, LOWER(NombreMetodo) = 'yape' AS RequiereCodigo,
+                    LOWER(NombreMetodo) IN ('transferencia', 'transferencia bancaria') AS EsTransferencia
+                FROM MetodoPago
+                WHERE Estado = 1 AND LOWER(NombreMetodo) IN ('yape', 'efectivo', 'transferencia', 'transferencia bancaria')
+                ORDER BY NombreMetodo ASC";
 
-        $consulta = $this->db->prepare($sql);
-        $consulta->execute();
+        return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+    }
 
-        return $consulta->fetchAll(PDO::FETCH_ASSOC);
+    private function validarMetodoPago(?array $metodo, mixed $codigoSeguridad, bool $abonoVerificado): void {
+        if (!$metodo) {
+            throw new Exception('Selecciona un método de pago disponible.');
+        }
+        if ($metodo['RequiereCodigo'] && (!is_string($codigoSeguridad) || !preg_match('/^[0-9]{3}$/D', $codigoSeguridad))) {
+            throw new Exception('Ingresa los 3 dígitos del código de seguridad de Yape.');
+        }
+        if ($metodo['EsTransferencia'] && !$abonoVerificado) {
+            throw new Exception('Confirma que el abono figura en la cuenta bancaria receptora.');
+        }
     }
 
 
@@ -524,25 +538,21 @@ class Venta{
         $sql = "UPDATE Ventas
                 SET FechaEntrega = :fechaEntrega,
                     FechaLimitePago = :fechaLimitePago
-                WHERE idVenta = :idVenta";
+                WHERE idVenta = :idVenta AND Estado <> 'ANULADA'";
 
         $consulta = $this->db->prepare($sql);
-
-        $consulta->bindValue(':fechaEntrega', $fechaEntrega, 
-            $fechaEntrega === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
-
-        $consulta->bindValue(':fechaLimitePago', $fechaLimitePago,
-            $fechaLimitePago === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
-
-        $consulta->bindValue(':idVenta', $idVenta, PDO::PARAM_STR);
-
-        return $consulta->execute();
+        $consulta->execute([
+            ':fechaEntrega' => $fechaEntrega,
+            ':fechaLimitePago' => $fechaLimitePago,
+            ':idVenta' => $idVenta,
+        ]);
+        return $consulta->rowCount() > 0;
     }
 
     //para los registros de pago
     
     // Registrar un pago adicional en una venta existente
-    public function registrarPagoAdicional($idVenta,$idMetodoPago,$monto,$numeroOperacion,$observacion) {
+    public function registrarPagoAdicional($idVenta, $idMetodoPago, $monto, $codigoSeguridad, $observacion, bool $abonoVerificado) {
 
         try {
 
@@ -578,7 +588,7 @@ class Venta{
             }   
 
             // 3. Validar el monto recibido
-            if (!is_numeric($monto) || !is_finite((float) $monto) || (float) $monto <= 0) {
+            if (!is_numeric($monto) || !is_finite((float)$monto) || (float)$monto < 0.01) {
                 throw new Exception("El monto del pago no es válido.");
             }
 
@@ -612,29 +622,11 @@ class Venta{
                 throw new Exception( "El pago supera el saldo pendiente. Solo falta pagar S/ " .number_format($saldoPendiente, 2, '.', ''));
             }
 
-            // 7. Verificar que el método de pago exista y esté activo
-            $sqlMetodo = "SELECT idMetodoPago
-                      FROM MetodoPago
-                      WHERE idMetodoPago = :idMetodoPago
-                      AND Estado = 1
-                      LIMIT 1";
-
-            $consultaMetodo = $this->db->prepare($sqlMetodo);
-
-            $consultaMetodo->execute([
-                ':idMetodoPago' => $idMetodoPago
-            ]);
-
-            if (!$consultaMetodo->fetch(PDO::FETCH_ASSOC)) {
-                throw new Exception("El método de pago no existe o está inactivo.");
-            }
-
-            // 8. Validar el número de operación para Yape y Transferencia
-            $numeroOperacion = trim($numeroOperacion ?? '');
-
-            if (in_array($idMetodoPago, ['MET-0001', 'MET-0003'], true) &&$numeroOperacion === ''){
-
-                throw new Exception("El número de operación es obligatorio para Yape o Transferencia.");
+            $metodosPago = array_column($this->obtenerMetodosPago(), null, 'idMetodoPago');
+            $metodo = $metodosPago[$idMetodoPago] ?? null;
+            $this->validarMetodoPago($metodo, $codigoSeguridad, $abonoVerificado);
+            if (mb_strlen($observacion) > 500) {
+                throw new Exception('La observación admite hasta 500 caracteres.');
             }
 
             // 9. Generar el siguiente código de pago
@@ -648,8 +640,8 @@ class Venta{
 
             // 10. Registrar el nuevo pago
             $sqlPago = "INSERT INTO Pago (idPago, idContrato,idMetodoPago,Monto,FechaPago,
-                                        NumOperacion,Observacion,Estado)
-                    VALUES (:idPago,:idContrato,:idMetodoPago,:monto,NOW(),:numeroOperacion,:observacion,1)";
+                                        CodigoSeguridadYape,Observacion,Estado)
+                    VALUES (:idPago,:idContrato,:idMetodoPago,:monto,NOW(),:codigoSeguridad,:observacion,1)";
 
             $consultaPago = $this->db->prepare($sqlPago);
 
@@ -658,9 +650,7 @@ class Venta{
                 ':idContrato' => $venta['idContrato'],
                 ':idMetodoPago' => $idMetodoPago,
                 ':monto' => $monto,
-                ':numeroOperacion' => $numeroOperacion !== ''
-                    ? $numeroOperacion
-                    : null,
+                ':codigoSeguridad' => $metodo['RequiereCodigo'] ? $codigoSeguridad : null,
                 ':observacion' => trim($observacion ?? '') !== ''
                     ? trim($observacion)
                     : null

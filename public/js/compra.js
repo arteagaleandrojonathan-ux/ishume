@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     //PROVEEDORES
     const proveedorInput = document.getElementById('proveedor');
+    let catalogosCompra = JSON.parse(document.getElementById('datosCatalogosCompra').textContent);
     const rucProveedor = document.getElementById('rucProveedor');
     const telefonoProveedor = document.getElementById('telefonoProveedor');
 
@@ -130,6 +131,11 @@ document.addEventListener('DOMContentLoaded', function () {
             mostrarAviso('Selecciona un proveedor y agrega al menos un producto.');
             return;
         }
+        const fichas = catalogosCompra[proveedorInput.value]?.productos;
+        if (!fichas || productosCompra.some(producto => !fichas[producto.codigoCatalogo])) {
+            mostrarAviso('El proveedor o sus productos cambiaron. Revisa la lista antes de pagar.');
+            return;
+        }
 
         document.getElementById('totalPagoCompra').textContent = totalCompra.textContent;
         yapeVerificado.checked = false;
@@ -206,6 +212,12 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
 
+    function mostrarDatosProveedor() {
+        const opcion = proveedorInput.selectedOptions[0];
+        rucProveedor.value = opcion?.dataset.ruc || '';
+        telefonoProveedor.value = opcion?.dataset.telefono || '';
+    }
+
     proveedorInput.addEventListener('change', function () {
         if (productosCompra.length > 0) {
             this.value = proveedorElegido;
@@ -213,13 +225,7 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
         proveedorElegido = this.value;
-        const opcionSeleccionada = this.options[this.selectedIndex];
-        const ruc = opcionSeleccionada.dataset.ruc;
-        const telefono = opcionSeleccionada.dataset.telefono;
-
-         rucProveedor.value = ruc || '';
-
-        telefonoProveedor.value = telefono || '';
+        mostrarDatosProveedor();
         buscarProducto.value = '';
         modeloSeleccionado.value = '';
         productoElegido.textContent = '';
@@ -232,7 +238,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const cantidad = Number(cantidadInput.value);
         const precioCompra = Number(precioInput.value);
 
-        if (codigoCatalogo === '') {
+        if (!catalogosCompra[idProveedor]?.productos[codigoCatalogo]) {
             mostrarAviso('Selecciona un producto de su catálogo.');
             return;
         }
@@ -342,6 +348,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     fichaBoton.setAttribute('aria-pressed', String(fichaBoton === boton));
                 });
                 cantidadInput.value = '1';
+                precioInput.value = ficha.precioCompra ?? '';
                 cantidadInput.focus();
             });
             sugerenciasProductos.append(boton);
@@ -353,6 +360,36 @@ document.addEventListener('DOMContentLoaded', function () {
         if (evento.key === 'Enter') evento.preventDefault();
     });
     mostrarCatalogo();
+
+    // Actualizar proveedores y fichas sin borrar el carrito ni el pago en curso.
+    seguirCatalogo(async function () {
+        if (panelPago.open || guardarCompra) return false;
+        const vista = await leerVistaCatalogo();
+        const lista = vista.getElementById('proveedor');
+        const datos = vista.getElementById('datosCatalogosCompra');
+        if (!lista || !datos || panelPago.open || guardarCompra) return false;
+
+        const id = proveedorInput.value;
+        const anterior = JSON.stringify(catalogosCompra[id]);
+        catalogosCompra = JSON.parse(datos.textContent);
+        if (proveedorInput.innerHTML !== lista.innerHTML) {
+            const opcionAnterior = proveedorInput.selectedOptions[0];
+            const disponible = Array.from(lista.options).some(opcion => opcion.value === id);
+            proveedorInput.innerHTML = lista.innerHTML;
+            if (!disponible && productosCompra.length && opcionAnterior) proveedorInput.add(opcionAnterior);
+            proveedorInput.value = disponible || productosCompra.length ? id : '';
+            proveedorElegido = proveedorInput.value;
+            mostrarDatosProveedor();
+        }
+        if (anterior !== JSON.stringify(catalogosCompra[proveedorInput.value])) {
+            if (!catalogosCompra[proveedorInput.value]?.productos[modeloSeleccionado.value]) {
+                modeloSeleccionado.value = '';
+                productoElegido.textContent = '';
+            }
+            mostrarCatalogo();
+        }
+        return true;
+    });
 
     function prepararProductos(){
         productosInput.value = JSON.stringify(productosCompra);

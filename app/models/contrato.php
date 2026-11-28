@@ -8,7 +8,6 @@ class Contrato {
     public function __construct(){
         $conexion = new Database();
         $this->db= $conexion->getConnection();
-
     }
 
     public function obtenerProvincias(){
@@ -21,17 +20,6 @@ class Contrato {
 
         return $consulta->fetchAll(PDO::FETCH_ASSOC);
 
-    }
-    public function obtenerMetodosPago(){
-        $sql = "SELECT idMetodoPago, NombreMetodo
-                FROM MetodoPago
-                WHERE Estado = true
-                ORDER BY NombreMetodo ASC";
-
-        $consulta = $this->db->prepare($sql);
-        $consulta->execute();
-
-        return $consulta->fetchAll(PDO::FETCH_ASSOC);
     }
     public function obtenerDistritosPorProvincia($idProvincia){
         $sql = "SELECT idDistrito, NombreDistrito
@@ -48,54 +36,34 @@ class Contrato {
         return $consulta->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function obtenerClientes(){
-        $sql = "SELECT idCliente, Nombre, Apellidos, Testigo, Direccion
-        FROM Cliente
-        ORDER BY Nombre ASC";
-
-        $consulta = $this->db->prepare($sql);
-        $consulta->execute();
-
-        return $consulta->fetchAll(PDO::FETCH_ASSOC);
-    }
-    
-    public function obtenerColegios(){
-
-        $sql = "SELECT idColegio, NombreColegio
-        FROM Colegios
-        ORDER BY NombreColegio ASC";
-
-        $consulta = $this->db->prepare($sql);
-        $consulta->execute();
-
-        return $consulta->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    public function buscarColegiosPorNombre($nombreColegio){
+    public function buscarColegiosPorNombre($nombreColegio, $tipoEntidad = null){
         $sql = "SELECT idColegio, NombreColegio
         FROM Colegios
         WHERE NombreColegio LIKE :nombreColegio
+        AND TipoEntidad = COALESCE(:tipoEntidad, TipoEntidad)
         ORDER BY NombreColegio ASC";
 
         $consulta = $this->db->prepare($sql);
         $consulta->execute([
-            ':nombreColegio' => '%' . $nombreColegio . '%'
+            ':nombreColegio' => '%' . $nombreColegio . '%',
+            ':tipoEntidad' => $tipoEntidad
         ]);
 
         return $consulta->fetchAll(PDO::FETCH_ASSOC);
     }
 
 
-    public function registrarColegio($nombreColegio){
+    public function registrarColegio($nombreColegio, $tipoEntidad = 'COLEGIO'){
 
         $sqlExiste = "SELECT idColegio, NombreColegio 
         FROM Colegios 
-        WHERE NombreColegio = :nombreColegio
+        WHERE NombreColegio = :nombreColegio AND TipoEntidad = :tipoEntidad
         LIMIT 1";
 
         $consultaExiste = $this->db->prepare($sqlExiste);
         $consultaExiste->execute([
-            ':nombreColegio' => $nombreColegio
+            ':nombreColegio' => $nombreColegio,
+            ':tipoEntidad' => $tipoEntidad
         ]);
 
         $existente = $consultaExiste->fetch(PDO::FETCH_ASSOC);
@@ -120,13 +88,14 @@ class Contrato {
         $idColegio = 'CO-' . str_pad($numeroId, 5, '0', STR_PAD_LEFT);
 
         //INSERTAR COLEGIO
-        $sqlInsertar = "INSERT INTO Colegios (idColegio, NombreColegio) 
-        VALUES (:idColegio, :nombreColegio)";
+        $sqlInsertar = "INSERT INTO Colegios (idColegio, NombreColegio, TipoEntidad)
+        VALUES (:idColegio, :nombreColegio, :tipoEntidad)";
 
         $consultaInsertar = $this->db->prepare($sqlInsertar);
         $consultaInsertar->execute([
             ':idColegio' => $idColegio,
-            ':nombreColegio' => $nombreColegio
+            ':nombreColegio' => $nombreColegio,
+            ':tipoEntidad' => $tipoEntidad
         ]);
 
         return ['idColegio' => $idColegio, 
@@ -137,14 +106,14 @@ class Contrato {
 
 
 
-    // Solo los pedidos con compras registradas pueden iniciar un contrato.
+    // La solicitud registrada aporta los datos del representante al contrato.
     public function pedidoParaContrato($idSolicitud) {
-        $consulta = $this->db->prepare("SELECT s.Nombre, s.Colegio, s.GradoSeccion, sc.idContrato,
-            (SELECT MIN(c.idColegio) FROM Colegios c WHERE c.NombreColegio = s.Colegio) AS idColegio
+        $consulta = $this->db->prepare("SELECT s.Nombre, s.Apellidos, s.Telefono, s.TipoSolicitud, s.Colegio,
+            s.GradoSeccion, sc.idContrato,
+            (SELECT MIN(c.idColegio) FROM Colegios c WHERE c.NombreColegio = s.Colegio AND c.TipoEntidad = s.TipoSolicitud) AS idColegio
             FROM SolicitudesCatalogo s
             LEFT JOIN ContratoSolicitud sc USING (idSolicitud)
-            WHERE s.idSolicitud = ? AND s.Estado <> 'DESCARTADA'
-            AND EXISTS (SELECT 1 FROM ComprasSolicitud cs WHERE cs.idSolicitud = s.idSolicitud)");
+            WHERE s.idSolicitud = ? AND s.Estado = 'APROBADA'");
         $consulta->execute([$idSolicitud]);
         return $consulta->fetch(PDO::FETCH_ASSOC);
     }
@@ -169,7 +138,7 @@ class Contrato {
                 $consultaColegio->execute([':idColegio' => $contrato['idColegio']]);
 
                 if (!$consultaColegio->fetchColumn()) {
-                    throw new Exception('Selecciona un colegio para el contrato.');
+                    throw new Exception('Selecciona un colegio o institución para el contrato.');
                 }
             }
 

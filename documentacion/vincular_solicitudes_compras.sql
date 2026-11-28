@@ -11,8 +11,12 @@ CREATE TABLE IF NOT EXISTS ProveedorModelo (
 CREATE TABLE IF NOT EXISTS ComprasSolicitud (
     idSolicitud INT UNSIGNED NOT NULL,
     idProveedor CHAR(8) NOT NULL,
-    idCompra CHAR(8) NOT NULL UNIQUE,
+    idCompra CHAR(8) NOT NULL,
+    idLote CHAR(8) NULL,
+    Cantidades JSON NULL,
     PRIMARY KEY (idSolicitud, idProveedor),
+    KEY idx_compras_solicitud_compra (idCompra),
+    KEY idx_compras_solicitud_lote (idLote, idCompra),
     FOREIGN KEY (idSolicitud) REFERENCES SolicitudesCatalogo(idSolicitud),
     FOREIGN KEY (idProveedor) REFERENCES proveedores(idProveedor),
     FOREIGN KEY (idCompra) REFERENCES Compras(idCompra)

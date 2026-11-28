@@ -24,6 +24,9 @@
 ## 3. Compras
 
 - Una compra pertenece a un proveedor.
+- Una compra consolidada puede abastecer varias solicitudes. Conserva las unidades por solicitud y se confirma un solo aviso por proveedor.
+- En una compra consolidada, abrir el chat habilita el registro de pago de ese proveedor. La cotización global se registra al confirmar el pago o abono. El saldo se consulta en Compras y el pedido se realiza cuando todos sus proveedores tienen un pago registrado.
+- El pedido original requiere pagos vigentes por al menos el 50 % de su importe. Cada alumno agregado después tiene un pedido propio que se puede preparar antes de registrar su abono.
 - Una compra puede tener varios detalles/productos.
 - El subtotal se calcula con cantidad × precio de compra en el servidor.
 - Al registrar una compra, el stock aumenta según las cantidades de sus detalles.
@@ -46,14 +49,20 @@
 Reglas de negocio definidas previamente para orientar el desarrollo; confirmar si se actualizan antes de implementarlas:
 
 - ISHUME vende cuadros y anuarios.
-- En el combo de anuario + cuadro, el cuadro puede tener un precio especial de S/ 90 en lugar del precio individual de S/ 130, según la regla comercial acordada.
+- En el combo de anuario + cuadro, cada cuadro seleccionado cuesta S/ 90 y cada anuario conserva su precio. La cantidad de combos se limita a los anuarios de la venta.
 - Para pedidos con alumnos identificados, el combo se aplica a los alumnos que correspondan; puede haber cantidades sin nombres que se cobran como cuadro individual. Ejemplo definido: para 20 estudiantes, 17 combos y 3 cuadros individuales.
-- Descuento por provincia acordado: Chincha S/ 15 y Pisco S/ 5.
-- En cada detalle de venta se aplica una promoción **o** un descuento, nunca ambos a la vez. La tabla `DetalleVenta` ya incluye una restricción para impedir ambos simultáneamente.
+- El descuento provincial es opcional y se aplica una sola vez al total de cuadros. Corresponde S/ 15 en Chincha y S/ 5 en Pisco, según el distrito del contrato.
+- Cada venta admite un solo beneficio. El beneficio aplicado se guarda en las filas correspondientes de `DetalleVenta`.
 - Las compras y los pagos simulados/registrados en el sistema son procesos separados. No asumir integración real con Yape, tarjetas u otra pasarela de pago.
+
+- El mínimo para recibir cuadro foto firma es 10 alumnos por aula. Las aulas con 10 a 19 tienen un cuadro confirmado. Desde 20 se consulta la placa. El colegio puede quedarse con el cuadro foto firma, elegir dos cuadros, elegir un cuadro y una placa o sustituir el cuadro por dos placas.
+- «No cumplen» reúne las aulas con menos de 10 alumnos en «Cuadro foto firma» y las aulas de 10 a 19 con cuadro foto firma en «Placas». El resumen lista todos los contratos con su estado de obsequios.
+- En «Confirmados», la pestaña «Cuadro foto firma» lista las aulas con cuadros y sin placa. «Placas» lista las aulas con placas, incluido el obsequio combinado de placa y cuadro. Los obsequios confirmados se consultan en modo de solo lectura.
+- Una vez registrada la venta, Obsequios usa el total de cuadros vendidos. La cantidad se actualiza al agregar un alumno en Detalle de venta. Los contratos sin cantidad quedan en «Pendientes».
 
 ## 6. Anulaciones y pagos
 
+- El pago inicial y los abonos de una venta admiten efectivo, Yape y transferencia bancaria. Yape requiere un código de seguridad de tres dígitos. La transferencia requiere que la persona que registra el pago confirme el ingreso en la cuenta receptora.
 - Las anulaciones deben dejar motivo, fecha y relación con el registro original.
 - Revertir una operación no significa borrar su historial.
 - Antes de cambiar el estado de una compra, venta, contrato o pago, determinar el impacto en stock, total, saldo y reportes.

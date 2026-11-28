@@ -1,0 +1,33 @@
+/* El resumen mantiene legibles las columnas en pantallas angostas. */
+.lista-obsequios-desplazable {
+    max-height: 60dvh;
+    overflow: auto;
+}
+
+.tabla-listado-obsequios {
+    min-width: 48rem;
+}
+
+.tabla-listado-obsequios thead {
+    position: sticky;
+    top: 0;
+}
+
+.tabla-listado-obsequios .fila-obsequio-activa {
+    --bs-table-bg: var(--boton-suave-ishume);
+}
+
+/* Panel centrado con espacio para desplazarse en pantallas bajas. */
+.dialogo-obsequios {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(34rem, calc(100% - 24px));
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.dialogo-obsequios::backdrop {
+    background: rgb(20 16 13 / 72%);
+}

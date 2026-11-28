@@ -359,32 +359,6 @@ button {
     width: 100%;
 }
 
-/* BOTÓN VER PRODUCTO */
-
-.seleccionarProducto {
-    width: 100%;
-    padding: 10px 8px;
-
-    border: none;
-    border-radius: 6px;
-
-    background: var(--ishume-naranja);
-    color: var(--color-blanco);
-
-    font-size: 12px;
-    font-weight: 700;
-
-    transition: background 0.2s, transform 0.2s;
-}
-
-.seleccionarProducto:hover {
-    background: var(--ishume-naranja-oscuro);
-}
-
-.seleccionarProducto:active {
-    transform: scale(0.98);
-}
-
 /* =========================================
    RESUMEN DE VENTA
 ========================================= */
@@ -392,6 +366,10 @@ button {
 .seccion-resumen {
     position: sticky;
     top: 20px;
+    display: flex;
+    flex-direction: column;
+    /* Dejar espacio al encabezado y mantener el total y la acción a la vista. */
+    max-height: max(260px, calc(100dvh - 155px));
     padding: 20px;
 }
 
@@ -399,6 +377,116 @@ button {
     padding-bottom: 14px;
     margin-bottom: 15px;
     border-bottom: 1px solid var(--color-borde);
+    flex-shrink: 0;
+}
+
+.contenido-resumen-venta {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-gutter: stable;
+    padding-right: 5px;
+}
+
+.pie-resumen-venta {
+    flex-shrink: 0;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-borde);
+}
+
+.titulo-productos-venta {
+    margin: 0 0 8px;
+    font-size: .875rem;
+    font-weight: 700;
+}
+
+.beneficios-venta {
+    margin-bottom: 14px;
+    padding: 11px;
+    border: 1px solid var(--color-borde);
+    border-radius: 8px;
+    background: #fff8ef;
+    font-size: .875rem;
+}
+
+.beneficios-venta legend {
+    float: none;
+    width: auto;
+    margin: 0 0 7px;
+    font-size: .9375rem;
+    font-weight: 700;
+}
+
+.beneficios-venta p {
+    margin: 0 0 7px;
+}
+
+.opcion-beneficio-venta,
+.cantidad-combo-venta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.opcion-beneficio-venta {
+    align-items: flex-start;
+    padding: 4px 0;
+}
+
+.opcion-beneficio-venta[hidden] {
+    display: none;
+}
+
+.opcion-beneficio-venta small {
+    display: block;
+}
+
+.opcion-beneficio-venta input {
+    flex: 0 0 auto;
+    margin-top: 4px;
+    accent-color: var(--ishume-naranja-oscuro);
+}
+
+.opcion-beneficio-venta input:disabled + span {
+    opacity: .65;
+}
+
+.cantidad-combo-venta {
+    justify-content: space-between;
+    margin: 0 0 9px;
+    font-size: .8rem;
+}
+
+.cantidad-combo-venta input {
+    width: 70px;
+    padding: 4px 6px;
+    border: 1px solid var(--color-borde);
+    border-radius: 6px;
+    font-size: 16px;
+}
+
+.importes-beneficios-venta {
+    margin: 0 0 9px;
+    font-size: .8125rem;
+}
+
+.importes-beneficios-venta div:not([hidden]) {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+}
+
+.importes-beneficios-venta dd {
+    margin: 0;
+    white-space: nowrap;
+}
+
+.estado-cotizacion-venta {
+    font-size: .8125rem;
+    color: var(--color-secundario);
 }
 
 /* PRODUCTOS AGREGADOS AL RESUMEN */
@@ -407,11 +495,6 @@ button {
     display: flex;
     flex-direction: column;
     gap: 12px;
-
-    max-height: 430px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding-right: 4px;
 }
 
 #resumenVenta > p {
@@ -453,7 +536,7 @@ button {
     justify-content: space-between;
     gap: 10px;
 
-    margin-top: 18px;
+    margin-bottom: 12px;
     padding: 16px 12px;
 
     background: var(--ishume-naranja-claro);
@@ -477,11 +560,11 @@ button {
    BARRA DE DESPLAZAMIENTO DEL RESUMEN
 ========================================= */
 
-#resumenVenta::-webkit-scrollbar {
+.contenido-resumen-venta::-webkit-scrollbar {
     width: 5px;
 }
 
-#resumenVenta::-webkit-scrollbar-thumb {
+.contenido-resumen-venta::-webkit-scrollbar-thumb {
     background: #D9DDE3;
     border-radius: 10px;
 }
@@ -516,10 +599,7 @@ button {
 
     .seccion-resumen {
         position: static;
-    }
-
-    #resumenVenta {
-        max-height: 350px;
+        max-height: none;
     }
 }
 
@@ -576,11 +656,6 @@ button {
         font-size: 13px;
     }
 
-    .seleccionarProducto {
-        font-size: 11px;
-        padding: 9px 5px;
-    }
-
     .filtro {
         padding: 8px 12px;
     }
@@ -596,50 +671,65 @@ button {
     white-space: nowrap;
 }
 
+.acciones-resumen-venta {
+    margin: 0;
+}
+
 /* PANEL DE REGISTRO DE PAGOS */
-.panel-pagos {
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    background: rgba(0, 0, 0, 0.65);
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    padding: 20px;
+#panelPagos .distribucion-pagos,
+#panelPagos .cuerpo-pagos {
+    flex: 1 1 auto;
 }
 
-.panel-pagos[hidden] {
-    display: none;
-}
-
-.contenido-panel-pagos {
-    background: #fff;
-    width: 100%;
-    max-width: 500px;
-    padding: 30px;
-    border-radius: 12px;
-    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.25);
-}
-
-.contenido-panel-pagos h2 {
-    margin-top: 0;
+#beneficioPanelPago {
+    padding: 7px 9px;
+    border-radius: 6px;
+    background: var(--ishume-naranja-claro);
+    font-size: .875rem;
 }
 
 .fila-pago {
-    display: flex;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 8px 12px;
     margin-bottom: 12px;
+    padding: 12px;
+    border: 1px solid var(--color-borde);
+    border-radius: 8px;
 }
 
-.fila-pago select,
-.fila-pago input {
+.campo-pago-inicial {
+    display: grid;
+    gap: 4px;
     min-width: 0;
-    flex: 1;
-    padding: 10px;
-    border: 1px solid #ccc;
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+.pago-ancho-completo,
+.fila-pago .eliminar-pago {
+    grid-column: 1 / -1;
+}
+
+.fila-pago .eliminar-pago {
+    justify-self: end;
+}
+
+.campos-transferencia {
+    padding: 8px 10px;
     border-radius: 6px;
+    background: var(--ishume-naranja-claro);
+    font-size: .875rem;
+}
+
+.campos-transferencia input {
+    flex-shrink: 0;
+}
+
+.campos-yape small {
+    display: block;
+    margin-top: 4px;
+    color: var(--color-secundario);
 }
 
 .resumen-pagos {
@@ -653,7 +743,6 @@ button {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
-    margin-top: 20px;
 }
 
 /* =====================================================
@@ -664,16 +753,8 @@ button {
 
 /* Botón flotante "Ver resumen": solo existe en pantallas pequeñas */
 
-.ir-al-resumen {
+.seccion-resumen .acciones-resumen-venta .ir-al-resumen {
     display: none;
-}
-
-/* La ventana de pagos nunca debe quedar más alta que la pantalla */
-
-.contenido-panel-pagos {
-    max-height: 90vh;
-    max-height: 90dvh;
-    overflow-y: auto;
 }
 
 html {
@@ -690,31 +771,32 @@ html {
         gap: 12px 16px;
     }
 
-    /* El resumen va debajo de los productos: lo desplaza la página, no una caja con scroll */
-
-    #resumenVenta {
-        max-height: none;
-        padding-right: 0;
+    .contenido-resumen-venta {
+        max-height: 60dvh;
     }
 
-    /* Botón flotante para saltar al resumen y registrar la venta */
+    /* En móvil, acceder al resumen y al pago desde cualquier producto. */
+    .contenedor-venta {
+        padding-bottom: calc(70px + env(safe-area-inset-bottom));
+    }
 
-    .ir-al-resumen {
+    .acciones-resumen-venta {
+        position: fixed;
+        inset: auto 0 0;
+        z-index: 100;
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        margin: 0;
+        padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--color-borde);
+        background: var(--color-blanco);
+    }
+
+    .seccion-resumen .acciones-resumen-venta .ir-al-resumen {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        position: fixed;
-        right: 14px;
-        bottom: 14px;
-        z-index: 100;
-        padding: 12px 18px;
-        background: var(--ishume-naranja);
-        color: #FFFFFF;
-        border-radius: 999px;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-        font-size: 14px;
-        font-weight: 700;
-        text-decoration: none;
+        white-space: nowrap;
     }
 
     /* El título del resumen no queda tapado al saltar con el botón */
@@ -738,15 +820,11 @@ html {
         min-height: 38px;
     }
 
-    .seleccionarProducto {
-        padding: 12px 8px;
-    }
-
     /* Botón "Registrar venta" a todo el ancho y fácil de tocar */
 
     .boton-registrar-venta {
         justify-content: center;
-        width: 100%;
+        width: auto;
         margin-left: 0;
     }
 
@@ -767,47 +845,16 @@ html {
 
 @media (max-width: 600px) {
 
-    /* Ventana de pagos: cada campo en su propia línea */
-
-    .panel-pagos {
-        padding: 12px;
-    }
-
-    .contenido-panel-pagos {
-        padding: 20px 16px;
-    }
-
-    .fila-pago {
-        flex-direction: column;
-        gap: 8px;
-    }
-
-    .fila-pago select,
-    .fila-pago input,
-    .fila-pago textarea {
-        width: 100%;
+    /* Campos a 16px para evitar el zoom del teclado en celulares. */
+    .fila-pago .form-select,
+    .fila-pago .form-control {
         font-size: 16px;
-    }
-
-    .fila-pago textarea {
-        padding: 10px;
-        border: 1px solid #ccc;
-        border-radius: 6px;
-        font-family: inherit;
-        resize: vertical;
     }
 
     #agregarMetodoPago {
         width: 100%;
     }
 
-    .acciones-panel-pagos {
-        flex-direction: column-reverse;
-    }
-
-    .acciones-panel-pagos button {
-        width: 100%;
-    }
 
 }
 

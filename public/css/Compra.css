@@ -408,69 +408,11 @@
 
 
 /* =====================================================
-   BOTÓN CANCELAR
-   ===================================================== */
-
-/* =====================================================
-   BOTÓN REGISTRAR
-   ===================================================== */
-
-/* =====================================================
    BUSCADOR DE PRODUCTOS
    ===================================================== */
 
 .campo-buscador-producto {
     position: relative;
-}
-
-.sugerencias-productos {
-    position: absolute;
-
-    top: 100%;
-    left: 0;
-
-    width: 100%;
-
-    margin-top: 4px;
-
-    background-color: #FFFFFF;
-
-    border: 1px solid #E2E2E2;
-
-    border-radius: 6px;
-
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.10);
-
-    overflow: hidden;
-
-    z-index: 1000;
-}
-
-.sugerencia-producto {
-    padding: 10px 12px;
-
-    background-color: #FFFFFF;
-
-    color: #3F3F3F;
-
-    font-family: var(--fuente-ishume, sans-serif);
-
-    font-size: 14px;
-
-    cursor: pointer;
-
-    transition: 0.2s ease;
-}
-
-.sugerencia-producto:hover {
-    background-color: #FFF8F0;
-
-    color: #F7931E;
-}
-
-.sugerencia-activa {
-    background-color: #FFF8F0;
-    color: #F7931E;
 }
 
 /* MENSAJE DE REGISTRO EXITOSO */
@@ -626,18 +568,6 @@
     .campo-compra select,
     .campo-compra textarea {
         font-size: 16px;
-    }
-
-    /* La lista de sugerencias no puede ser más alta que la pantalla */
-
-    .sugerencias-productos {
-        max-height: 40vh;
-        max-height: 40dvh;
-        overflow-y: auto;
-    }
-
-    .sugerencia-producto {
-        padding: 12px;
     }
 
     .tabla-detalle-compra th,

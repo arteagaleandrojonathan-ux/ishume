@@ -320,6 +320,11 @@
     font-weight: 600;
 }
 
+.filtro-ventas input,
+.filtro-ventas select {
+    min-height: 36px;
+}
+
 .filtro-ventas select {
     min-width: 155px;
     padding: 8px 30px 8px 10px;

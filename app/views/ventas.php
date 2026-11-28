@@ -14,7 +14,11 @@
         $estadoFiltro = 'TODAS';
     }
 
-    $ventasFiltradas = array_filter($ventas, function ($venta) use ($estadoFiltro) {
+    $ventasFiltradas = array_filter($ventas, function ($venta) use ($estadoFiltro, $busquedaColegio) {
+
+        if ($busquedaColegio !== '' && !$venta['CoincideColegio']) {
+            return false;
+        }
 
         if ($estadoFiltro === 'TODAS') {
             return true;
@@ -22,6 +26,10 @@
 
         return strtoupper(trim($venta['Estado'])) === $estadoFiltro;
     });
+
+    $urlLimpiarColegio = 'index.php?' . http_build_query(array_filter([
+        'opcion' => 'ventas', 'idVenta' => $idVenta, 'estado' => $estadoFiltro,
+    ], fn($valor) => $valor !== ''));
 ?>
 
     <main class="contenedor-ventas">
@@ -58,32 +66,50 @@
             
             <div class="tabla-ventas-titulo">
                 <h2>Registro de ventas</h2>
-                <form method="GET" action="index.php" class="filtro-ventas">
+                <form method="GET" action="index.php" class="filtro-ventas flex-wrap align-items-end" role="search" aria-label="Buscar ventas">
                     <input type="hidden" name="opcion" value="ventas">
-                    <label for="estado">Filtrar por estado:</label>
+                    <?php if ($idVenta !== ''): ?>
+                        <input type="hidden" name="idVenta" value="<?= escapar($idVenta) ?>">
+                    <?php endif; ?>
+                    <div class="d-grid gap-1">
+                        <label for="buscarColegioVenta">Buscar por colegio</label>
+                        <input type="search" class="form-control form-control-sm" id="buscarColegioVenta" name="colegio"
+                            value="<?= escapar($busquedaColegio) ?>" placeholder="Nombre del colegio" maxlength="150">
+                    </div>
 
-                    <select name="estado" id="estado" onchange="this.form.submit()">
-                        <option value="TODAS" <?= $estadoFiltro === 'TODAS' ? 'selected' : '' ?>>
-                            Todas las ventas
-                        </option>
-                        <option value="PENDIENTE" <?= $estadoFiltro === 'PENDIENTE' ? 'selected' : '' ?>>
-                            Pendientes
-                        </option>
-                        <option value="FINALIZADA" <?= $estadoFiltro === 'FINALIZADA' ? 'selected' : '' ?>>
-                            Finalizadas
-                        </option>
-                        <option value="ANULADA" <?= $estadoFiltro === 'ANULADA' ? 'selected' : '' ?>>
-                            Anuladas
-                        </option>
-                    </select>
+                    <div class="d-grid gap-1">
+                        <label for="estado">Estado</label>
+                        <select name="estado" id="estado" onchange="this.form.submit()">
+                            <option value="TODAS" <?= $estadoFiltro === 'TODAS' ? 'selected' : '' ?>>
+                                Todas las ventas
+                            </option>
+                            <option value="PENDIENTE" <?= $estadoFiltro === 'PENDIENTE' ? 'selected' : '' ?>>
+                                Pendientes
+                            </option>
+                            <option value="FINALIZADA" <?= $estadoFiltro === 'FINALIZADA' ? 'selected' : '' ?>>
+                                Finalizadas
+                            </option>
+                            <option value="ANULADA" <?= $estadoFiltro === 'ANULADA' ? 'selected' : '' ?>>
+                                Anuladas
+                            </option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-sm accion-ishume btn-ishume">Buscar</button>
+                    <?php if ($busquedaColegio !== ''): ?>
+                        <a class="btn btn-sm accion-ishume btn-neutro-ishume" href="<?= escapar($urlLimpiarColegio) ?>">Limpiar</a>
+                    <?php endif; ?>
                 </form>
             </div>
 
             <?php if (empty($ventasFiltradas)): ?>
 
                 <div class="ventas-vacias">
-                    <h3>No hay ventas registradas</h3>
-                    <p>Cuando registres una venta, aparecerá en esta sección.</p>
+                    <?php if ($busquedaColegio !== '' || $estadoFiltro !== 'TODAS'): ?>
+                        <h3>No hay ventas que coincidan con los filtros</h3>
+                    <?php else: ?>
+                        <h3>No hay ventas registradas</h3>
+                        <p>Cuando registres una venta, aparecerá en esta sección.</p>
+                    <?php endif; ?>
                 </div>
 
             <?php else: ?>

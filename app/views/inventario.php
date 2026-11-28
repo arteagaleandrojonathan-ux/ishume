@@ -1,4 +1,10 @@
-<main> 
+<main>
+        <header class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <h1 class="h5 fw-bold mb-0">Modelos en inventario</h1>
+            <a class="btn btn-sm accion-ishume btn-neutro-ishume" href="index.php?opcion=configuracion">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i> Nuevo modelo
+            </a>
+        </header>
         <form method="GET" action="index.php" class="formulario">
 
             <input type="hidden" name="opcion"  value="inventario" class="lupita">
@@ -9,7 +15,7 @@
                 <input type="text"
                          name="buscar"
                         placeholder="Buscar material..."
-                        value="<?= $_GET['buscar'] ?? '' ?>">
+                        value="<?= htmlspecialchars((string)$buscar) ?>">
             </div>
 
 
@@ -27,9 +33,9 @@
                     <option value="">Todos</option>
 
                     <?php foreach ($Marcos as $marcoBD): ?>
-                        <option class = "opciones" value="<?= $marcoBD['NombreMarco'] ?>" 
+                        <option class = "opciones" value="<?= htmlspecialchars($marcoBD['NombreMarco']) ?>"
                             <?= ($_GET['marco'] ?? '') === $marcoBD['NombreMarco'] ? 'selected' : '' ?>>
-                            <?= $marcoBD['NombreMarco'] ?>
+                            <?= htmlspecialchars($marcoBD['NombreMarco']) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
@@ -45,9 +51,9 @@
                     <option value="">Todos los niveles</option>
 
                     <?php foreach ($Niveles as $nivelBD): ?>
-                        <option value="<?= $nivelBD["NivelEducativo"] ?>"
+                        <option value="<?= htmlspecialchars($nivelBD["NivelEducativo"]) ?>"
                             <?= ($_GET['nivel'] ?? '') === $nivelBD["NivelEducativo"] ? 'selected' : '' ?>>
-                            <?= $nivelBD["NivelEducativo"] ?>
+                            <?= htmlspecialchars($nivelBD["NivelEducativo"]) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
@@ -64,9 +70,9 @@
                     <option value="">Todos los colores</option> 
 
                      <?php foreach ($Colores as $coloresBD): ?>
-                        <option value ="<?= $coloresBD["Color"] ?>"
+                        <option value="<?= htmlspecialchars($coloresBD["Color"]) ?>"
                             <?= ($_GET['color'] ?? '') === $coloresBD["Color"] ? 'selected' : '' ?>>
-                            <?= $coloresBD["Color"] ?>
+                            <?= htmlspecialchars($coloresBD["Color"]) ?>
                         </option>     
                     <?php endforeach ; ?>   
                 </select>
@@ -124,13 +130,13 @@
                 data-color="<?= htmlspecialchars($datos['Color'] ?? '') ?>"
                 data-nivel="<?= htmlspecialchars($datos['NivelEducativo'] ?? '') ?>"
                 data-imagen="<?= htmlspecialchars($datos['Imagen'] ?? '') ?>">
-                <td ><?= $datos['NombreMaterial']  ?></td>
+                <td><?= htmlspecialchars($datos['NombreMaterial']) ?></td>
                 <td ><?= $datos['NombreCategoria']  ?></td>
-                <td ><?= $datos['NombreMarco']  ?></td>
+                <td><?= htmlspecialchars($datos['NombreMarco']) ?></td>
                 <td ><?= $datos['Precio']  ?></td>
                 <td ><?= $datos['Cantidad']  ?></td>
-                <td ><?= $datos['Color']  ?></td>
-                <td ><?= $datos['NivelEducativo']  ?></td>
+                <td><?= htmlspecialchars($datos['Color']) ?></td>
+                <td><?= htmlspecialchars($datos['NivelEducativo']) ?></td>
                 <td ><?= $datos['Estado']  ?></td>
                 <td><div class="acciones-fila-ishume">
                     <a class="btn btn-sm accion-ishume btn-neutro-ishume accion-icono" aria-label="Editar modelo" title="Editar modelo" href="?opcion=editar&idModelo=<?=$datos['idModelo'] ?>"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></a>

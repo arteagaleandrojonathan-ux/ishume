@@ -4,6 +4,15 @@
 
     switch ($pagina) {
 
+        case 'estadoAbastecimiento':
+            require_once __DIR__ . '/../app/controllers/dashboard.php';
+            (new DashboardController())->estadoAbastecimiento();
+            break;
+
+        case 'obsequios':
+            require_once __DIR__ . '/../app/controllers/obsequios.php';
+            (new ObsequiosController())->mostrar();
+            break;
 
         //TODAS RUTAS A CONFIGURACION
         case 'configuracion':
@@ -12,6 +21,10 @@
             $controller->Configuracion();
             break;
 
+        case 'versionCatalogo':
+            require_once __DIR__ . '/../app/controllers/configuracion.php';
+            (new ConfiguracionController())->versionCatalogo();
+            break;
         
 
         //TODAS LAS RUTAS A INVENTARIO
@@ -121,6 +134,10 @@
             $controller = new VentasController();
             $controller->registrarVenta();
             break;
+        case 'cotizarVenta':
+            require_once __DIR__ . '/../app/controllers/ventas.php';
+            (new VentasController())->cotizarVenta();
+            break;
         case 'ventas':
             require_once __DIR__ . '/../app/controllers/ventas.php';
             $controller = new VentasController();
@@ -135,6 +152,10 @@
             require_once __DIR__ . '/../app/controllers/ventas.php';
             $controller = new VentasController();
             $controller->detalleVenta();
+            break;
+        case 'agregarAlumnoVenta':
+            require_once __DIR__ . '/../app/controllers/ventas.php';
+            (new VentasController())->agregarAlumnoVenta();
             break;
         case 'actualizarFechasVenta':
             require_once __DIR__ . '/../app/controllers/ventas.php';
@@ -161,14 +182,30 @@
             break;
         
         case 'catalogosProveedores':
-            $vista = 'catalogosProveedores';
-            require_once __DIR__ . '/../app/views/PanelPrincipal.php';
+            require_once __DIR__ . '/../app/controllers/compra.php';
+            $controller = new CompraController();
+            $controller->catalogosProveedores();
             break;
 
         case 'productosPorComprar':
             require_once __DIR__ . '/../app/controllers/compra.php';
             $controller = new CompraController();
             $controller->productosPorComprar();
+            break;
+
+        case 'compraConsolidada':
+            require_once __DIR__ . '/../app/controllers/compra.php';
+            (new CompraController())->compraConsolidada();
+            break;
+
+        case 'pdfPedidoProveedor':
+            require_once __DIR__ . '/../app/controllers/compra.php';
+            (new CompraController())->pdfPedidoProveedor();
+            break;
+
+        case 'pdfRelacionAlumnos':
+            require_once __DIR__ . '/../app/controllers/relacionAlumnos.php';
+            (new RelacionAlumnosController())->mostrar();
             break;
 
         case 'registrosCompra':

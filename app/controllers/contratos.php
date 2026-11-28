@@ -1,4 +1,4 @@
-    <?php   
+<?php
 
     require_once __DIR__ . '/../models/contrato.php';
 
@@ -188,8 +188,13 @@
                 exit;
             }
 
-            $nombre = preg_replace('/\s+\(prueba\)$/iu', '', trim($pedidoContrato['Nombre'] ?? ''));
-            $nombrePedido = preg_split('/\s+/u', $nombre, 2);
+            if (isset($pedidoContrato['Apellidos'])) {
+                $nombrePedido = [$pedidoContrato['Nombre'], $pedidoContrato['Apellidos']];
+            } else {
+                // Las solicitudes antiguas tenían el nombre completo en un solo campo.
+                $nombre = preg_replace('/\s+\(prueba\)$/iu', '', trim($pedidoContrato['Nombre'] ?? ''));
+                $nombrePedido = preg_split('/\s+/u', $nombre, 2);
+            }
             $Provincias = $this->AccionModelo->obtenerProvincias();
             $vista = $esEvento ? 'nuevoContratoEvento' : 'nuevoContrato';
             require_once __DIR__ . '/../views/PanelPrincipal.php';
@@ -217,7 +222,12 @@
                 return;
             }
 
-            $Colegios = $this->AccionModelo->buscarColegiosPorNombre($nombreColegio);
+            $tipoEntidad = $_POST['tipoEntidad'] ?? '';
+            if (!in_array($tipoEntidad, ['COLEGIO', 'INSTITUCION'], true)) {
+                $tipoEntidad = null;
+            }
+
+            $Colegios = $this->AccionModelo->buscarColegiosPorNombre($nombreColegio, $tipoEntidad);
             $this->responderJson($Colegios);
         }
 
@@ -229,6 +239,9 @@
 
             }
 
+            $tipoEntidad = ($_POST['tipoEntidad'] ?? '') === 'INSTITUCION' ? 'INSTITUCION' : 'COLEGIO';
+            $tipoCentro = $tipoEntidad === 'INSTITUCION' ? 'instituto' : 'colegio';
+
             // Se quitan los espacios sobrantes (también los dobles del medio)
             $nombreColegio = trim($_POST['NombreColegio'] ?? '');
             $nombreColegio = preg_replace('/\s+/u', ' ', $nombreColegio);
@@ -236,7 +249,7 @@
             if ($nombreColegio === '') {
                 $this->responderJson([
                     'ok' => false,
-                    'mensaje' => 'Ingrese el nombre del colegio.'
+                    'mensaje' => "Ingrese el nombre del $tipoCentro."
                 ]);
                 return;
             }
@@ -244,13 +257,13 @@
             if (mb_strlen($nombreColegio) > 150) {
                 $this->responderJson([
                     'ok' => false,
-                    'mensaje' => 'El nombre del colegio no puede superar los 150 caracteres.'
+                    'mensaje' => "El nombre del $tipoCentro no puede superar los 150 caracteres."
                 ]);
                 return;
             }
             
             try{
-                $colegio = $this->AccionModelo->registrarColegio($nombreColegio);
+                $colegio = $this->AccionModelo->registrarColegio($nombreColegio, $tipoEntidad);
                 
                 $this->responderJson([
                     'ok' => true,
@@ -263,7 +276,7 @@
 
                 $this->responderJson([
                     'ok' => false,
-                    'mensaje' => 'No se pudo registrar el colegio por un error de base de datos.'
+                    'mensaje' => "No se pudo registrar el $tipoCentro por un error de base de datos."
                 ]);
 
             }  catch (Exception $e) {
@@ -275,13 +288,6 @@
         }
 
         public function registrarContrato(){
-
-            file_put_contents(
-                __DIR__ . '/prueba_registro.txt',
-                print_r($_POST, true)
-            );
-
-
             if($_SERVER['REQUEST_METHOD'] !== 'POST'){
                 header('Location: index.php?opcion=nuevoContrato');
                 exit;
@@ -402,7 +408,7 @@
                 $errores['Nombre']= 'Ingrese el nombre del cliente';
             }elseif(!preg_match($soloLetras, $cliente['Nombre'])){
                 $errores['Nombre'] = 'El nombre del cliente solo puede contener letras y espacios';
-            }elseif(strlen($cliente['Nombre']) > 50){
+            }elseif(mb_strlen($cliente['Nombre'], 'UTF-8') > 50){
                 $errores['Nombre'] = 'El nombre es demasiado largo';
             }
             
@@ -413,7 +419,7 @@
             }elseif (!preg_match($soloLetras, $cliente['Apellidos'])){
                 $errores['Apellidos'] = 'Los apellidos del cliente solo pueden contener letras y espacios';
 
-            }elseif(strlen($cliente['Apellidos']) > 50){
+            }elseif(mb_strlen($cliente['Apellidos'], 'UTF-8') > 50){
                 $errores['Apellidos'] = 'Los apellidos son demasiado largos';
             }
 

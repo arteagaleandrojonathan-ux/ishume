@@ -14,50 +14,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const botonGuardar = document.querySelector(".boton-guardar");
      
 
-    function validarNombreMaterial() {
-        const valor = nombreMaterial.value.trim();
-
-        if (valor === "") {
-
-            errorNombreMaterial.textContent =
-                "El nombre del material es obligatorio.";
-
-            return false;
-        }
-        if (/[0-9]/.test(valor)) {
-
-            errorNombreMaterial.textContent =
-                "El nombre del material no debe contener números.";
-
-            return false;
-        }
-        errorNombreMaterial.textContent = "";
-        return true;
-    }
-
-
-    function validarColor() {
-        const valor = color.value.trim();
-
-        if (valor === "") {
-
-            errorColor.textContent =
-                "El color es obligatorio.";
-
-            return false;
-        }
-
-        if (/[0-9]/.test(valor)) {
-
-            errorColor.textContent =
-                "El color no debe contener números.";
-            return false;
-        }
-        errorColor.textContent = "";
-        return true;
-    }
-
-
     function validarPrecio() {
         const valor = Number(precio.value);
 

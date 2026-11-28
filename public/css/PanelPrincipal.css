@@ -25,9 +25,21 @@ img {
    ESTRUCTURA PRINCIPAL
    ===================================================== */
 
-.PanelPrincipal {
+.PanelPrincipal,
+[data-muestra] {
     --fondo-menu: #121110;
     --acento-menu: #f7931e;
+    --fondo-menu-activo: #362719;
+    --fondo-menu-hover: #25201c;
+    --texto-menu: #eee7df;
+    --texto-menu-hover: #fff;
+    --icono-menu: #c2b4a5;
+    --borde-menu: #3a2e24;
+    --texto-menu-activo: #fff5e8;
+    --icono-menu-activo: var(--acento-menu);
+}
+
+.PanelPrincipal {
     --ancho-menu-lateral: 240px;
     --alto-barra-movil: 0px;
     display: flex;
@@ -35,6 +47,56 @@ img {
     height: 100vh;
     height: 100dvh;          /* móviles: evita que la barra del navegador tape contenido */
     overflow: hidden;
+}
+
+/* Paletas de Configuración, aplicadas también a la barra móvil. */
+:is(html[data-tema="cobre"] .PanelPrincipal, [data-muestra="cobre"]) {
+    --fondo-menu: #30231b;
+    --acento-menu: #ffb766;
+    --fondo-menu-activo: #6a3e1f;
+    --fondo-menu-hover: #443023;
+}
+
+:is(html[data-tema="marfil"] .PanelPrincipal, [data-muestra="marfil"]) {
+    --fondo-menu: #222222;
+    --acento-menu: #f7931e;
+    --fondo-menu-activo: #f4e7d5;
+    --fondo-menu-hover: #33302d;
+    --texto-menu-activo: #31241a;
+    --icono-menu-activo: #98480c;
+}
+
+/* En los tonos claros el texto y los iconos pasan a tonos oscuros. */
+:is(html[data-tema$="-claro"] .PanelPrincipal, [data-muestra$="-claro"]) {
+    --texto-menu: #443429;
+    --texto-menu-hover: #271c16;
+    --icono-menu: #685347;
+    --texto-menu-activo: #3b2417;
+    --icono-menu-activo: #8b4111;
+    --borde-menu: #dfcdbb;
+    --mezcla-logo: normal;
+    --filtro-logo: url("../img/filtrosMarca.svg#sin-fondo");
+}
+
+:is(html[data-tema="naranja-claro"] .PanelPrincipal, [data-muestra="naranja-claro"]) {
+    --fondo-menu: #fff5ea;
+    --acento-menu: #b95a10;
+    --fondo-menu-activo: #ffd5a5;
+    --fondo-menu-hover: #ffead2;
+}
+
+:is(html[data-tema="marfil-claro"] .PanelPrincipal, [data-muestra="marfil-claro"]) {
+    --fondo-menu: #fffdfa;
+    --acento-menu: #a55a20;
+    --fondo-menu-activo: #f1e6d5;
+    --fondo-menu-hover: #f7f1e8;
+}
+
+:is(html[data-tema="cobre-claro"] .PanelPrincipal, [data-muestra="cobre-claro"]) {
+    --fondo-menu: #f7ede1;
+    --acento-menu: #a14920;
+    --fondo-menu-activo: #efc9ad;
+    --fondo-menu-hover: #f0dcc9;
 }
 
 
@@ -58,7 +120,7 @@ img {
     overflow-y: auto;        /* si la pantalla es baja, el menú hace scroll */
     background-color: var(--fondo-menu);
     padding: 24px 16px;
-    border-right: 1px solid #302821;
+    border-right: 1px solid var(--borde-menu);
 }
 
 /* LOGO */
@@ -69,7 +131,7 @@ img {
     justify-content: center;
     padding: 4px 8px 18px;
     margin-bottom: 17px;
-    border-bottom: 1px solid #3a2e24;
+    border-bottom: 1px solid var(--borde-menu);
 }
 
 .marca-menu {
@@ -78,6 +140,13 @@ img {
     width: 46px;
     height: auto;
     border-radius: 6px;
+}
+
+/* El fondo oscuro del logo se funde con la paleta de la barra. */
+.marca-menu,
+.marca-menu-movil {
+    mix-blend-mode: var(--mezcla-logo, lighten);
+    filter: var(--filtro-logo, none);
 }
 
 /* NAVEGACIÓN */
@@ -93,7 +162,7 @@ img {
     align-items: center;
     gap: 12px;
     padding: 11px 12px;
-    color: #eee7df;
+    color: var(--texto-menu);
     background-color: transparent;
     text-decoration: none;
     border-left: 2px solid transparent;
@@ -107,25 +176,33 @@ img {
 .menu nav i {
     width: 17px;
     text-align: center;
-    color: #c2b4a5;
+    color: var(--icono-menu);
+}
+
+.punto-abastecimiento:not([hidden]) {
+    flex: 0 0 8px;
+    height: 8px;
+    margin-inline-start: auto;
+    border-radius: 50%;
+    background: #f7931e;
 }
 
 .menu nav a:hover {
-    background-color: #25201c;
-    color: #fff;
+    background-color: var(--fondo-menu-hover);
+    color: var(--texto-menu-hover);
 }
 
 /* APARTADO ACTUALMENTE SELECCIONADO */
 
 .menu nav a.activo,
 .menu nav a.activo:hover {
-    background-color: #362719;
+    background-color: var(--fondo-menu-activo);
     border-left-color: var(--acento-menu);
-    color: #fff5e8;
+    color: var(--texto-menu-activo);
 }
 
 .menu nav a.activo i {
-    color: var(--acento-menu);
+    color: var(--icono-menu-activo);
 }
 
 .menu a:focus-visible {
@@ -133,37 +210,31 @@ img {
     outline-offset: -2px;
 }
 
-/* SUBMENÚ INVENTARIO */
+/* Submenús de la navegación lateral. */
 
-.menu-inventario {
+.grupo-menu {
     display: flex;
     flex-direction: column;
 }
 
-/* PAPELERA */
-
-.subopcion-inventario {
+.subopcion-menu {
     display: none !important;
     margin: 3px 0 0 28px;
     padding: 7px 17px !important;
-    color: #b9c1cc !important;
+    color: var(--icono-menu) !important;
     font-size: 13px !important;
     border-left: 2px solid #555d69;
     border-radius: 0 !important;
 }
 
-/* MOSTRAR PAPELERA AL PASAR POR INVENTARIO */
-
-.menu-inventario:hover .subopcion-inventario,
-.menu-inventario:focus-within .subopcion-inventario,
-.menu-inventario .subopcion-inventario.activo {
+.grupo-menu:hover .subopcion-menu,
+.grupo-menu:focus-within .subopcion-menu,
+.subopcion-menu.activo {
     display: block !important;
 }
 
-/* PAPELERA ACTIVA */
-
-.menu nav a.subopcion-inventario.activo {
-    color: #fff5e8 !important;
+.menu nav a.subopcion-menu.activo {
+    color: var(--texto-menu-activo) !important;
 }
 
 
@@ -320,8 +391,8 @@ img {
         padding: 0 16px;
 
         background-color: var(--fondo-menu);
-        color: #fff;
-        border-bottom: 1px solid #3a2e24;
+        color: var(--texto-menu);
+        border-bottom: 1px solid var(--borde-menu);
 
         font-size: 16px;
         font-weight: 700;
@@ -349,7 +420,7 @@ img {
         width: 24px;
         height: 2px;
         border-radius: 2px;
-        background-color: #e5e7eb;
+        background-color: var(--texto-menu);
         transition: transform 0.25s ease, opacity 0.25s ease;
     }
 
@@ -447,9 +518,9 @@ img {
         padding: 14px 16px;      /* zona de toque más cómoda */
     }
 
-    /* En celular no existe "pasar el ratón": Papelera siempre visible */
+    /* Mantener los submenús visibles en pantallas táctiles. */
 
-    .subopcion-inventario {
+    .subopcion-menu {
         display: block !important;
     }
 

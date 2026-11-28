@@ -1,4 +1,7 @@
-<?php $esEvento = $esEvento ?? false; ?>
+<?php
+$esEvento = $esEvento ?? false;
+$esInstitucionPedido = ($pedidoContrato['TipoSolicitud'] ?? '') === 'INSTITUCION';
+?>
     <section class="contenedor-contrato">
     <nav class="selector-tipo-contrato" aria-label="Tipo de contrato">
         <a href="index.php?opcion=nuevoContrato" <?= $esEvento ? '' : 'aria-current="page"' ?>>Colegio</a>
@@ -17,8 +20,8 @@
 
         <?php if ($pedidoContrato): ?>
             <section class="seccion-contrato">
-                <p>Compra registrada. Completa el contrato del pedido COT-<?= str_pad((string)$idSolicitud, 5, '0', STR_PAD_LEFT) ?>.</p>
-                <a href="index.php?opcion=productosPorComprar&amp;solicitud=<?= (int)$idSolicitud ?>">Ver pedido y mensajes a proveedores</a>
+                <p>Completa el contrato del pedido COT-<?= str_pad((string)$idSolicitud, 5, '0', STR_PAD_LEFT) ?>.</p>
+                <a href="index.php?opcion=productosPorComprar&amp;solicitud=<?= (int)$idSolicitud ?>">Ver solicitud</a>
             </section>
         <?php endif; ?>
 
@@ -31,7 +34,7 @@
                 <div class="campo">
                     <label for="Nombre">Nombre</label>
                     <div class="input-con-estado">                        
-                        <input type="text" class="estadoDatos" id="Nombre" name="Nombre" maxlength="100" value="<?= htmlspecialchars($nombrePedido[0] ?? '') ?>" required>
+                        <input type="text" class="estadoDatos" id="Nombre" name="Nombre" maxlength="50" value="<?= htmlspecialchars($nombrePedido[0] ?? '') ?>" required>
                         <p id="EstadoGeneral" class="checks" ></p>
                     </div>
                 </div>
@@ -39,7 +42,7 @@
                 <div class="campo">
                     <label for="Apellidos">Apellidos</label>
                     <div class="input-con-estado">        
-                        <input type="text" class="estadoDatos" id="Apellidos" name="Apellidos" maxlength="100" value="<?= htmlspecialchars($nombrePedido[1] ?? '') ?>" required>
+                        <input type="text" class="estadoDatos" id="Apellidos" name="Apellidos" maxlength="50" value="<?= htmlspecialchars($nombrePedido[1] ?? '') ?>" required>
                         <p id="EstadoGeneral" class="checks" ></p>
                     </div>
                 </div>
@@ -83,7 +86,8 @@
                 <div class="campo">
                     <label for="Telefono">Teléfono</label>
                     <div class="input-con-estado">                        
-                        <input type="text" class="estadoDatos" id="Telefono" name="Telefono">
+                        <input type="tel" class="estadoDatos" id="Telefono" name="Telefono" inputmode="numeric" maxlength="9"
+                            value="<?= htmlspecialchars($pedidoContrato['Telefono'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                         <p id="EstadoGeneral" class="checks" ></p>
                     </div>
                 </div>
@@ -113,20 +117,28 @@
         =============================== -->
         <?php if (!$esEvento): ?>
         <section class="seccion-contrato">
-            <h2>Datos del colegio</h2>
+            <h2><?= $esInstitucionPedido ? 'Datos del instituto' : 'Datos del colegio' ?></h2>
 
             <div class="fila fila-colegio">
                 <div class="campo">
-                    <label for="buscarColegio">Colegio o institución</label>
-                    <input type="text" id="buscarColegio" name="buscarColegio" placeholder="Escribe el nombre de la institución" autocomplete="off" value="<?= htmlspecialchars($pedidoContrato['Colegio'] ?? '') ?>">
+                    <label for="buscarColegio"><?= $esInstitucionPedido ? 'Instituto' : 'Colegio o institución' ?></label>
+                    <input type="text" id="buscarColegio" name="buscarColegio"
+                        data-tipo-entidad="<?= $esInstitucionPedido ? 'INSTITUCION' : ($pedidoContrato ? 'COLEGIO' : '') ?>"
+                        placeholder="Escribe el nombre de la institución" autocomplete="off" value="<?= htmlspecialchars($pedidoContrato['Colegio'] ?? '') ?>">
                     <div id="resultadosColegios" class="resultados-colegios"></div>
                     <input type="hidden" id="idColegio" name="idColegio" value="<?= htmlspecialchars($pedidoContrato['idColegio'] ?? '') ?>">
-                    <p id="estadoColegio" class="estado-colegio"><?php if ($pedidoContrato && !$pedidoContrato['idColegio']): ?>Busca o agrega este colegio para vincularlo al contrato.<?php endif; ?></p>
+                    <p id="estadoColegio" class="estado-colegio">
+                        <?php if ($pedidoContrato && !$pedidoContrato['idColegio']): ?>
+                            <?= $esInstitucionPedido ? 'Busca o agrega el instituto para vincularlo al contrato.' : 'Busca o agrega este colegio para vincularlo al contrato.' ?>
+                        <?php endif; ?>
+                    </p>
                 </div>
+                <?php if (!$esInstitucionPedido): ?>
                 <div class="campo">
                     <label for="GradoSeccion">Grado y sección</label>
                     <input type="text" id="GradoSeccion" name="GradoSeccion" maxlength="80" placeholder="Ej. 1.º A, 6.º B o Superior" value="<?= htmlspecialchars($pedidoContrato['GradoSeccion'] ?? '') ?>">
                 </div>
+                <?php endif; ?>
             </div>
 
         </section>
@@ -275,10 +287,10 @@
         <div class="contenido-colegio subpanel-ishume">
 
             <header class="cabecera-subpanel mb-3">
-                <h2 class="mb-0">Nuevo colegio</h2>
+                <h2 class="mb-0"><?= $esInstitucionPedido ? 'Nuevo instituto' : 'Nuevo colegio' ?></h2>
             </header>
             <div class="campo">
-                <label for="NombreColegio">Nombre del colegio</label>
+                <label for="NombreColegio"><?= $esInstitucionPedido ? 'Nombre del instituto' : 'Nombre del colegio' ?></label>
                 <input type="text" class="form-control" id="NombreColegio" name="NombreColegio" maxlength="150">
             </div>
 
@@ -289,7 +301,7 @@
                     Cancelar
                 </button>
                 <button type="button" id="btnRegistrarColegio" class="boton-principal btn btn-sm accion-ishume btn-ishume">
-                    Registrar colegio
+                    <?= $esInstitucionPedido ? 'Registrar instituto' : 'Registrar colegio' ?>
                 </button>
             </div>
 

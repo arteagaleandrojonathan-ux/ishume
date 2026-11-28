@@ -11,22 +11,61 @@ foreach ($pagos as $pago) {
 }
 
 $saldoPendiente = max(0, $totalPagar - $totalPagado);
+$estadoVenta = strtoupper(trim($venta['EstadoVenta']));
+$puedeRegistrarPago = $estadoVenta !== 'ANULADA' && $saldoPendiente > 0;
+$fechaEntregaGuardada = substr((string)$venta['FechaEntrega'], 0, 10);
+$fechaPagoGuardada = substr((string)$venta['FechaLimitePago'], 0, 10);
+$fechasObligatorias = $estadoVenta !== 'ANULADA' && (!$fechaEntregaGuardada || !$fechaPagoGuardada);
+$pedidoProveedor = $totalPagado > 0 && $estadoVenta !== 'ANULADA' && $venta['EstadoContrato'] !== 'CANCELADO'
+    ? (int)$venta['SolicitudPorPedir'] : 0;
 ?>
 
 <section class="detalle-venta">
 
-    <header class="encabezado-detalle">
+    <?php if ($pedidoProveedor): ?>
+        <aside id="avisoPedidoProveedor" class="aviso-pedido-proveedor card shadow" aria-labelledby="tituloAvisoProveedor"
+            data-venta="<?= escaparDetalle($venta['idVenta'] . '-' . $venta['FechaContrato']) ?>"
+            <?= $fechasObligatorias ? 'hidden' : '' ?>>
+            <div class="card-body">
+                <div class="d-flex align-items-start justify-content-between gap-2">
+                    <h2 id="tituloAvisoProveedor" class="h6 mb-1">
+                        <i class="fa-regular fa-bell me-1" aria-hidden="true"></i> Pedido a proveedores
+                    </h2>
+                    <button type="button" class="btn-close" aria-label="Cerrar aviso" data-posponer-aviso></button>
+                </div>
+                <p class="small mb-2">El pago del cliente quedó registrado.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-sm accion-ishume btn-ishume"
+                        href="index.php?opcion=productosPorComprar&amp;solicitud=<?= $pedidoProveedor ?>#mensajesProveedores">
+                        Enviar mensaje al proveedor
+                    </a>
+                    <button type="button" class="btn btn-sm accion-ishume btn-neutro-ishume" data-posponer-aviso>Más tarde</button>
+                </div>
+            </div>
+        </aside>
+    <?php endif; ?>
+
+    <header class="encabezado-detalle<?= $puedeRegistrarPago && !$fechasObligatorias ? ' encabezado-detalle-con-pago' : '' ?>">
         <div>
-            <h1>Detalle de venta</h1>
+            <h1 tabindex="-1">Detalle de venta</h1>
             <p>
                 Venta <?= escaparDetalle($venta['idVenta']) ?>
                 · Contrato <?= escaparDetalle($venta['idContrato']) ?>
             </p>
         </div>
 
-        <a href="index.php?opcion=ventas" class="btn btn-sm accion-ishume btn-neutro-ishume accion-volver">
-            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>Volver</span>
-        </a>
+        <?php if (!$fechasObligatorias): ?>
+            <div class="acciones-fila-ishume">
+                <?php if ($puedeRegistrarPago): ?>
+                    <button type="button" id="btnAbrirModalPago" class="btn btn-sm accion-ishume btn-ishume" aria-haspopup="dialog">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Registrar pago
+                    </button>
+                <?php endif; ?>
+                <a href="index.php?opcion=ventas" class="btn btn-sm accion-ishume btn-neutro-ishume accion-volver">
+                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>Volver</span>
+                </a>
+            </div>
+        <?php endif; ?>
     </header>
 
     <!-- DATOS GENERALES -->
@@ -100,7 +139,7 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
     </div>
 
     <div>
-        <span>Fecha de entrega Material</span>
+        <span>Fecha de entrega</span>
         <strong>
             <?= !empty($venta['FechaEntrega'])
                 ? date('d/m/Y', strtotime($venta['FechaEntrega']))
@@ -118,12 +157,10 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
     </div>
 
     <!-- BOTÓN PARA EDITAR FECHAS -->
-     <?php if (strtoupper(trim($venta['EstadoVenta'])) === 'PENDIENTE'): ?>
+    <?php if ($estadoVenta === 'PENDIENTE' || $fechasObligatorias): ?>
         <div class="acciones-fechas-venta">
-        
-            <button type="button" id="btnEditarFechasVenta" class="btn btn-sm accion-ishume btn-neutro-ishume"
-                onclick="document.getElementById('modalFechasVenta').classList.add('mostrar')">
-                <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Editar fechas
+            <button type="button" id="btnEditarFechasVenta" class="btn btn-sm accion-ishume btn-neutro-ishume" aria-haspopup="dialog">
+                <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> <?= $fechasObligatorias ? 'Completar fechas' : 'Editar fechas' ?>
             </button>
         </div>
     <?php endif; ?>
@@ -131,21 +168,24 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
 </section>
 
 <!-- MODAL PARA EDITAR FECHAS -->
-<div class="modal-fechas-venta" id="modalFechasVenta">
+<dialog class="modal-fechas-venta" id="modalFechasVenta" data-fechas-obligatorias="<?= (int)$fechasObligatorias ?>"
+    aria-labelledby="tituloFechasVenta" aria-describedby="ayudaFechasVenta">
 
     <div class="contenido-modal-fechas subpanel-ishume">
 
         <div class="encabezado-modal-fechas cabecera-subpanel">
             <div>
-                <h2>Editar fechas</h2>
-                <p>Actualiza las fechas programadas para esta venta.</p>
+                <h2 id="tituloFechasVenta"><?= $fechasObligatorias ? 'Completa las fechas de la venta' : 'Editar fechas' ?></h2>
+                <p id="ayudaFechasVenta"><?= $fechasObligatorias ? 'Guarda las dos fechas para volver a Ventas.' : 'Actualiza las fechas programadas para esta venta.' ?></p>
             </div>
 
-            <button type="button"
-                    class="btn btn-sm accion-ishume btn-neutro-ishume accion-icono cerrar-modal-fechas"
-                    id="cerrarModalFechas" aria-label="Cerrar" title="Cerrar">
-                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-            </button>
+            <?php if (!$fechasObligatorias): ?>
+                <button type="button"
+                        class="btn btn-sm accion-ishume btn-neutro-ishume accion-icono cerrar-modal-fechas"
+                        id="cerrarModalFechas" aria-label="Cerrar" title="Cerrar">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            <?php endif; ?>
         </div>
 
         <form id="formEditarFechas">
@@ -158,14 +198,16 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
             <div class="campo-fecha-venta">
 
                 <label for="fechaEntrega">
-                    Fecha y hora de entrega
+                    Fecha de entrega
                 </label>
 
                 <input
                     type="date"
                     id="fechaEntrega"
                     name="fechaEntrega"
-                    min="<?= escaparDetalle($fechaMinima) ?>"
+                    min="<?= escaparDetalle($fechaEntregaGuardada ? min($fechaMinima, $fechaEntregaGuardada) : $fechaMinima) ?>"
+                    value="<?= escaparDetalle($fechaEntregaGuardada) ?>"
+                    required
                 >
 
                 <small>Indica cuándo se realizará la entrega.</small>
@@ -183,27 +225,30 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
                     type="date"
                     id="fechaLimitePago"
                     name="fechaLimitePago"
-                    min="<?= escaparDetalle($fechaMinima) ?>"
-                    value="<?= !empty($venta['FechaLimitePago'])
-                        ? date('Y-m-d', strtotime($venta['FechaLimitePago']))
-                        : '' ?>"
+                    min="<?= escaparDetalle($fechaPagoGuardada ? min($fechaMinima, $fechaPagoGuardada) : $fechaMinima) ?>"
+                    value="<?= escaparDetalle($fechaPagoGuardada) ?>"
+                    required
                 >
 
                 <small>Indica hasta qué fecha se puede completar el pago.</small>
 
             </div>
 
+            <p id="errorFechasVenta" class="alert alert-danger py-2" role="alert" hidden></p>
+
             <!-- BOTONES -->
             <div class="acciones-modal-fechas pie-subpanel">
 
-                <button type="button"
-                        id="cancelarModalFechas" class="btn btn-sm accion-ishume btn-neutro-ishume">
-                    Cancelar
-                </button>
+                <?php if (!$fechasObligatorias): ?>
+                    <button type="button"
+                            id="cancelarModalFechas" class="btn btn-sm accion-ishume btn-neutro-ishume">
+                        Cancelar
+                    </button>
+                <?php endif; ?>
 
                 <button type="submit"
                         id="guardarFechasVenta" class="btn btn-sm accion-ishume btn-ishume">
-                    Guardar cambios
+                    <?= $fechasObligatorias && !$pedidoProveedor ? 'Guardar y volver a Ventas' : 'Guardar cambios' ?>
                 </button>
 
             </div>
@@ -212,7 +257,14 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
 
     </div>
 
-</div>
+</dialog>
+
+    <?php if ($avisoAlumnoVenta): ?>
+        <p class="alert alert-success" role="status">
+            Alumno agregado. Se actualizaron el saldo y la relación.
+            <a class="alert-link" href="index.php?opcion=productosPorComprar&amp;solicitud=<?= (int)$avisoAlumnoVenta['idSolicitud'] ?>">Ver en Falta pedir</a>
+        </p>
+    <?php endif; ?>
 
     <!-- PRODUCTOS -->
     <section class="seccion-productos-venta">
@@ -221,6 +273,20 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
             <div>
                 <h2>Productos de la venta</h2>
                 <p>Listado de modelos, cantidades y precios registrados.</p>
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    <?php if ($venta['TipoEntidad'] === 'COLEGIO' && $estadoVenta !== 'ANULADA' && $venta['EstadoContrato'] !== 'CANCELADO'): ?>
+                        <a class="btn btn-sm accion-ishume btn-ishume" href="index.php?opcion=agregarAlumnoVenta&amp;idVenta=<?= urlencode($venta['idVenta']) ?>">
+                            <i class="fa-solid fa-plus" aria-hidden="true"></i> Agregar alumno
+                        </a>
+                    <?php endif; ?>
+                    <?php if ($venta['TieneRelacionAlumnos']): ?>
+                        <form method="post" action="index.php?opcion=pdfRelacionAlumnos" target="_blank">
+                            <input type="hidden" name="token" value="<?= escaparDetalle($_SESSION['token_gestion_catalogo']) ?>">
+                            <input type="hidden" name="idVenta" value="<?= escaparDetalle($venta['idVenta']) ?>">
+                            <button class="btn btn-sm accion-ishume btn-neutro-ishume" type="submit">Ver relación de alumnos (PDF)</button>
+                        </form>
+                    <?php endif; ?>
+                </div>
             </div>
         </div>
 
@@ -240,7 +306,7 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
                             <th>Código</th>
                             <th>Cantidad</th>
                             <th>Precio unitario</th>
-                            <th>Descuento</th>
+                            <th>Ahorro</th>
                             <th>Subtotal</th>
                         </tr>
                     </thead>
@@ -252,6 +318,12 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
                                     <strong>
                                         <?= escaparDetalle($detalle['NombreMaterial']) ?>
                                     </strong>
+                                    <?php if (!empty($detalle['NombreBeneficio'])): ?>
+                                        <small class="d-block text-muted"><?= escaparDetalle($detalle['NombreBeneficio']) ?></small>
+                                    <?php endif; ?>
+                                    <?php if ($detalle['SolicitudAdicional']): ?>
+                                        <a class="small link-secondary" href="index.php?opcion=productosPorComprar&amp;solicitud=<?= (int)$detalle['SolicitudAdicional'] ?>">Pedido adicional</a>
+                                    <?php endif; ?>
                                 </td>
 
                                 <td><?= escaparDetalle($detalle['idModelo']) ?></td>
@@ -304,7 +376,7 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
                             <th>Fecha</th>
                             <th>Método de pago</th>
                             <th>Monto</th>
-                            <th>Número de operación</th>
+                            <th>Referencia</th>
                             <th>Observación</th>
                         </tr>
                     </thead>
@@ -327,7 +399,13 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
                                 </td>
 
                                 <td>
-                                    <?= escaparDetalle($pago['NumOperacion'] ?: '—') ?>
+                                    <?php if ($pago['CodigoSeguridadYape'] !== null): ?>
+                                        Código de seguridad · <?= escaparDetalle($pago['CodigoSeguridadYape']) ?>
+                                    <?php elseif ($pago['NumOperacion']): ?>
+                                        Operación · <?= escaparDetalle($pago['NumOperacion']) ?>
+                                    <?php else: ?>
+                                        —
+                                    <?php endif; ?>
                                 </td>
 
                                 <td>
@@ -377,32 +455,18 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
 
     </div>
 
-    <?php if (
-        strtoupper(trim($venta['EstadoVenta'])) !== 'ANULADA'
-        && $saldoPendiente > 0
-    ): ?>
-
-        <div class="acciones-nuevo-pago">
-
-            <button type="button" id="btnAbrirModalPago" class="btn btn-sm accion-ishume btn-ishume">
-                <i class="fa-solid fa-plus" aria-hidden="true"></i> Registrar pago
-            </button>
-
-        </div>
-
-    <?php endif; ?>
-
 </section>
 
 <!-- MODAL PARA REGISTRAR NUEVO PAGO -->
-<div class="modal-pago-venta" id="modalNuevoPago">
+<?php if ($puedeRegistrarPago && !$fechasObligatorias): ?>
+<dialog class="dialogo-pagos subpanel-ishume" id="modalNuevoPago" aria-labelledby="tituloPagoAdicional">
 
-    <div class="contenido-modal-pago subpanel-ishume">
+    <form id="formNuevoPago" class="distribucion-pagos">
 
         <div class="encabezado-modal-pago cabecera-subpanel">
 
             <div>
-                <h2>Registrar nuevo pago</h2>
+                <h2 id="tituloPagoAdicional">Registrar nuevo pago</h2>
                 <p>Registra un nuevo abono para esta venta.</p>
             </div>
 
@@ -414,7 +478,7 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
 
         </div>
 
-        <form id="formNuevoPago">
+        <div class="cuerpo-pagos">
 
             <input
                 type="hidden"
@@ -422,75 +486,90 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
                 value="<?= escaparDetalle($venta['idVenta']) ?>"
             >
 
-            <div class="campo-pago-venta">
+            <div class="campos-pago-adicional">
+                <div class="campo-pago-venta">
 
-                <label for="metodoPagoAdicional">
-                    Método de pago
-                </label>
+                    <label for="metodoPagoAdicional">
+                        Método de pago
+                    </label>
 
-                <select
-                    id="metodoPagoAdicional"
-                    name="idMetodoPago"
-                    required
-                >
+                    <select
+                        id="metodoPagoAdicional"
+                        name="idMetodoPago"
+                        required
+                    >
 
-                    <option value="">Selecciona un método</option>
+                        <option value="">Selecciona un método</option>
 
-                    <?php foreach ($metodosPago as $metodo): ?>
+                        <?php foreach ($metodosPago as $metodo): ?>
 
-                        <option value="<?= escaparDetalle($metodo['idMetodoPago']) ?>">
-                            <?= escaparDetalle($metodo['NombreMetodo']) ?>
-                        </option>
+                            <option value="<?= escaparDetalle($metodo['idMetodoPago']) ?>"
+                                data-requiere-codigo="<?= (int)$metodo['RequiereCodigo'] ?>"
+                                data-es-transferencia="<?= (int)$metodo['EsTransferencia'] ?>">
+                                <?= escaparDetalle($metodo['NombreMetodo']) ?>
+                            </option>
 
-                    <?php endforeach; ?>
+                        <?php endforeach; ?>
 
-                </select>
+                    </select>
 
+                </div>
+
+                <div class="campo-pago-venta">
+
+                    <label for="montoPagoAdicional">
+                        Monto recibido
+                    </label>
+
+                    <input
+                        type="number"
+                        id="montoPagoAdicional"
+                        name="monto"
+                        min="0.01"
+                        max="<?= htmlspecialchars(number_format($saldoPendiente, 2, '.', ''), ENT_QUOTES, 'UTF-8') ?>"
+                        step="0.01"
+                        placeholder="Ejemplo: 100.00"
+                        required
+                    >
+
+                    <small>
+                        Saldo pendiente: S/ <?= number_format($saldoPendiente, 2) ?>
+                    </small>
+
+                </div>
             </div>
 
-            <div class="campo-pago-venta">
+            <div class="campo-pago-venta" id="campoCodigoSeguridad" hidden>
 
-                <label for="montoPagoAdicional">
-                    Monto a pagar
-                </label>
-
-                <input
-                    type="number"
-                    id="montoPagoAdicional"
-                    name="monto"
-                    min="0.01"
-                    max="<?= htmlspecialchars(number_format($saldoPendiente, 2, '.', ''), ENT_QUOTES, 'UTF-8') ?>"
-                    step="0.01"
-                    placeholder="Ejemplo: 100.00"
-                    required
-                >
-
-                <small>
-                    Saldo pendiente: S/ <?= number_format($saldoPendiente, 2) ?>
-                </small>
-
-            </div>
-
-            <div class="campo-pago-venta">
-
-                <label for="numeroOperacionAdicional">
-                    Número de operación
+                <label for="codigoSeguridadAdicional">
+                    Código de seguridad de Yape
                 </label>
 
                 <input
                     type="text"
-                    id="numeroOperacionAdicional"
-                    name="numeroOperacion"
-                    maxlength="50"
-                    placeholder="Número de operación (si corresponde)"
+                    id="codigoSeguridadAdicional"
+                    name="codigoSeguridad"
+                    inputmode="numeric"
+                    maxlength="3"
+                    pattern="[0-9]{3}"
+                    title="Escribe exactamente 3 dígitos"
+                    autocomplete="off"
+                    placeholder="3 dígitos"
+                    aria-describedby="ayudaCodigoSeguridad"
+                    disabled
                 >
+                <small id="ayudaCodigoSeguridad">Comprueba el código y el monto en la notificación de tu Yape.</small>
 
             </div>
+
+            <p id="ayudaAbonoTransferencia" class="alert alert-light py-2 small" hidden>
+                Revisa que el monto figure abonado en los movimientos de la cuenta receptora.
+            </p>
 
             <div class="campo-pago-venta">
 
                 <label for="observacionPagoAdicional">
-                    Observación
+                    Observación (opcional)
                 </label>
 
                 <textarea
@@ -502,23 +581,22 @@ $saldoPendiente = max(0, $totalPagar - $totalPagado);
 
             </div>
 
-            <div class="acciones-modal-pago pie-subpanel">
+        </div>
 
-                <button type="button" id="cancelarModalPago" class="btn btn-sm accion-ishume btn-neutro-ishume">
-                    Cancelar
-                </button>
+        <div class="pie-subpanel">
+            <button type="button" id="cancelarModalPago" class="btn btn-sm accion-ishume btn-neutro-ishume">
+                Cancelar
+            </button>
 
-                <button type="submit" id="guardarPagoAdicional" class="btn btn-sm accion-ishume btn-ishume">
-                    Registrar pago
-                </button>
+            <button type="submit" id="guardarPagoAdicional" name="abonoVerificado" value="1" class="btn btn-sm accion-ishume btn-ishume">
+                Registrar pago
+            </button>
 
-            </div>
+        </div>
 
-        </form>
+    </form>
 
-    </div>
-
-</div>
-
+</dialog>
+<?php endif; ?>
 
 </section>

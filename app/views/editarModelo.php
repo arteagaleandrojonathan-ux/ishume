@@ -28,7 +28,7 @@
                 <input type="text"
                        name="NombreMaterial"
                        id="NombreMaterial"
-                       value="<?= $modelo['NombreMaterial'] ?>">
+                       value="<?= htmlspecialchars($modelo['NombreMaterial']) ?>">
             </div>
 
 
@@ -81,7 +81,7 @@
                 <input type="text"
                        name="Color"
                        id="Color"
-                       value="<?= $modelo['Color'] ?>">
+                       value="<?= htmlspecialchars($modelo['Color']) ?>">
             </div>
 
 

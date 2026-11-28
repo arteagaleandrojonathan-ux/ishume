@@ -25,11 +25,6 @@ function mostrarFechaPDF($fecha) {
         : 'No registrada';
 }
 
-function mostrarMontoPDF($valor) {
-    return 'S/ ' . number_format((float)($valor ?? 0), 2);
-}
-
-
 // =====================================================
 // CARGAR BANNER COMO BASE64
 // =====================================================
@@ -54,7 +49,6 @@ if (file_exists($rutaBannerPDF) && is_readable($rutaBannerPDF)) {
 // =====================================================
 
 $precioTotal = (float)($contrato['PrecioTotal'] ?? 0);
-$totalPagado = (float)($contrato['TotalPagado'] ?? 0);
 $primerPago = (float)($contrato['PrimerPago'] ?? 0);
 $saldoPendiente = (float)($contrato['SaldoPendiente'] ?? 0);
 

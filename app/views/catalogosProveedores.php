@@ -1,10 +1,13 @@
 <?php
-$catalogos = require __DIR__ . '/../config/catalogosProveedores.php';
 $proveedor = $_GET['proveedor'] ?? 'PRV-002';
 if (!is_string($proveedor) || !isset($catalogos[$proveedor])) {
-    $proveedor = 'PRV-002';
+    $proveedor = array_key_first($catalogos);
 }
-$catalogo = $catalogos[$proveedor];
+$catalogo = $catalogos[$proveedor] ?? null;
+$productosPorNivel = [];
+foreach ($catalogo['productos'] ?? [] as $producto) {
+    $productosPorNivel[$producto['nivel']][] = $producto;
+}
 ?>
 
 <section class="catalogos-proveedores">
@@ -23,15 +26,16 @@ $catalogo = $catalogos[$proveedor];
         <?php endforeach; ?>
     </nav>
 
-    <?php if (empty($catalogo['productos'])): ?>
+    <?php if (!$catalogo): ?>
+        <p class="catalogo-vacio">Todavía no hay proveedores activos.</p>
+    <?php elseif (!$productosPorNivel): ?>
         <p class="catalogo-vacio">El catálogo de <?= htmlspecialchars($catalogo['nombre']) ?> todavía está pendiente.</p>
     <?php else: ?>
-        <?php foreach (['Inicial', 'Primaria y secundaria'] as $nivel): ?>
+        <?php foreach ($productosPorNivel as $nivel => $productosNivel): ?>
             <section class="nivel-catalogo">
-                <h2><?= $nivel ?></h2>
+                <h2><?= htmlspecialchars($nivel) ?></h2>
                 <div class="productos-catalogo">
-                    <?php foreach ($catalogo['productos'] as $producto): ?>
-                        <?php if ($producto['nivel'] !== $nivel) continue; ?>
+                    <?php foreach ($productosNivel as $producto): ?>
                         <article>
                             <a href="<?= htmlspecialchars($producto['imagen']) ?>" target="_blank" rel="noopener noreferrer"
                                 aria-label="Ampliar ficha de <?= htmlspecialchars($producto['nombre']) ?><?= isset($producto['pagina']) ? ', página ' . (int)$producto['pagina'] : '' ?>">

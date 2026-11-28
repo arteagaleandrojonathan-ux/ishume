@@ -7,6 +7,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     //BUSCAR COLEGIOS
     const buscarColegio = document.getElementById('buscarColegio');
+    const tipoEntidad = buscarColegio?.dataset.tipoEntidad || '';
+    const tipoCentro = tipoEntidad === 'INSTITUCION' ? 'instituto' : 'colegio';
     const resultadosColegio = document.getElementById('resultadosColegios');
     const idColegio = document.getElementById('idColegio');
     const estadoColegio = document.getElementById('estadoColegio');
@@ -83,7 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Muestra "✓ Colegio seleccionado · Cambiar" y todos los demas elementos de estado
-    function mostrarColegioElegido(mensaje = '✓ Colegio seleccionado · ') {
+    function mostrarColegioElegido(mensaje = '✓ ' + (tipoEntidad === 'INSTITUCION' ? 'Instituto' : 'Colegio') + ' seleccionado') {
         buscarColegio.classList.add('valido');
         estadoColegio.textContent = mensaje;
         
@@ -103,7 +105,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         fetch('index.php?opcion=buscarColegios', {
             method: 'POST',
-            body: new URLSearchParams({ nombreColegio: textoBusqueda })
+            body: new URLSearchParams({ nombreColegio: textoBusqueda, tipoEntidad })
 
         })
         .then(respuesta => respuesta.json())
@@ -125,7 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const agregar = document.createElement('button');
                 agregar.type = 'button';
                 agregar.className = 'btn btn-sm accion-ishume btn-neutro-ishume';
-                agregar.textContent = '+ Agregarlo como colegio nuevo';
+                agregar.textContent = '+ Agregar como ' + tipoCentro + ' nuevo';
 
                 agregar.addEventListener('click', () => {
                     nombreColegioNuevo.value = textoBusqueda;
@@ -176,7 +178,7 @@ document.addEventListener('DOMContentLoaded', () => {
         errorColegioNuevo.textContent = '';
 
         if(nombreNuevo === ''){
-            errorColegioNuevo.textContent = 'Ingrese el nombre del colegio.';
+            errorColegioNuevo.textContent = 'Ingrese el nombre del ' + tipoCentro + '.';
             return;
         }
 
@@ -185,7 +187,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const respuesta = await fetch('index.php?opcion=registrarColegio', {
                 method: 'POST',
-                body: new URLSearchParams({ NombreColegio: nombreNuevo })
+                body: new URLSearchParams({ NombreColegio: nombreNuevo, tipoEntidad })
             });
             const datos = await respuesta.json();
 
@@ -196,13 +198,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 idColegio.value = datos.idColegio;
                 modalColegio.classList.remove('mostrar');
                 mostrarColegioElegido(datos.existente
-                    ? '✓ Ese colegio ya estaba registrado y quedó seleccionado'
-                    : '✓ Colegio nuevo registrado');
+                    ? '✓ ' + tipoCentro + ' seleccionado'
+                    : '✓ ' + tipoCentro + ' registrado');
             }
 
         } catch (error) {
             console.error('Error al registrar el colegio:', error);
-            errorColegioNuevo.textContent = 'No se pudo registrar el colegio. Intente nuevamente.';
+            errorColegioNuevo.textContent = 'No se pudo registrar el ' + tipoCentro + '. Intente nuevamente.';
         }
 
         btnRegistrarColegio.disabled = false;

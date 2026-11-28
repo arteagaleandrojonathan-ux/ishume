@@ -39,6 +39,14 @@ Separación por capas:
 
 `PanelPrincipal.php` funciona como plantilla general y carga la vista indicada mediante `$vista`.
 
+El sitio Solicitudes guarda el pedido y la relación de alumnos en la misma transacción. La relación se almacena por modelo en `SolicitudesCatalogo.RelacionAlumnos`. Abastecimiento genera el PDF bajo demanda a partir de esa relación y las imágenes locales del catálogo.
+
+Abastecimiento vincula cada compra consolidada con sus solicitudes mediante `ComprasSolicitud`. El primer pago reserva los proveedores pendientes en el lote con `idCompra` vacío. Cada pago guarda la compra del proveedor y actualiza sus vínculos. Los detalles prorratean el total cotizado por unidad y conservan los céntimos del total.
+
+Obsequios calcula los beneficios de los contratos de colegio a partir de la cantidad de alumnos. `ObsequiosContrato` guarda la cantidad revisada, la elección del aula y su estado. Con una venta registrada, el total viene de sus cuadros.
+
+`VentaAlumnoAdicional` vincula cada cuadro añadido con una solicitud de abastecimiento independiente. La relación interna de alumnos reúne los nombres de la solicitud original y las adiciones de la venta.
+
 ## 4. Estructura identificada
 
 ```text
@@ -107,11 +115,8 @@ Archivos principales:
 - `app/views/compra.php`
 - `app/views/registrosCompra.php`
 - `public/js/compra.js`
-- `public/js/anularCompra.js`
 
-Se identifica registro de compras, selección de proveedor y modelos, historial con filtros, detalle y anulación parcial o total. El modelo calcula subtotales en el servidor, aumenta el stock al registrar y descuenta el stock al anular líneas seleccionadas. Las operaciones principales usan transacciones.
-
-La anulación parcial recalcula `Compras.TotalCompra` con los detalles que siguen vigentes. En la anulación completa se cambia el estado de la compra, pero se conserva el total original. La tabla `AnularCompras` no tiene una columna específica para el importe revertido. Este comportamiento requiere una decisión y pruebas antes de dar el módulo por cerrado.
+Compras permite seleccionar el proveedor y los modelos, registrar la compra y consultar el historial con filtros. El modelo calcula subtotales en el servidor y aumenta el stock al registrar. El historial conserva la lectura de compras anuladas anteriormente. La ruta antigua de anulación redirige al historial.
 
 ### Contratos
 

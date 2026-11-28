@@ -1,20 +1,24 @@
 Array
 (
-    [token] => 0130303566efd4bf011ef16e358ee259
-    [TipoContrato] => evento
+    [token] => 050d8005ddd3da8984567285dd4cad4d
+    [TipoContrato] => colegio
+    [idSolicitud] => 5
     [Nombre] => jonathan
     [Apellidos] => arteagaleandro
+    [Testigo] => samir perez
     [TipoDOI] => 
     [NumDOI] => 
-    [Telefono] => 939438438
+    [Telefono] => 920639693
     [Correo] => arteagaleandrojonathan@gmail.com
     [DireccionCliente] => AA.HH Satelite Primaveral Mz: N ; Lote: 7
+    [buscarColegio] => San Vicente de Paúl
+    [idColegio] => CO-00007
+    [GradoSeccion] => 6to A
     [Evento] => Por la plaza de chincha
     [Servicio] => Promocion
-    [FechaEvento] => 2026-12-03
+    [FechaEvento] => 2026-12-05
     [Direccion] => AA.HH Satelite Primaveral Mz: N ; Lote: 7
-    [idProvincia] => PRO-0001
-    [idDistrito] => DIS-0001
-    [MontoEvento] => 500
-    [Condiciones] => iojnknmojmjn
+    [idProvincia] => PRO-0003
+    [idDistrito] => DIS-0017
+    [Condiciones] => 
 )

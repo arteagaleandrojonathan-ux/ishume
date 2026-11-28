@@ -1,6 +1,6 @@
 -- drop database BD_ISHUME_1;
-create database BD_ISHUME_1;
-use BD_ISHUME_1;
+create database bd_ishume_1_limpia;
+use bd_ishume_1_limpia;
 
 create table proveedores (
 idProveedor char(8) primary key not null,
@@ -12,9 +12,10 @@ Correo varchar(100) null,
 Estado boolean default true not null
 );
 -- proveedores 
-INSERT INTO proveedores VALUES ('PRV-001', 'Líder Book', 'Corporación Imagen Pro S.A.C.', '20615645592', '','',true);
-INSERT INTO proveedores VALUES ('PRV-002', 'Lalo', 'Arteco Innovation and Leadership S.A.C.', '20604566747', '(01) 428-1888','ventas@diplomasl...com.pe',true);
-INSERT INTO proveedores VALUES ('PRV-003', 'Joselito', 'Impresiones y Arte Sociedad Anónima Cerrada', '20609451514', '960 541 693','diplomasjoselito@gmail.com',true);
+INSERT INTO proveedores VALUES ('PRV-001', 'Líder Book', 'Corporación Imagen Pro S.A.C.', '20615645592', '946551675', '',true);
+INSERT INTO proveedores VALUES ('PRV-002', 'Lalo', 'Arteco Innovation and Leadership S.A.C.', '20604566747', '966794186', 'ventas@diplomasl...com.pe',true);
+INSERT INTO proveedores VALUES ('PRV-003', 'Joselito', 'Impresiones y Arte Sociedad Anónima Cerrada', '20609451514', '960 541 693', 'diplomasjoselito@gmail.com',true);
+INSERT INTO proveedores VALUES ('PRV-005', 'Bianca', '', '10000000000', NULL, NULL,true);
 
 create table categorias (
 idCategoria char(7) primary key not null,
@@ -55,6 +56,11 @@ CREATE TABLE MetodoPago (
     Estado BOOLEAN NOT NULL DEFAULT TRUE
 );
 
+INSERT INTO MetodoPago (idMetodoPago, NombreMetodo) VALUES
+    ('MET-0001', 'Yape'),
+    ('MET-0002', 'Efectivo'),
+    ('MET-0003', 'Transferencia bancaria');
+
 CREATE TABLE Cliente (
     idCliente CHAR(8) PRIMARY KEY NOT NULL,
     Nombre VARCHAR(100) NOT NULL,
@@ -69,8 +75,28 @@ CREATE TABLE Cliente (
 
 CREATE TABLE Colegios (
     idColegio CHAR(8) PRIMARY KEY NOT NULL,
-    NombreColegio VARCHAR(150) NOT NULL
+    NombreColegio VARCHAR(150) NOT NULL,
+    TipoEntidad ENUM('COLEGIO', 'INSTITUCION') NOT NULL DEFAULT 'COLEGIO'
 );
+
+INSERT INTO Colegios (idColegio, NombreColegio, TipoEntidad) VALUES
+    ('CO-00001', 'José Pardo y Barreda', 'COLEGIO'),
+    ('CO-00002', 'Andrés Avelino Cáceres', 'COLEGIO'),
+    ('CO-00003', 'Santa Ana', 'COLEGIO'),
+    ('CO-00004', 'John F. Kennedy', 'COLEGIO'),
+    ('CO-00005', 'Melchorita Saravia', 'COLEGIO'),
+    ('CO-00006', '22240 Francisco Corbetto Rocca', 'COLEGIO'),
+    ('CO-00007', 'San Vicente de Paúl', 'COLEGIO'),
+    ('CO-00008', 'Chinchaysuyo', 'COLEGIO'),
+    ('CO-00009', '22256 San Antonio de Padua', 'COLEGIO'),
+    ('CO-00010', '22237 Aurelio Moisés Flores Gonzales', 'COLEGIO'),
+    ('CO-00011', 'Instituto Tecnológico Público Chincha', 'INSTITUCION'),
+    ('CO-00012', 'Escuela Pedagógica San Francisco de Asís', 'INSTITUCION'),
+    ('CO-00013', 'SENATI Chincha', 'INSTITUCION'),
+    ('CO-00014', 'Instituto Federico Villarreal - Chincha', 'INSTITUCION'),
+    ('CO-00015', 'Instituto Divina Misericordia', 'INSTITUCION'),
+    ('CO-00016', 'Instituto Perú', 'INSTITUCION'),
+    ('CO-00017', 'Instituto Tecnología e Informática del Sur', 'INSTITUCION');
 
 CREATE TABLE Provincias (
     idProvincia CHAR(8) PRIMARY KEY NOT NULL,
@@ -131,6 +157,16 @@ CREATE TABLE Descuentos (
     CONSTRAINT chk_descuento_cantidad CHECK (CantidadMinima IS NULL OR CantidadMinima > 0),
     CONSTRAINT fk_descuento_provincia FOREIGN KEY (idProvincia) REFERENCES Provincias(idProvincia)
 );
+
+-- Beneficios de venta. Los valores existentes se pueden administrar desde la base.
+INSERT INTO Promociones (idPromocion, NombrePromo, PrecioEspecial, Descripcion, TipoPromocion, Estado)
+VALUES ('PROM-001', 'Combo anuario + cuadro', 90.00, 'Un cuadro elegible a precio especial por cada anuario', 'COMBO_ANUARIO_CUADRO', 1)
+ON DUPLICATE KEY UPDATE idPromocion = VALUES(idPromocion);
+
+INSERT INTO Descuentos (idDescuento, idProvincia, Nombre, TipoDescuento, ValorDescuento, Estado) VALUES
+    ('DSC-0001', 'PRO-0002', 'Descuento de Chincha', 'PROVINCIA_VENTA', 15.00, 1),
+    ('DSC-0002', 'PRO-0003', 'Descuento de Pisco', 'PROVINCIA_VENTA', 5.00, 1)
+ON DUPLICATE KEY UPDATE idDescuento = VALUES(idDescuento);
 
 CREATE TABLE Promocion_Detalle (
     idPromocionDetalle CHAR(8) PRIMARY KEY NOT NULL,
@@ -316,10 +352,10 @@ CREATE TABLE Contratos (
 		idContrato CHAR(8) PRIMARY KEY NOT NULL,
 		idCliente CHAR(8) NOT NULL,
 		idColegio CHAR(8) NULL,
+        idDistrito CHAR(8) NOT NULL,
 		GradoSeccion VARCHAR(80) NULL,
 		MontoEvento DECIMAL(10,2) NULL,
 		FechaCumplimiento DATETIME NULL,
-		idDistrito CHAR(8) NOT NULL,
 		Evento VARCHAR(150) NOT NULL,
 		Servicio VARCHAR(150) NOT NULL,
 		Direccion VARCHAR(200) NOT NULL,
@@ -351,6 +387,18 @@ CONSTRAINT chk_venta_precio CHECK (PrecioTotal >= 0)
 
 );
 
+-- Una confirmación de obsequios por contrato de colegio.
+CREATE TABLE IF NOT EXISTS ObsequiosContrato (
+    idContrato CHAR(8) PRIMARY KEY,
+    CantidadAlumnos INT UNSIGNED NOT NULL,
+    ObsequioGrupo ENUM('FOTO_FIRMA', 'DOS_FOTOS_FIRMA', 'FOTO_FIRMA_Y_PLACA', 'DOS_PLACAS') NULL,
+    Estado ENUM('PENDIENTE', 'CONFIRMADO') NOT NULL DEFAULT 'PENDIENTE',
+    CONSTRAINT fk_obsequios_contrato FOREIGN KEY (idContrato) REFERENCES Contratos(idContrato),
+    CONSTRAINT chk_obsequios_alumnos CHECK (CantidadAlumnos > 0),
+    CONSTRAINT chk_obsequios_grupo_desde_21 CHECK (CantidadAlumnos < 21 OR ObsequioGrupo IS NOT NULL),
+    CONSTRAINT chk_obsequios_confirmados CHECK (Estado <> 'CONFIRMADO' OR CantidadAlumnos >= 10)
+) ENGINE=InnoDB;
+
 CREATE TABLE Pago (
     idPago CHAR(8) PRIMARY KEY NOT NULL,
     idContrato CHAR(8) NOT NULL,
@@ -358,6 +406,7 @@ CREATE TABLE Pago (
     Monto DECIMAL(10,2) NOT NULL,
     FechaPago DATETIME NOT NULL,
     NumOperacion VARCHAR(50) NULL,
+    CodigoSeguridadYape CHAR(3) NULL,
     Observacion VARCHAR(500) NULL,
     Estado BOOLEAN NOT NULL DEFAULT TRUE,
  
@@ -420,8 +469,13 @@ CREATE TABLE AnularVentas (
 CREATE TABLE IF NOT EXISTS SolicitudesCatalogo (
     idSolicitud INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     Nombre VARCHAR(100) NOT NULL,
-    Colegio VARCHAR(150) NOT NULL,
+    Apellidos VARCHAR(100) NULL,
+    Telefono VARCHAR(20) NULL,
+    TipoSolicitud ENUM('COLEGIO', 'INSTITUCION') NOT NULL DEFAULT 'COLEGIO',
+    Colegio VARCHAR(150) NULL,
     GradoSeccion VARCHAR(80) NULL,
+    Observacion VARCHAR(500) NULL,
+    RelacionAlumnos JSON NULL,
     Fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     Estado ENUM('PENDIENTE', 'APROBADA', 'DESCARTADA') NOT NULL DEFAULT 'PENDIENTE'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -436,21 +490,137 @@ CREATE TABLE IF NOT EXISTS DetalleSolicitudCatalogo (
     FOREIGN KEY (idModelo) REFERENCES modelos(idModelo)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS VentaAlumnoAdicional (
+    idDetalleVenta CHAR(8) PRIMARY KEY,
+    idSolicitud INT UNSIGNED NOT NULL UNIQUE,
+    Clave CHAR(32) NOT NULL UNIQUE,
+    FOREIGN KEY (idDetalleVenta) REFERENCES DetalleVenta(idDetalleVenta),
+    FOREIGN KEY (idSolicitud) REFERENCES SolicitudesCatalogo(idSolicitud)
+) ENGINE=InnoDB;
+
 -- Relaciona cada modelo del catálogo de clientes con su proveedor habitual.
 CREATE TABLE IF NOT EXISTS ProveedorModelo (
     idModelo CHAR(7) PRIMARY KEY,
     idProveedor CHAR(8) NOT NULL,
     PrecioCompra DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (PrecioCompra >= 0),
+    NombreCatalogo VARCHAR(150) NULL,
     FOREIGN KEY (idModelo) REFERENCES modelos(idModelo),
     FOREIGN KEY (idProveedor) REFERENCES proveedores(idProveedor)
 ) ENGINE=InnoDB;
+
+INSERT INTO ProveedorModelo (idModelo, idProveedor, PrecioCompra, NombreCatalogo) VALUES
+    ('MOD-001', 'PRV-003', 0.00, 'Unicornio (pág. 19)'),
+    ('MOD-002', 'PRV-003', 0.00, 'Príncipes (pág. 18)'),
+    ('MOD-003', 'PRV-002', 0.00, 'Mi dulce princesa'),
+    ('MOD-004', 'PRV-002', 0.00, NULL),
+    ('MOD-005', 'PRV-003', 0.00, 'Unicornio (pág. 15)'),
+    ('MOD-006', 'PRV-003', 0.00, 'Príncipes (pág. 14)'),
+    ('MOD-007', 'PRV-003', 0.00, 'Unicornio (pág. 5)'),
+    ('MOD-008', 'PRV-003', 0.00, 'Avengers (pág. 4)'),
+    ('MOD-009', 'PRV-005', 0.00, NULL),
+    ('MOD-010', 'PRV-005', 0.00, NULL),
+    ('MOD-011', 'PRV-005', 0.00, NULL),
+    ('MOD-012', 'PRV-005', 0.00, NULL),
+    ('MOD-013', 'PRV-005', 0.00, NULL),
+    ('MOD-014', 'PRV-005', 0.00, NULL),
+    ('MOD-015', 'PRV-005', 0.00, NULL),
+    ('MOD-016', 'PRV-005', 0.00, NULL),
+    ('MOD-017', 'PRV-005', 0.00, NULL),
+    ('MOD-018', 'PRV-005', 0.00, NULL),
+    ('MOD-019', 'PRV-005', 0.00, NULL),
+    ('MOD-020', 'PRV-005', 0.00, NULL),
+    ('MOD-021', 'PRV-005', 0.00, NULL),
+    ('MOD-022', 'PRV-005', 0.00, NULL),
+    ('MOD-023', 'PRV-005', 0.00, NULL),
+    ('MOD-024', 'PRV-005', 0.00, NULL),
+    ('MOD-025', 'PRV-005', 0.00, NULL),
+    ('MOD-026', 'PRV-005', 0.00, NULL),
+    ('MOD-027', 'PRV-005', 0.00, NULL),
+    ('MOD-028', 'PRV-002', 0.00, 'Rosado perlado'),
+    ('MOD-029', 'PRV-002', 0.00, 'Azul acero'),
+    ('MOD-030', 'PRV-002', 0.00, 'Lila princesa'),
+    ('MOD-031', 'PRV-002', 0.00, 'Azul príncipe'),
+    ('MOD-032', 'PRV-002', 0.00, 'Mi princesa Kpop (pág. 6)'),
+    ('MOD-033', 'PRV-002', 0.00, 'Mi príncipe Roblox (pág. 7)'),
+    ('MOD-034', 'PRV-001', 0.00, NULL),
+    ('MOD-035', 'PRV-002', 0.00, 'Piedra sinterizada azul'),
+    ('MOD-036', 'PRV-002', 0.00, 'Piedra sinterizada rosada'),
+    ('MOD-037', 'PRV-003', 0.00, 'Roblox caballeros'),
+    ('MOD-038', 'PRV-003', 0.00, 'Princesas Disney'),
+    ('MOD-039', 'PRV-003', 0.00, 'Guerreras K-pop (pág. 13)'),
+    ('MOD-040', 'PRV-003', 0.00, 'Avengers (pág. 10)'),
+    ('MOD-041', 'PRV-001', 0.00, 'Cuadro Diagon Reflex (pág. 3)'),
+    ('MOD-042', 'PRV-001', 0.00, 'Cuadro Diagon Reflex (pág. 5)'),
+    ('MOD-043', 'PRV-001', 0.00, NULL),
+    ('MOD-044', 'PRV-001', 0.00, NULL),
+    ('MOD-045', 'PRV-001', 0.00, 'Cuadro Book Secret (pág. 7)'),
+    ('MOD-046', 'PRV-001', 0.00, 'Cuadro Book Secret (pág. 9)'),
+    ('MOD-047', 'PRV-001', 0.00, NULL),
+    ('MOD-048', 'PRV-001', 0.00, NULL),
+    ('MOD-049', 'PRV-001', 0.00, NULL),
+    ('MOD-050', 'PRV-001', 0.00, NULL),
+    ('MOD-051', 'PRV-001', 0.00, 'Book Diagon Premium (pág. 11)'),
+    ('MOD-052', 'PRV-001', 0.00, 'Book Diagon Premium (pág. 12)'),
+    ('MOD-053', 'PRV-001', 0.00, 'Book White Holografiado (pág. 13)'),
+    ('MOD-054', 'PRV-001', 0.00, 'Book White Holografiado (pág. 14)'),
+    ('MOD-055', 'PRV-001', 0.00, 'Book Premium Holografiado (pág. 15)'),
+    ('MOD-056', 'PRV-001', 0.00, 'Book Premium Holografiado (pág. 16)'),
+    ('MOD-057', 'PRV-003', 0.00, 'Mi graduación (pág. 36)'),
+    ('MOD-058', 'PRV-003', 0.00, 'Académico'),
+    ('MOD-059', 'PRV-003', 0.00, 'Mi promo (pág. 34)'),
+    ('MOD-060', 'PRV-003', 0.00, 'Mi promo (pág. 24)'),
+    ('MOD-061', 'PRV-005', 0.00, NULL),
+    ('MOD-062', 'PRV-005', 0.00, NULL),
+    ('MOD-063', 'PRV-005', 0.00, NULL),
+    ('MOD-064', 'PRV-003', 0.00, NULL),
+    ('MOD-065', 'PRV-005', 0.00, NULL),
+    ('MOD-066', 'PRV-005', 0.00, NULL),
+    ('MOD-067', 'PRV-005', 0.00, NULL),
+    ('MOD-068', 'PRV-002', 0.00, 'Dorado (pág. 35)'),
+    ('MOD-069', 'PRV-002', 0.00, 'Textura cuero azul (pág. 34)'),
+    ('MOD-070', 'PRV-002', 0.00, 'Textura cuero beige (pág. 31)'),
+    ('MOD-071', 'PRV-002', 0.00, 'Madera gold (pág. 30)'),
+    ('MOD-072', 'PRV-002', 0.00, 'Sinterizado blanco (pág. 26)'),
+    ('MOD-073', 'PRV-002', 0.00, 'Sinterizado negro (pág. 28)'),
+    ('MOD-074', 'PRV-001', 0.00, NULL),
+    ('MOD-075', 'PRV-003', 0.00, 'Reflex blue'),
+    ('MOD-076', 'PRV-003', 0.00, NULL),
+    ('MOD-077', 'PRV-003', 0.00, NULL),
+    ('MOD-078', 'PRV-001', 0.00, 'Cuadro Diagon Reflex (pág. 18) · rojo'),
+    ('MOD-079', 'PRV-001', 0.00, 'Cuadro Diagon Reflex (pág. 18) · verde'),
+    ('MOD-080', 'PRV-001', 0.00, 'Cuadro Diagon Reflex (pág. 18)'),
+    ('MOD-081', 'PRV-002', 0.00, 'Piedra sinterizada negro (pág. 23)'),
+    ('MOD-082', 'PRV-002', 0.00, 'Piedra sinterizada blanca (pág. 21)'),
+    ('MOD-083', 'PRV-001', 0.00, NULL),
+    ('MOD-084', 'PRV-001', 0.00, NULL),
+    ('MOD-085', 'PRV-003', 0.00, 'Reflex white'),
+    ('MOD-086', 'PRV-001', 0.00, NULL),
+    ('MOD-087', 'PRV-001', 0.00, NULL),
+    ('MOD-088', 'PRV-001', 0.00, NULL),
+    ('MOD-089', 'PRV-001', 0.00, NULL),
+    ('MOD-090', 'PRV-001', 0.00, NULL),
+    ('MOD-091', 'PRV-001', 0.00, 'Cuadro Book Secret (pág. 20)'),
+    ('MOD-092', 'PRV-001', 0.00, NULL);
+
+-- Los modelos sin nombre del proveedor conservan el nombre del catálogo de ISHUME.
+UPDATE ProveedorModelo pm
+JOIN modelos m USING (idModelo)
+SET pm.NombreCatalogo = m.NombreMaterial
+WHERE COALESCE(pm.NombreCatalogo, '') REGEXP '^[[:space:]]*$'
+  AND m.NombreMaterial NOT REGEXP '^[[:space:]]*$';
 
 -- Guarda una compra por proveedor y evita volver a registrar la misma solicitud.
 CREATE TABLE IF NOT EXISTS ComprasSolicitud (
     idSolicitud INT UNSIGNED NOT NULL,
     idProveedor CHAR(8) NOT NULL,
-    idCompra CHAR(8) NOT NULL UNIQUE,
+    idCompra CHAR(8) NULL,
+    AvisoPendiente BOOLEAN NOT NULL DEFAULT FALSE,
+    CodigoSeguridadYape CHAR(3) NULL,
+    idLote CHAR(8) NULL,
+    Cantidades JSON NULL,
     PRIMARY KEY (idSolicitud, idProveedor),
+    KEY idx_compras_solicitud_compra (idCompra),
+    KEY idx_compras_solicitud_lote (idLote, idCompra),
     FOREIGN KEY (idSolicitud) REFERENCES SolicitudesCatalogo(idSolicitud),
     FOREIGN KEY (idProveedor) REFERENCES proveedores(idProveedor),
     FOREIGN KEY (idCompra) REFERENCES Compras(idCompra)

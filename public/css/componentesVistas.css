@@ -1,30 +1,99 @@
 /* ---------- Acciones de las vistas ---------- */
 
+:root,
+[data-muestra="ishume"] {
+    --boton-fondo-ishume: #f59a31;
+    --boton-hover-ishume: #ed8d20;
+    --boton-activo-ishume: #e08317;
+    --boton-texto-ishume: #2e1d0d;
+    --boton-foco-ishume: #a65608;
+    --boton-suave-ishume: #fff3e1;
+    --boton-suave-activo-ishume: #ffe5c2;
+    --boton-borde-ishume: #d99a55;
+}
+
+:is(html[data-tema="cobre"], [data-muestra="cobre"]) {
+    --boton-fondo-ishume: #ffb766;
+    --boton-hover-ishume: #f5a44a;
+    --boton-activo-ishume: #ec9839;
+    --boton-texto-ishume: #302015;
+    --boton-foco-ishume: #94521d;
+    --boton-suave-ishume: #fbf0e2;
+    --boton-suave-activo-ishume: #f6dfc2;
+    --boton-borde-ishume: #c69363;
+}
+
+:is(html[data-tema="marfil"], [data-muestra="marfil"]) {
+    --boton-fondo-ishume: #f4e7d5;
+    --boton-hover-ishume: #ecdbc3;
+    --boton-activo-ishume: #e4cfb2;
+    --boton-texto-ishume: #31241a;
+    --boton-foco-ishume: #98480c;
+    --boton-suave-ishume: #f7f0e7;
+    --boton-suave-activo-ishume: #f1e3d2;
+    --boton-borde-ishume: #b59777;
+}
+
 .btn-ishume {
-    --bs-btn-color: #2e1d0d;
-    --bs-btn-bg: #f59a31;
-    --bs-btn-border-color: #f59a31;
-    --bs-btn-hover-color: #2e1d0d;
-    --bs-btn-hover-bg: #ed8d20;
-    --bs-btn-hover-border-color: #ed8d20;
-    --bs-btn-active-color: #2e1d0d;
-    --bs-btn-active-bg: #e08317;
-    --bs-btn-active-border-color: #e08317;
-    --bs-btn-disabled-color: #2e1d0d;
-    --bs-btn-disabled-bg: #f59a31;
-    --bs-btn-disabled-border-color: #f59a31;
+    --bs-btn-color: var(--boton-texto-ishume);
+    --bs-btn-bg: var(--boton-fondo-ishume);
+    --bs-btn-border-color: var(--boton-fondo-ishume);
+    --bs-btn-hover-color: var(--boton-texto-ishume);
+    --bs-btn-hover-bg: var(--boton-hover-ishume);
+    --bs-btn-hover-border-color: var(--boton-hover-ishume);
+    --bs-btn-active-color: var(--boton-texto-ishume);
+    --bs-btn-active-bg: var(--boton-activo-ishume);
+    --bs-btn-active-border-color: var(--boton-activo-ishume);
+    --bs-btn-disabled-color: var(--boton-texto-ishume);
+    --bs-btn-disabled-bg: var(--boton-fondo-ishume);
+    --bs-btn-disabled-border-color: var(--boton-fondo-ishume);
+}
+
+:is(html[data-tema="naranja-claro"], [data-muestra="naranja-claro"]) {
+    --boton-fondo-ishume: #f59a31;
+    --boton-hover-ishume: #e98a24;
+    --boton-activo-ishume: #d98021;
+    --boton-texto-ishume: #2e1d0d;
+    --boton-foco-ishume: #a65608;
+    --boton-suave-ishume: #fff3e1;
+    --boton-suave-activo-ishume: #ffe5c2;
+    --boton-borde-ishume: #d99a55;
+}
+
+:is(html[data-tema="marfil-claro"], [data-muestra="marfil-claro"]) {
+    --boton-fondo-ishume: #34302d;
+    --boton-hover-ishume: #48413b;
+    --boton-activo-ishume: #54493f;
+    --boton-texto-ishume: #fff9ef;
+    --boton-foco-ishume: #81501c;
+    --boton-suave-ishume: #f6efe5;
+    --boton-suave-activo-ishume: #eee2d3;
+    --boton-borde-ishume: #b99c80;
+    --boton-neutro-texto-ishume: #342518;
+}
+
+:is(html[data-tema="cobre-claro"], [data-muestra="cobre-claro"]) {
+    --boton-fondo-ishume: #a84a1d;
+    --boton-hover-ishume: #8f3e19;
+    --boton-activo-ishume: #793314;
+    --boton-texto-ishume: #fff9f3;
+    --boton-foco-ishume: #93431c;
+    --boton-suave-ishume: #fbefe5;
+    --boton-suave-activo-ishume: #f3ddca;
+    --boton-borde-ishume: #be895f;
+    --boton-neutro-texto-ishume: #4a2917;
 }
 
 .btn-neutro-ishume {
     --bs-btn-color: #423428;
     --bs-btn-bg: #fff;
     --bs-btn-border-color: #d9cbbd;
-    --bs-btn-hover-color: #342518;
-    --bs-btn-hover-bg: #fff3e1;
-    --bs-btn-hover-border-color: #d99a55;
-    --bs-btn-active-color: #342518;
-    --bs-btn-active-bg: #ffe5c2;
-    --bs-btn-active-border-color: #d99a55;
+    --bs-btn-hover-color: var(--boton-neutro-texto-ishume, var(--boton-texto-ishume));
+    --bs-btn-hover-bg: var(--boton-suave-ishume);
+    --bs-btn-hover-border-color: var(--boton-borde-ishume);
+    --bs-btn-active-color: var(--boton-neutro-texto-ishume, var(--boton-texto-ishume));
+    --bs-btn-active-bg: var(--boton-suave-activo-ishume);
+    --bs-btn-active-border-color: var(--boton-borde-ishume);
     --bs-btn-disabled-color: #695d52;
     --bs-btn-disabled-bg: #f7f3ee;
     --bs-btn-disabled-border-color: #d9cbbd;
@@ -58,7 +127,7 @@
 }
 
 .btn.accion-ishume:focus-visible {
-    outline: 2px solid #a65608;
+    outline: 2px solid var(--boton-foco-ishume);
     outline-offset: 2px;
 }
 
@@ -112,6 +181,51 @@
     gap: .5rem;
     border-top: 1px solid var(--ishume-borde-suave);
     padding-top: .75rem;
+}
+
+/* El formulario de pago desplaza sus campos y mantiene visibles las acciones. */
+.dialogo-pagos {
+    position: fixed;
+    inset: 0;
+    box-sizing: border-box;
+    width: min(500px, calc(100% - 24px));
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    background: #fff;
+}
+
+.dialogo-pagos::backdrop {
+    background: #21180f99;
+}
+
+.dialogo-pagos[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.distribucion-pagos {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: inherit;
+    box-sizing: border-box;
+}
+
+.dialogo-pagos .cabecera-subpanel,
+.dialogo-pagos .pie-subpanel {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 12px 16px;
+}
+
+.cuerpo-pagos {
+    min-height: 0;
+    padding: 12px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .acciones-fila-ishume {

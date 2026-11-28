@@ -5,10 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nueva venta - ISHUME</title>
     <?php require __DIR__ . '/recursosVistas.php'; ?>
-    <link rel="stylesheet" href="css/nuevaVenta.css">
+    <link rel="stylesheet" href="css/nuevaVenta.css?v=<?= filemtime(__DIR__ . '/../../public/css/nuevaVenta.css') ?>">
     <link rel="stylesheet" href="css/tipografia.css">
     <link rel="stylesheet" href="css/avisos.css">
-    <link rel="stylesheet" href="css/componentesVistas.css">
+    <link rel="stylesheet" href="css/componentesVistas.css?v=<?= filemtime(__DIR__ . '/../../public/css/componentesVistas.css') ?>">
+    <script src="js/apariencia.js"></script>
     <script src="js/avisos.js" defer></script>
 </head>
 <body>
@@ -30,7 +31,6 @@
             </a>
         </header>
 
-        <a href="#seccionResumen" class="ir-al-resumen">Ver resumen ↓</a>
         <div class="contenido-venta">
 
             <!-- SECCIÓN DE PRODUCTOS -->
@@ -133,6 +133,7 @@
                                 data-id="<?= htmlspecialchars($producto['idModelo']) ?>"
                                 data-nombre="<?= htmlspecialchars($producto['NombreMaterial']) ?>"
                                 data-precio="<?= htmlspecialchars($producto['Precio']) ?>"
+                                data-id-categoria="<?= htmlspecialchars($producto['idCategoria']) ?>"
                             >
                                 <span>+</span> Agregar producto
                             </button>
@@ -150,28 +151,64 @@
 
                 <h2>Resumen de venta</h2>
 
-                <div id="resumenVenta" data-productos-pedido="<?= htmlspecialchars(json_encode($productosPedido), ENT_QUOTES, 'UTF-8') ?>">
-                    <p>Aún no has agregado productos.</p>
+                <div class="contenido-resumen-venta" role="region" aria-label="Beneficio y productos de la venta" tabindex="0">
+                    <?php if ($beneficios['promo'] || $beneficios['provincia']): ?>
+                        <fieldset id="beneficiosVenta" class="beneficios-venta">
+                            <legend>Beneficio de la venta</legend>
+                            <p>Elige una opción para toda la venta.</p>
+                            <label class="opcion-beneficio-venta">
+                                <input type="radio" name="beneficioVenta" id="beneficioNinguno" value="ninguno" checked>
+                                <span>Sin beneficio</span>
+                            </label>
+                            <?php if ($beneficios['provincia']): ?>
+                                <?php $descuento = $beneficios['provincia']; ?>
+                                <label class="opcion-beneficio-venta">
+                                    <input type="radio" name="beneficioVenta" id="beneficioProvincia" value="provincia" disabled>
+                                    <span>Descuento de <?= htmlspecialchars($descuento['nombre']) ?>
+                                        <small><?= 'S/ ' . number_format($descuento['valor'] / 100, 2) ?> sobre el total de cuadros</small>
+                                    </span>
+                                </label>
+                            <?php endif; ?>
+                            <?php if ($beneficios['promo']): ?>
+                                <label id="opcionComboVenta" class="opcion-beneficio-venta" hidden>
+                                    <input type="radio" name="beneficioVenta" id="beneficioCombo" value="combo" disabled>
+                                    <span>Combo anuario + cuadro
+                                        <small>Cuadro a S/ <?= number_format($beneficios['promo']['precio'] / 100, 2) ?> más el precio del anuario</small>
+                                    </span>
+                                </label>
+                                <p id="combosVenta" hidden></p>
+                            <?php endif; ?>
+                        </fieldset>
+                    <?php endif; ?>
+
+                    <h3 class="titulo-productos-venta">Productos agregados</h3>
+                    <div id="resumenVenta" data-productos-pedido="<?= htmlspecialchars(json_encode($productosPedido), ENT_QUOTES, 'UTF-8') ?>"
+                        data-beneficios="<?= htmlspecialchars(json_encode($beneficios), ENT_QUOTES, 'UTF-8') ?>">
+                        <p>Aún no has agregado productos.</p>
+                    </div>
                 </div>
 
-                <div class="total-venta">
-                    <span>Total:</span>
-                    <strong>
-                        S/ <span id="totalVenta">0.00</span>
-                    </strong>
+                <div class="pie-resumen-venta">
+                    <dl class="importes-beneficios-venta">
+                        <div><dt>Subtotal de productos</dt><dd>S/ <span id="subtotalVenta">0.00</span></dd></div>
+                        <div id="filaAjusteCombo" hidden><dt>Ajuste por combo</dt><dd id="ajusteComboVenta"></dd></div>
+                        <div id="filaAhorroProvincia" hidden><dt>Descuento de provincia</dt><dd>− S/ <span id="ahorroProvinciaVenta">0.00</span></dd></div>
+                    </dl>
+
+                    <div class="total-venta">
+                        <span>Total</span>
+                        <strong>S/ <span id="totalVenta">0.00</span></strong>
+                    </div>
+                    <p id="estadoCotizacionVenta" class="estado-cotizacion-venta" role="status" hidden></p>
+
+                    <div class="acciones-resumen-venta">
+                        <a href="#seccionResumen" class="ir-al-resumen btn btn-sm accion-ishume btn-neutro-ishume">Ver resumen</a>
+                        <button type="button" id="registrarVenta" class="boton-registrar-venta btn btn-sm accion-ishume btn-ishume"
+                            data-id-contrato="<?= htmlspecialchars($idContrato) ?>" aria-haspopup="dialog" disabled>
+                            Registrar venta
+                        </button>
+                    </div>
                 </div>
-
-                <br>
-
-                <button
-                    type="button"
-                    id="registrarVenta"
-                    class="boton-registrar-venta btn btn-sm accion-ishume btn-ishume"
-                    data-id-contrato="<?= htmlspecialchars($idContrato) ?>"
-                    disabled
-                >
-                    Registrar venta
-                </button>
 
             </aside>
 
@@ -180,82 +217,95 @@
     
 
     <!-- PANEL DE REGISTRO DE PAGOS -->
-        <div id="panelPagos" class="panel-pagos" hidden>
+        <dialog id="panelPagos" class="dialogo-pagos subpanel-ishume" aria-labelledby="tituloPanelPagos">
 
-            <div class="contenido-panel-pagos subpanel-ishume">
+            <div class="distribucion-pagos">
 
                 <header class="cabecera-subpanel">
-                    <h2>Registrar pago</h2>
+                    <h2 id="tituloPanelPagos" class="m-0">Registrar pago</h2>
                 </header>
 
-                <p>
-                    Total de la venta:
-                    <strong>S/ <span id="totalPanelPago">0.00</span></strong>
-                </p>
+                <div class="cuerpo-pagos">
+                    <p>
+                        Total de la venta:
+                        <strong>S/ <span id="totalPanelPago">0.00</span></strong>
+                    </p>
+                    <p id="beneficioPanelPago"></p>
+                    <p>Adelanto mínimo (50 %) <strong>S/ <span id="minimoPagoVenta">0.00</span></strong></p>
 
-                <h3>Formas de pago</h3>
+                    <h3 class="h6 fw-bold">Formas de pago</h3>
 
-                <div id="listaPagos">
+                    <div id="listaPagos">
 
-                <!-- Aquí se agregarán los métodos de pago -->
-                    <div class="fila-pago">
+                    <!-- Aquí se agregarán los métodos de pago -->
+                        <div class="fila-pago">
 
-                        <select class="metodo-pago">
-                            <option value="">Seleccionar método de pago</option>
+                            <label class="campo-pago-inicial">
+                                Método de pago
+                                <select class="metodo-pago form-select" required>
+                                    <option value="">Selecciona</option>
 
-                            <?php foreach ($metodosPago as $metodo): ?>
+                                    <?php foreach ($metodosPago as $metodo): ?>
+                                        <option value="<?= htmlspecialchars($metodo['idMetodoPago']) ?>"
+                                            data-requiere-codigo="<?= (int)$metodo['RequiereCodigo'] ?>"
+                                            data-es-transferencia="<?= (int)$metodo['EsTransferencia'] ?>">
+                                            <?= htmlspecialchars($metodo['NombreMetodo']) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </label>
 
-                                <option value="<?= htmlspecialchars($metodo['idMetodoPago']) ?>">
-                                    <?= htmlspecialchars($metodo['NombreMetodo']) ?>
-                                </option>
+                            <label class="campo-pago-inicial">
+                                Monto (S/)
+                                <input type="number" class="monto-pago form-control" min="0.01" step="0.01"
+                                    placeholder="0.00" required>
+                            </label>
 
-                            <?php endforeach; ?>
+                            <div class="pago-ancho-completo campos-yape" hidden>
+                                <label class="campo-pago-inicial">
+                                    Código de seguridad de Yape
+                                    <input type="text" class="codigo-seguridad-pago form-control" inputmode="numeric"
+                                        maxlength="3" pattern="[0-9]{3}" autocomplete="off" placeholder="3 dígitos" disabled>
+                                </label>
+                                <small>Comprueba el código y el monto en la notificación de tu Yape.</small>
+                            </div>
 
-                        </select>
+                            <div class="pago-ancho-completo campos-transferencia" hidden>
+                                <p class="mb-2">Revisa en tu banca que el monto ingresó a tu cuenta.</p>
+                                <label class="d-flex align-items-start gap-2">
+                                    <input type="checkbox" class="abono-verificado-pago form-check-input" disabled>
+                                    Confirmo que recibí la transferencia
+                                </label>
+                            </div>
 
-                        <input
-                            type="number"
-                            class="monto-pago"
-                            min="0.01"
-                            step="0.01"
-                            placeholder="Monto S/"
-                        >
-                        <input
-                            type="text"
-                            class="numero-operacion"
-                            placeholder="N° Operación"
-                            maxlength="50"
-                            hidden
-                        >
-                        <textarea
-                            class="observacion-pago"
-                            placeholder="Observación (opcional)"
-                            maxlength="500"
-                            rows="2"
-                        ></textarea>
+                            <label class="campo-pago-inicial pago-ancho-completo">
+                                Observación (opcional)
+                                <textarea class="observacion-pago form-control" maxlength="500" rows="2"></textarea>
+                            </label>
+
+                        </div>
+
+                    </div>
+
+                    <button type="button" id="agregarMetodoPago" class="btn btn-sm accion-ishume btn-neutro-ishume">
+                        + Agregar otro método de pago
+                    </button>
+
+                    <div class="resumen-pagos">
+
+                        <p>
+                            Pago a registrar
+                            <strong>S/ <span id="totalPagos">0.00</span></strong>
+                        </p>
+
+                        <p>
+                            Saldo pendiente:
+                            <strong>S/ <span id="saldoPendiente">0.00</span></strong>
+                        </p>
 
                     </div>
 
                 </div>
-
-                <button type="button" id="agregarMetodoPago" class="btn btn-sm accion-ishume btn-neutro-ishume">
-                    + Agregar otro método de pago
-                </button>
-
-                <div class="resumen-pagos">
-
-                    <p>
-                        Total a pagar:
-                        <strong>S/ <span id="totalPagos">0.00</span></strong>
-                    </p>
-
-                    <p>
-                        Saldo pendiente:
-                        <strong>S/ <span id="saldoPendiente">0.00</span></strong>
-                    </p>
-
-                </div>
-
                 <div class="acciones-panel-pagos pie-subpanel">
 
                     <button type="button" id="cancelarPago" class="btn btn-sm accion-ishume btn-neutro-ishume">
@@ -270,9 +320,9 @@
 
             </div>
 
-        </div>
+        </dialog>
 
     </main>
-<script src="js/ventas.js"></script>
+<script src="js/ventas.js?v=<?= filemtime(__DIR__ . '/../../public/js/ventas.js') ?>"></script>
 </body>
 </html>

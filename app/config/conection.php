@@ -1,5 +1,6 @@
 <?php
 class DataBase{
+    
     private $host = "localhost";
     private $db_name = "bd_ishume_1_limpia";
     private $username = "root";
@@ -20,3 +21,4 @@ class DataBase{
 
 
 }  
+    

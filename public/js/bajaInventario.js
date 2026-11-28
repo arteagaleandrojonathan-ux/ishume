@@ -1,9 +1,8 @@
 document.addEventListener('DOMContentLoaded', function () {
 
-    const botonesBaja = document.querySelectorAll('.boton-baja');
+    const tabla = document.querySelector('.tabla-contenedor tbody');
     const modal = document.getElementById('modalBaja');
     const cerrarModal = document.getElementById('cerrarModalBaja');
-    const cancelarBaja = document.getElementById('cancelarBaja');
 
     const idModeloInput = document.getElementById('idModeloBaja');
     const nombreModelo = document.getElementById('nombreModeloBaja');
@@ -15,28 +14,19 @@ document.addEventListener('DOMContentLoaded', function () {
     const errorCantidad = document.getElementById('errorCantidadBaja');
     const errorMotivo = document.getElementById('errorMotivoBaja');
 
-    botonesBaja.forEach(function (boton) {
+    tabla.addEventListener('click', function (evento) {
+        const boton = evento.target.closest('.boton-baja');
+        if (!boton) return;
 
-        boton.addEventListener('click', function () {
+        idModeloInput.value = boton.dataset.id;
+        nombreModelo.textContent = boton.dataset.nombre;
+        stockActual.textContent = boton.dataset.stock;
 
-            const idModelo = this.dataset.id;
-            const nombre = this.dataset.nombre;
-            const stock = this.dataset.stock;
-
-            idModeloInput.value = idModelo;
-            nombreModelo.textContent = nombre;
-            stockActual.textContent = stock;
-
-            cantidadInput.value = '';
-            motivoInput.value = '';
-
-            errorCantidad.textContent = '';
-            errorMotivo.textContent = '';
-
-            modal.classList.add('mostrar');
-
-        });
-
+        cantidadInput.value = '';
+        motivoInput.value = '';
+        errorCantidad.textContent = '';
+        errorMotivo.textContent = '';
+        modal.classList.add('mostrar');
     });
 
     function cerrar() {
@@ -44,7 +34,6 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     cerrarModal.addEventListener('click', cerrar);
-    cancelarBaja.addEventListener('click', cerrar);
 
     modal.addEventListener('click', function (evento) {
 

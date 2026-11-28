@@ -68,7 +68,7 @@ class Inventario {
         $inicio = (int) $inicio;
         $porPagina = (int) $porPagina;
 
-        $sql .= " ORDER BY modelos.idModelo ASC LIMIT $inicio, $porPagina";
+        $sql .= " ORDER BY modelos.idModelo DESC LIMIT $inicio, $porPagina";
     
         $ConsultaPreparada = $this->db->prepare($sql);
         $ConsultaPreparada->execute($parametros);
@@ -184,8 +184,7 @@ class Inventario {
 
     // Configuración incluye también los modelos archivados.
     public function buscarParaConfigurar($buscar) {
-        $consulta = $this->db->prepare('SELECT m.idModelo, m.NombreMaterial, m.Estado,
-            m.Precio, m.Cantidad, c.NombreCategoria
+        $consulta = $this->db->prepare('SELECT m.idModelo, m.NombreMaterial, m.Estado, c.NombreCategoria
             FROM modelos m JOIN categorias c USING (idCategoria)
             WHERE m.NombreMaterial LIKE ? OR m.idModelo LIKE ?
             ORDER BY m.Estado DESC, m.NombreMaterial, m.idModelo');
@@ -194,7 +193,7 @@ class Inventario {
     }
 
     public function obtenerModeloConfiguracion($idModelo) {
-        $consulta = $this->db->prepare('SELECT m.*, pm.idProveedor, pm.PrecioCompra
+        $consulta = $this->db->prepare('SELECT m.*, pm.idProveedor, pm.PrecioCompra, pm.NombreCatalogo
             FROM modelos m LEFT JOIN ProveedorModelo pm USING (idModelo) WHERE m.idModelo = ?');
         $consulta->execute([$idModelo]);
         return $consulta->fetch(PDO::FETCH_ASSOC);
@@ -235,9 +234,10 @@ class Inventario {
             if ($datos['idProveedor'] === '') {
                 $this->db->prepare('DELETE FROM ProveedorModelo WHERE idModelo = ?')->execute([$idModelo]);
             } else {
-                $this->db->prepare('INSERT INTO ProveedorModelo (idModelo, idProveedor, PrecioCompra) VALUES (?, ?, ?)
-                    ON DUPLICATE KEY UPDATE idProveedor = VALUES(idProveedor), PrecioCompra = VALUES(PrecioCompra)')
-                    ->execute([$idModelo, $datos['idProveedor'], $datos['PrecioCompra']]);
+                $this->db->prepare('INSERT INTO ProveedorModelo (idModelo, idProveedor, PrecioCompra, NombreCatalogo)
+                    VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE idProveedor = VALUES(idProveedor),
+                    PrecioCompra = VALUES(PrecioCompra), NombreCatalogo = VALUES(NombreCatalogo)')
+                    ->execute([$idModelo, $datos['idProveedor'], $datos['PrecioCompra'], $datos['NombreCatalogo'] ?: null]);
             }
 
             $this->db->commit();
@@ -252,12 +252,6 @@ class Inventario {
                 $this->db->query("SELECT RELEASE_LOCK(CONCAT(DATABASE(), ':modelos'))");
             }
         }
-    }
-
-    public function cambiarEstadoCatalogo($idModelo, $activo) {
-        $consulta = $this->db->prepare('UPDATE modelos SET Estado = ? WHERE idModelo = ?');
-        $consulta->execute([(int)$activo, $idModelo]);
-        return $consulta->rowCount() === 1;
     }
 
     public function actualizarModelo($idModelo,$NombreMaterial,$Precio,$TamañoHorizontal,$TamañoVertical,

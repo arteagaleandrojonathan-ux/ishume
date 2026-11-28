@@ -1,36 +1,4 @@
 document.addEventListener('DOMContentLoaded', () => {
-
-
-        // =========================================
-    // MODAL PARA EDITAR FECHAS DE VENTA
-    // =========================================
-
-    const modalFechasVenta = document.getElementById('modalFechasVenta');
-    const btnEditarFechasVenta = document.getElementById('btnEditarFechasVenta');
-    const cerrarModalFechas = document.getElementById('cerrarModalFechas');
-    const cancelarModalFechas = document.getElementById('cancelarModalFechas');
-
-    if (modalFechasVenta && btnEditarFechasVenta) {
-
-        btnEditarFechasVenta.addEventListener('click', () => {
-            modalFechasVenta.classList.add('mostrar');
-        });
-
-        cerrarModalFechas.addEventListener('click', () => {
-            modalFechasVenta.classList.remove('mostrar');
-        });
-
-        cancelarModalFechas.addEventListener('click', () => {
-            modalFechasVenta.classList.remove('mostrar');
-        });
-
-        modalFechasVenta.addEventListener('click', (e) => {
-            if (e.target === modalFechasVenta) {
-                modalFechasVenta.classList.remove('mostrar');
-            }
-        });
-    }
-
     const resumenVenta = document.getElementById('resumenVenta');
     if (!resumenVenta) return;
 
@@ -38,7 +6,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const buscarProducto = document.getElementById('buscarProducto');
     const registrarVenta = document.getElementById('registrarVenta');
 
-    let productosVenta = JSON.parse(resumenVenta.dataset.productosPedido || '[]');
+    const productosVenta = JSON.parse(resumenVenta.dataset.productosPedido || '[]');
+    const beneficios = JSON.parse(resumenVenta.dataset.beneficios || '{}');
+    const selectorBeneficio = document.getElementById('beneficiosVenta');
+    const beneficioNinguno = document.getElementById('beneficioNinguno');
+    const beneficioProvincia = document.getElementById('beneficioProvincia');
+    const beneficioCombo = document.getElementById('beneficioCombo');
+    const opcionCombo = document.getElementById('opcionComboVenta');
+    const mensajeCombos = document.getElementById('combosVenta');
+    const estadoCotizacion = document.getElementById('estadoCotizacionVenta');
+    let cotizacion = null;
+    let solicitudCotizacion = null;
     let categoriaSeleccionada = 'todos';
 
 
@@ -124,7 +102,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     idModelo,
                     nombre,
                     precio,
-                    cantidad
+                    cantidad,
+                    categoria: boton.dataset.idCategoria
                 });
             }
 
@@ -134,79 +113,217 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Mostrar resumen y calcular total
-    function mostrarResumen() {
+    function cantidadAnuarios() {
+        return productosVenta.filter(producto => producto.categoria === 'CAT-001')
+            .reduce((total, producto) => total + producto.cantidad, 0);
+    }
 
-        resumenVenta.innerHTML = '';
+    function maximoPorModelo(producto) {
+        if (!beneficios.promo || producto.categoria !== 'CAT-002') return 0;
 
-        if (productosVenta.length === 0) {
-            resumenVenta.innerHTML = '<p>Aún no has agregado productos.</p>';
-            totalVenta.textContent = '0.00';
-            registrarVenta.disabled = true;
+        const alumnos = beneficios.alumnos;
+        return alumnos === null ? producto.cantidad : Math.min(producto.cantidad, alumnos[producto.idModelo] || 0);
+    }
+
+    function totalCombos() {
+        return productosVenta.reduce((total, producto) => total + (producto.cantidadCombo || 0), 0);
+    }
+
+    function ajustarOpcionesBeneficio(anuarios) {
+        if (beneficioProvincia) {
+            const cuadros = productosVenta.filter(producto => producto.categoria === 'CAT-002')
+                .reduce((total, producto) => total + producto.cantidad, 0);
+            beneficioProvincia.disabled = cuadros < beneficios.provincia.minimo;
+            if (beneficioProvincia.disabled && beneficioProvincia.checked) beneficioNinguno.checked = true;
+        }
+        if (beneficioCombo) {
+            opcionCombo.hidden = anuarios === 0;
+            beneficioCombo.disabled = anuarios === 0 || !productosVenta.some(maximoPorModelo);
+            if (beneficioCombo.disabled && beneficioCombo.checked) beneficioNinguno.checked = true;
+        }
+    }
+
+    function actualizarBeneficios() {
+        const usados = totalCombos();
+        const anuarios = cantidadAnuarios();
+        if (mensajeCombos) {
+            mensajeCombos.hidden = !beneficioCombo.checked;
+            const cuadros = productosVenta.reduce((total, producto) => total + maximoPorModelo(producto), 0);
+            const disponibles = Math.min(anuarios, cuadros);
+            mensajeCombos.textContent = 'Combos seleccionados: ' + usados + ' de ' + disponibles
+                + '. Indica los cuadros con combo en la lista.';
+        }
+
+        resumenVenta.querySelectorAll('[data-cantidad-combo]').forEach(control => {
+            const producto = productosVenta[Number(control.dataset.cantidadCombo)];
+            control.max = Math.min(maximoPorModelo(producto), anuarios - usados + producto.cantidadCombo);
+        });
+    }
+
+    function datosVenta() {
+        return {
+            idContrato: registrarVenta.dataset.idContrato,
+            productos: productosVenta.map(producto => ({
+                idModelo: producto.idModelo,
+                cantidad: producto.cantidad,
+                cantidadCombo: producto.cantidadCombo
+            })),
+            descuentoProvincia: beneficioProvincia?.checked === true
+        };
+    }
+
+    function mostrarImportes(calculo) {
+        const soles = centavos => (centavos / 100).toFixed(2);
+        document.getElementById('subtotalVenta').textContent = soles(calculo.importe);
+        totalVenta.textContent = soles(calculo.total);
+        const filaCombo = document.getElementById('filaAjusteCombo');
+        filaCombo.hidden = calculo.ajustePromo === 0;
+        filaCombo.querySelector('dt').textContent = calculo.ajustePromo < 0 ? 'Ahorro por combo' : 'Ajuste por combo';
+        document.getElementById('ajusteComboVenta').textContent =
+            (calculo.ajustePromo < 0 ? '−' : '+') + ' S/ ' + soles(Math.abs(calculo.ajustePromo));
+        document.getElementById('ahorroProvinciaVenta').textContent = soles(calculo.ahorroDescuento);
+        document.getElementById('filaAhorroProvincia').hidden = calculo.ahorroDescuento === 0;
+    }
+
+    // Obtener el importe en el servidor antes de habilitar el cobro.
+    async function actualizarCotizacion() {
+        solicitudCotizacion?.abort();
+        registrarVenta.disabled = true;
+        cotizacion = null;
+        if (!productosVenta.length) {
+            mostrarImportes({ importe: 0, total: 0, ajustePromo: 0, ahorroDescuento: 0 });
+            estadoCotizacion.hidden = true;
             return;
         }
 
-        let total = 0;
+        const solicitud = new AbortController();
+        solicitudCotizacion = solicitud;
+        estadoCotizacion.hidden = false;
+        estadoCotizacion.textContent = 'Calculando total…';
+
+        try {
+            const respuesta = await fetch('index.php?opcion=cotizarVenta', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(datosVenta()),
+                signal: solicitud.signal
+            });
+            const resultado = await respuesta.json();
+            if (solicitud.signal.aborted) return;
+            if (!respuesta.ok || !resultado.ok) throw new Error(resultado.mensaje || 'No se pudo calcular el total.');
+
+            cotizacion = resultado;
+            mostrarImportes(cotizacion);
+            const faltaElegirCombo = beneficioCombo?.checked && cotizacion.combos === 0;
+            registrarVenta.disabled = faltaElegirCombo === true;
+            estadoCotizacion.hidden = !faltaElegirCombo;
+            if (faltaElegirCombo) estadoCotizacion.textContent = 'Indica cuántos cuadros van con combo o elige otro beneficio.';
+        } catch (error) {
+            if (!solicitud.signal.aborted) {
+                estadoCotizacion.textContent = error instanceof TypeError || error instanceof SyntaxError
+                    ? 'No se pudo calcular el total. Vuelve a seleccionar los productos o beneficios.'
+                    : error.message;
+            }
+        }
+    }
+
+    // Cada modelo permite elegir qué parte de su cantidad va con combo.
+    function mostrarResumen() {
+        resumenVenta.replaceChildren();
+        let anuariosLibres = cantidadAnuarios();
+        ajustarOpcionesBeneficio(anuariosLibres);
+        const usaCombo = beneficioCombo?.checked === true;
 
         productosVenta.forEach((producto, indice) => {
-
-            const subtotal = producto.precio * producto.cantidad;
-            total += subtotal;
+            const maximo = Math.min(maximoPorModelo(producto), anuariosLibres);
+            producto.cantidadCombo = usaCombo ? Math.min(producto.cantidadCombo || 0, maximo) : 0;
+            anuariosLibres -= producto.cantidadCombo;
 
             const fila = document.createElement('div');
-
             const nombre = document.createElement('strong');
             nombre.textContent = producto.nombre;
-
             const detalle = document.createElement('p');
-            detalle.textContent =
-                `Cantidad: ${producto.cantidad} | ` +
-                `Precio: S/ ${producto.precio.toFixed(2)} | ` +
-                `Subtotal: S/ ${subtotal.toFixed(2)}`;
+            detalle.textContent = 'Cantidad ' + producto.cantidad + ' · Precio normal S/ ' + producto.precio.toFixed(2);
+            fila.append(nombre, detalle);
+
+            if (usaCombo && maximoPorModelo(producto)) {
+                const etiqueta = document.createElement('label');
+                etiqueta.className = 'cantidad-combo-venta';
+                etiqueta.textContent = 'Cuadros con combo';
+                const control = document.createElement('input');
+                control.type = 'number';
+                control.min = 0;
+                control.step = 1;
+                control.value = producto.cantidadCombo;
+                control.dataset.cantidadCombo = indice;
+                control.setAttribute('aria-label', 'Cuadros con combo de ' + producto.nombre);
+                control.addEventListener('change', () => {
+                    const cantidad = control.valueAsNumber;
+                    if (!Number.isInteger(cantidad) || cantidad < 0 || cantidad > Number(control.max)) {
+                        control.value = producto.cantidadCombo;
+                        mostrarAviso('Ingresa una cantidad de combos entre 0 y ' + control.max + '.');
+                        return;
+                    }
+                    producto.cantidadCombo = cantidad;
+                    actualizarBeneficios();
+                    actualizarCotizacion();
+                });
+                etiqueta.appendChild(control);
+                fila.appendChild(etiqueta);
+            }
 
             const eliminar = document.createElement('button');
             eliminar.type = 'button';
             eliminar.classList.add('btn', 'btn-sm', 'accion-ishume', 'btn-outline-danger');
             eliminar.innerHTML = '<i class="fa-solid fa-trash-can" aria-hidden="true"></i> Quitar';
-
             eliminar.addEventListener('click', () => {
                 productosVenta.splice(indice, 1);
                 mostrarResumen();
             });
-
-            fila.append(nombre, detalle, eliminar);
+            fila.appendChild(eliminar);
             resumenVenta.appendChild(fila);
         });
 
-        totalVenta.textContent = total.toFixed(2);
-        registrarVenta.disabled = false;
+        if (!productosVenta.length) {
+            const vacio = document.createElement('p');
+            vacio.textContent = 'Aún no has agregado productos.';
+            resumenVenta.appendChild(vacio);
+        }
+
+        actualizarBeneficios();
+        actualizarCotizacion();
     }
 
+    selectorBeneficio?.addEventListener('change', mostrarResumen);
     mostrarResumen();
 
     // PANEL DE PAGOS
     const panelPagos = document.getElementById('panelPagos');
     const listaPagos = document.getElementById('listaPagos');
 
-    // Mostrar u ocultar número de operación
-    function actualizarNumeroOperacion(fila) {
-        const metodo = fila.querySelector('.metodo-pago');
-        const numeroOperacion = fila.querySelector('.numero-operacion');
+    // Cada fila muestra solo los datos del método elegido.
+    function actualizarCamposPago(fila) {
+        const metodo = fila.querySelector('.metodo-pago').selectedOptions[0]?.dataset;
+        const esYape = metodo?.requiereCodigo === '1';
+        const esTransferencia = metodo?.esTransferencia === '1';
+        const codigo = fila.querySelector('.codigo-seguridad-pago');
+        const verificado = fila.querySelector('.abono-verificado-pago');
 
-        const requiereOperacion = ['MET-0001', 'MET-0003'].includes(metodo.value);
+        fila.querySelector('.campos-yape').hidden = !esYape;
+        codigo.disabled = !esYape;
+        codigo.required = esYape;
+        codigo.value = '';
 
-        numeroOperacion.hidden = !requiereOperacion;
-        numeroOperacion.required = requiereOperacion;
-
-        if (!requiereOperacion) {
-            numeroOperacion.value = '';
-        }
+        fila.querySelector('.campos-transferencia').hidden = !esTransferencia;
+        verificado.disabled = !esTransferencia;
+        verificado.required = esTransferencia;
+        verificado.checked = false;
     }
 
     listaPagos.addEventListener('change', (e) => {
         if (e.target.classList.contains('metodo-pago')) {
             const fila = e.target.closest('.fila-pago');
-            actualizarNumeroOperacion(fila);
+            actualizarCamposPago(fila);
         }
     });
 
@@ -217,12 +334,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const totalPanelPago = document.getElementById('totalPanelPago');
     const totalPagos = document.getElementById('totalPagos');
     const saldoPendiente = document.getElementById('saldoPendiente');
+    const minimoPago = document.getElementById('minimoPagoVenta');
+    const beneficioPanelPago = document.getElementById('beneficioPanelPago');
 
-    // Obtener el total real de los productos seleccionados
     function obtenerTotalVenta() {
-        return productosVenta.reduce((total, producto) => {
-            return total + producto.precio * producto.cantidad;
-        }, 0);
+        return (cotizacion?.total || 0) / 100;
     }
 
     function calcularPagos(){
@@ -237,6 +353,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         totalPanelPago.textContent = totalVentaActual.toFixed(2);
+        minimoPago.textContent = (Math.ceil(cotizacion.total / 2) / 100).toFixed(2);
         totalPagos.textContent = sumaPagos.toFixed(2);
         saldoPendiente.textContent = Math.max(
             0,
@@ -247,6 +364,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Escuchar cambios en los importes
     listaPagos.addEventListener('input', evento => {
         if (evento.target.classList.contains('monto-pago')) {
+            // Si cambia el monto, volver a confirmar el abono recibido.
+            evento.target.closest('.fila-pago').querySelector('.abono-verificado-pago').checked = false;
             calcularPagos();
         }
     });
@@ -261,6 +380,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         nuevaFila.querySelector('.metodo-pago').value = '';
         nuevaFila.querySelector('.monto-pago').value = '';
+        nuevaFila.querySelector('.observacion-pago').value = '';
+        actualizarCamposPago(nuevaFila);
 
         const eliminar = document.createElement('button');
         eliminar.type = 'button';
@@ -275,12 +396,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         nuevaFila.appendChild(eliminar);
         listaPagos.appendChild(nuevaFila);
+        nuevaFila.querySelector('.metodo-pago').focus();
 
         calcularPagos();
     });
 
     // Abrir panel de pagos
     registrarVenta.addEventListener('click', () => {
+        if (!cotizacion) return;
         if (productosVenta.length === 0) {
             mostrarAviso('Agrega al menos un producto.');
             return;
@@ -307,19 +430,38 @@ document.addEventListener('DOMContentLoaded', () => {
         if (primeraFila) {
             primeraFila.querySelector('.metodo-pago').value = '';
             primeraFila.querySelector('.monto-pago').value = '';
+            primeraFila.querySelector('.observacion-pago').value = '';
+            actualizarCamposPago(primeraFila);
+        }
+
+        if (cotizacion.combos) {
+            const precio = (cotizacion.precioCombo / 100).toFixed(2);
+            const unidades = cotizacion.combos === 1 ? ' cuadro a S/ ' : ' cuadros a S/ ';
+            beneficioPanelPago.textContent = 'Combo anuario + cuadro · ' + cotizacion.combos + unidades + precio + ' cada uno';
+        } else if (beneficioProvincia?.checked) {
+            beneficioPanelPago.textContent = 'Descuento de ' + beneficios.provincia.nombre + ' · S/ '
+                + (cotizacion.ahorroDescuento / 100).toFixed(2);
+        } else {
+            beneficioPanelPago.textContent = 'Sin beneficio';
         }
 
         calcularPagos();
-        panelPagos.hidden = false;
+        panelPagos.showModal();
+        panelPagos.querySelector('.cuerpo-pagos').scrollTop = 0;
     });
 
     // Cancelar el registro
     cancelarPago.addEventListener('click', () => {
-        panelPagos.hidden = true;
+        panelPagos.close();
+    });
+
+    panelPagos.addEventListener('cancel', (evento) => {
+        if (confirmarVenta.disabled) evento.preventDefault();
     });
 
     // Confirmar venta y pagos
     confirmarVenta.addEventListener('click', async () => {
+        if (confirmarVenta.disabled || !cotizacion) return;
 
         const total = obtenerTotalVenta();
         const filas = listaPagos.querySelectorAll('.fila-pago');
@@ -327,10 +469,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const pagos = [];
 
         for (const fila of filas) {
-            const idMetodoPago = fila.querySelector('.metodo-pago').value;
+            const metodo = fila.querySelector('.metodo-pago');
+            const idMetodoPago = metodo.value;
             const montoTexto = fila.querySelector('.monto-pago').value;
 
-            const numeroOperacion = fila.querySelector('.numero-operacion').value.trim();
+            const codigoSeguridad = fila.querySelector('.codigo-seguridad-pago');
+            const abonoVerificado = fila.querySelector('.abono-verificado-pago');
             const observacion = fila.querySelector('.observacion-pago').value.trim();
 
             const monto = Number(montoTexto);
@@ -340,15 +484,20 @@ document.addEventListener('DOMContentLoaded', () => {
                     mostrarAviso('Completa correctamente el método y el monto de cada pago.');
                 return;
             }
-            if (['MET-0001', 'MET-0003'].includes(idMetodoPago) &&numeroOperacion === '') {
-                mostrarAviso('Debes ingresar el número de operación para Yape o Transferencia.');
+            if (codigoSeguridad.required && !/^[0-9]{3}$/.test(codigoSeguridad.value)) {
+                mostrarAviso('Ingresa los 3 dígitos del código de seguridad de Yape.');
+                return;
+            }
+            if (abonoVerificado.required && !abonoVerificado.checked) {
+                mostrarAviso('Confirma que el abono figura en la cuenta bancaria receptora.');
                 return;
             }
 
             pagos.push({
                 idMetodoPago,
                 monto,
-                numeroOperacion,
+                codigoSeguridad: codigoSeguridad.value,
+                abonoVerificado: abonoVerificado.checked,
                 observacion
             });
         }
@@ -365,18 +514,16 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const idContrato = registrarVenta.dataset.idContrato;
+        const minimo = Math.ceil(cotizacion.total / 2);
+        if (Math.round(sumaPagos * 100) < minimo) {
+            mostrarAviso('El adelanto mínimo es S/ ' + (minimo / 100).toFixed(2) + '.');
+            return;
+        }
 
-        const datos = {
-            idContrato,
-            productos: productosVenta.map(producto => ({
-                idModelo: producto.idModelo,
-                cantidad: producto.cantidad
-            })),
-            pagos
-        };
+        const datos = { ...datosVenta(), pagos, revision: cotizacion.revision };
 
         confirmarVenta.disabled = true;
+        cancelarPago.disabled = true;
         confirmarVenta.textContent = 'Registrando...';
 
         try {
@@ -396,12 +543,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 );
             }
 
+            panelPagos.close();
             await mostrarAviso('Venta registrada correctamente.', 'exito');
             window.location.href = `index.php?opcion=detalleVenta&idVenta=${encodeURIComponent(resultado.idVenta)}`;
 
         } catch (error) {
             mostrarAviso(error.message);
+            if (error.message.startsWith('Cambiaron los precios')) {
+                panelPagos.close();
+                actualizarCotizacion();
+            }
             confirmarVenta.disabled = false;
+            cancelarPago.disabled = false;
             confirmarVenta.textContent = 'Confirmar venta';
         }
     });
@@ -417,57 +570,99 @@ document.addEventListener('DOMContentLoaded', () => {
 // ========================================
 
 document.addEventListener('DOMContentLoaded', () => {
-
     const formulario = document.getElementById('formEditarFechas');
-
     if (!formulario) return;
 
-    formulario.addEventListener('submit', async (e) => {
-        e.preventDefault();
+    const dialogo = document.getElementById('modalFechasVenta');
+    const fechasObligatorias = dialogo.dataset.fechasObligatorias === '1';
+    const botonGuardar = document.getElementById('guardarFechasVenta');
+    const textoGuardar = botonGuardar.textContent.trim();
+    const errorFechas = document.getElementById('errorFechasVenta');
+    const avisoProveedor = document.getElementById('avisoPedidoProveedor');
 
-        const idVenta = formulario.querySelector('[name="idVenta"]').value;
-        const fechaEntrega = document.getElementById('fechaEntrega').value;
-        const fechaLimitePago = document.getElementById('fechaLimitePago').value;
+    if (avisoProveedor) {
+        // Posponer solo el aviso. El pedido sigue abierto en Abastecimiento e Inicio.
+        const claveAviso = 'ishume-aviso-proveedor-' + avisoProveedor.dataset.venta;
+        try {
+            if (sessionStorage.getItem(claveAviso)) avisoProveedor.hidden = true;
+        } catch {
+            // El pedido se puede retomar desde Inicio incluso sin almacenamiento local.
+        }
 
-        const botonGuardar = document.getElementById('guardarFechasVenta');
+        avisoProveedor.querySelectorAll('[data-posponer-aviso]').forEach(function (boton) {
+            boton.addEventListener('click', function () {
+                avisoProveedor.hidden = true;
+                document.querySelector('.encabezado-detalle h1').focus({ preventScroll: true });
+                try {
+                    sessionStorage.setItem(claveAviso, '1');
+                } catch {
+                    // El aviso queda cerrado durante esta visita.
+                }
+            });
+        });
+    }
+
+    function abrirFechas() {
+        errorFechas.hidden = true;
+        dialogo.showModal();
+    }
+
+    document.getElementById('btnEditarFechasVenta')?.addEventListener('click', abrirFechas);
+
+    // Mientras falte una fecha, el diálogo mantiene bloqueada la navegación del panel.
+    if (fechasObligatorias) {
+        dialogo.addEventListener('cancel', (evento) => evento.preventDefault());
+        abrirFechas();
+    } else {
+        document.getElementById('cerrarModalFechas')?.addEventListener('click', () => dialogo.close());
+        document.getElementById('cancelarModalFechas')?.addEventListener('click', () => dialogo.close());
+        dialogo.addEventListener('click', (evento) => {
+            if (evento.target === dialogo) dialogo.close();
+        });
+    }
+
+    formulario.addEventListener('submit', async (evento) => {
+        evento.preventDefault();
+        if (botonGuardar.disabled || !formulario.reportValidity()) return;
+
+        const fechas = Object.fromEntries(new FormData(formulario));
 
         try {
+            errorFechas.hidden = true;
             botonGuardar.disabled = true;
             botonGuardar.textContent = 'Guardando...';
 
             const respuesta = await fetch('index.php?opcion=actualizarFechasVenta', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    idVenta,
-                    fechaEntrega,
-                    fechaLimitePago
-                })
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(fechas)
             });
 
             const resultado = await respuesta.json();
-
             if (!respuesta.ok || !resultado.ok) {
                 throw new Error(resultado.mensaje || 'No se pudieron guardar las fechas.');
             }
 
+            if (fechasObligatorias) {
+                if (avisoProveedor) {
+                    window.location.reload();
+                } else {
+                    window.location.replace('index.php?opcion=ventas');
+                }
+                return;
+            }
+
+            dialogo.close();
             await mostrarAviso(resultado.mensaje, 'exito');
-
             window.location.reload();
-
         } catch (error) {
-            console.error('Error al actualizar fechas:', error);
-            mostrarAviso(error.message);
-
+            errorFechas.textContent = error.message;
+            errorFechas.hidden = false;
         } finally {
             botonGuardar.disabled = false;
-            botonGuardar.textContent = 'Guardar cambios';
+            botonGuardar.textContent = textoGuardar;
         }
-
     });
-
 });
 
 
@@ -487,42 +682,45 @@ document.addEventListener('DOMContentLoaded', () => {
     // Si no estamos en el detalle de una venta, no hacemos nada.
     if (!modalPago || !formularioPago) return;
 
-    // Abrir modal
-    if (btnAbrirPago) {
-        btnAbrirPago.addEventListener('click', () => {
-            modalPago.classList.add('mostrar');
-        });
+    const botonGuardar = document.getElementById('guardarPagoAdicional');
+    const metodoPago = formularioPago.elements.idMetodoPago;
+    const codigoSeguridad = formularioPago.elements.codigoSeguridad;
+    const campoCodigoSeguridad = document.getElementById('campoCodigoSeguridad');
+    const ayudaTransferencia = document.getElementById('ayudaAbonoTransferencia');
+
+    function actualizarMetodoAdicional() {
+        const metodoElegido = metodoPago.selectedOptions[0]?.dataset;
+        const requiereCodigo = metodoElegido?.requiereCodigo === '1';
+        const esTransferencia = metodoElegido?.esTransferencia === '1';
+        campoCodigoSeguridad.hidden = !requiereCodigo;
+        codigoSeguridad.disabled = !requiereCodigo;
+        codigoSeguridad.required = requiereCodigo;
+        if (!requiereCodigo) codigoSeguridad.value = '';
+
+        ayudaTransferencia.hidden = !esTransferencia;
+        botonGuardar.textContent = esTransferencia ? 'Confirmar abono recibido' : 'Registrar pago';
     }
 
-    // Cerrar modal
-    function cerrarModalPago() {
-        modalPago.classList.remove('mostrar');
-    }
+    metodoPago.addEventListener('change', actualizarMetodoAdicional);
+    actualizarMetodoAdicional();
 
-    if (btnCerrarPago) {
-        btnCerrarPago.addEventListener('click', cerrarModalPago);
-    }
-
-    if (btnCancelarPago) {
-        btnCancelarPago.addEventListener('click', cerrarModalPago);
-    }
-
-    // Cerrar al pulsar fuera del contenido
-    modalPago.addEventListener('click', (e) => {
-        if (e.target === modalPago) {
-            cerrarModalPago();
-        }
+    btnAbrirPago.addEventListener('click', () => modalPago.showModal());
+    btnCerrarPago.addEventListener('click', () => modalPago.close());
+    btnCancelarPago.addEventListener('click', () => modalPago.close());
+    modalPago.addEventListener('cancel', (evento) => {
+        if (botonGuardar.disabled) evento.preventDefault();
     });
 
     // Registrar pago
     formularioPago.addEventListener('submit', async (e) => {
 
         e.preventDefault();
+        if (botonGuardar.disabled) return;
 
         const idVenta = formularioPago.querySelector('[name="idVenta"]').value;
-        const idMetodoPago = document.getElementById('metodoPagoAdicional').value;
+        const idMetodoPago = metodoPago.value;
         const montoTexto = document.getElementById('montoPagoAdicional').value;
-        const numeroOperacion = document.getElementById('numeroOperacionAdicional').value.trim();
+        const abonoVerificado = metodoPago.selectedOptions[0]?.dataset.esTransferencia === '1' && e.submitter === botonGuardar;
         const observacion = document.getElementById('observacionPagoAdicional').value.trim();
 
         const monto = Number(montoTexto);
@@ -552,18 +750,14 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // Validar número de operación
-        if (
-            ['MET-0001', 'MET-0003'].includes(idMetodoPago) &&
-            numeroOperacion === ''
-        ) {
-            mostrarAviso('Debes ingresar el número de operación para Yape o Transferencia.');
+        if (codigoSeguridad.required && !/^[0-9]{3}$/.test(codigoSeguridad.value)) {
+            mostrarAviso('Ingresa los 3 dígitos del código de seguridad de Yape.');
             return;
         }
 
-        const botonGuardar = document.getElementById('guardarPagoAdicional');
-
         botonGuardar.disabled = true;
+        btnCerrarPago.disabled = true;
+        btnCancelarPago.disabled = true;
         botonGuardar.textContent = 'Registrando...';
 
         try {
@@ -577,8 +771,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     idVenta,
                     idMetodoPago,
                     monto,
-                    numeroOperacion,
-                    observacion
+                    codigoSeguridad: codigoSeguridad.value,
+                    observacion,
+                    abonoVerificado
                 })
             });
 
@@ -590,6 +785,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 );
             }
 
+            modalPago.close();
             await mostrarAviso('¡Pago registrado correctamente!', 'exito');
 
             // Actualizar saldo e historial de pagos.
@@ -601,7 +797,9 @@ document.addEventListener('DOMContentLoaded', () => {
             mostrarAviso(error.message);
 
             botonGuardar.disabled = false;
-            botonGuardar.textContent = 'Registrar pago';
+            btnCerrarPago.disabled = false;
+            btnCancelarPago.disabled = false;
+            actualizarMetodoAdicional();
 
         }
 

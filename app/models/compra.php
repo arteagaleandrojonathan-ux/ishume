@@ -22,7 +22,40 @@ class Compra{
         return $consulta->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function registrarCompra($idProveedor, $observacion, $productos, $metodoPago = null, $abonoAnuarios = '', $motivo = '', $yapeVerificado = false, $codigoSeguridad = '', $desdeSolicitud = false){
+    // Combinar las fichas del proveedor con los modelos que se le asignaron en Configuración.
+    public function catalogosProveedores($proveedores = null, $idProveedor = null) {
+        $fichas = require __DIR__ . '/../config/catalogosProveedores.php';
+        $catalogos = [];
+        foreach ($proveedores ?? $this->obtenerProveedores() as $proveedor) {
+            $id = $proveedor['idProveedor'];
+            if ($idProveedor !== null && $id !== $idProveedor) continue;
+            $catalogos[$id] = $fichas[$id] ?? ['categoria' => '', 'productos' => []];
+            $catalogos[$id]['nombre'] = $proveedor['NombreProveedor'];
+        }
+
+        $consulta = $this->db->prepare('SELECT pm.idProveedor, pm.PrecioCompra, m.idModelo, m.NombreMaterial,
+            m.NivelEducativo, m.Imagen, m.idCategoria
+            FROM ProveedorModelo pm JOIN modelos m USING (idModelo)
+            WHERE m.Estado = 1 AND (? IS NULL OR pm.idProveedor = ?)
+            ORDER BY m.NombreMaterial, m.idModelo');
+        $consulta->execute([$idProveedor, $idProveedor]);
+        foreach ($consulta->fetchAll(PDO::FETCH_ASSOC) as $modelo) {
+            $id = $modelo['idProveedor'];
+            if (!isset($catalogos[$id])) continue;
+            $catalogos[$id]['productos'][$modelo['idModelo']] = [
+                'idModelo' => $modelo['idModelo'],
+                'nombre' => $modelo['NombreMaterial'],
+                'serie' => 'Modelo de inventario',
+                'nivel' => $modelo['NivelEducativo'],
+                'imagen' => $modelo['Imagen'] ?: 'img/sin-imagen.svg',
+                'tipo' => $modelo['idCategoria'] === 'CAT-001' ? 'anuario' : 'cuadro',
+                'precioCompra' => $modelo['PrecioCompra'],
+            ];
+        }
+        return $catalogos;
+    }
+
+    public function registrarCompra($idProveedor, $observacion, $productos, $metodoPago = null, $abonoAnuarios = '', $motivo = '', $yapeVerificado = false, $codigoSeguridad = '', $desdeSolicitud = false, ?array $pagoCotizado = null){
         $transaccionPropia = !$this->db->inTransaction();
         try {
 
@@ -87,13 +120,14 @@ class Compra{
         ]);
 
 
-        $catalogos = require __DIR__ . '/../config/catalogosProveedores.php';
+        $catalogos = $desdeSolicitud ? [] : $this->catalogosProveedores(null, $idProveedor);
         $productosProveedor = $catalogos[$idProveedor]['productos'] ?? [];
 
         //PREPARAR DETALLE
         $totalCompra = 0;
         $totalAnuarios = 0;
-
+        $unidades = $pagoCotizado ? array_sum(array_column($productos, 'cantidad')) : 0;
+        $unidadesRepartidas = $centavosRepartidos = 0;
 
         foreach ($productos as $producto) {
 
@@ -103,7 +137,7 @@ class Compra{
                 throw new Exception('Selecciona un producto del catálogo del proveedor.');
             }
 
-            $nombreCatalogo = $desdeSolicitud ? null : $ficha['nombre'] . ' · ' . $ficha['serie'];
+            $nombreCatalogo = $desdeSolicitud ? $ficha['nombre'] : $ficha['nombre'] . ' · ' . $ficha['serie'];
             if (isset($ficha['pagina'])) {
                 $nombreCatalogo .= ' · Pág. ' . $ficha['pagina'];
             }
@@ -125,6 +159,14 @@ class Compra{
             
             // CALCULAR SUBTOTAL EN EL SERVIDOR
             $subtotal = $cantidad * $precioCompra;
+            if ($pagoCotizado) {
+                // La cotización es global. Repartir por unidad y conservar hasta el último céntimo.
+                $unidadesRepartidas += $cantidad;
+                $acumulado = (int)round($pagoCotizado['total'] * ($unidadesRepartidas / $unidades));
+                $subtotal = ($acumulado - $centavosRepartidos) / 100;
+                $precioCompra = round($subtotal / $cantidad, 2);
+                $centavosRepartidos = $acumulado;
+            }
 
             $totalCompra += $subtotal;
             if (($ficha['tipo'] ?? 'cuadro') === 'anuario') {
@@ -164,7 +206,7 @@ class Compra{
             $consultaDetalle->execute([
                 ':idDetalleCompra' => $idDetalleCompra,
                 ':idCompra' => $idCompra,
-                ':idModelo' => $desdeSolicitud ? $producto['idModelo'] : null,
+                ':idModelo' => $desdeSolicitud ? $producto['idModelo'] : ($ficha['idModelo'] ?? null),
                 ':CodigoCatalogo' => $desdeSolicitud ? null : $codigo,
                 ':NombreCatalogo' => $nombreCatalogo,
                 ':Cantidad' => $cantidad,
@@ -181,7 +223,7 @@ class Compra{
         }
 
         $abono = 0;
-        if ($totalAnuarios > 0) {
+        if (!$pagoCotizado && $totalAnuarios > 0) {
             $abonoAnuarios = $abonoAnuarios === '' ? '0' : $abonoAnuarios;
             if (!is_string($abonoAnuarios) || !preg_match('/^\d{1,8}(?:\.\d{1,2})?$/D', $abonoAnuarios)) {
                 throw new Exception('Ingresa un abono válido para los anuarios. Puedes ingresar 0 e indicar el motivo.');
@@ -195,7 +237,8 @@ class Compra{
             }
         }
 
-        $pagado = ((int)round($totalCompra * 100) - $totalAnuarios + $abono) / 100;
+        $pagado = $pagoCotizado ? $pagoCotizado['pagado'] / 100
+            : ((int)round($totalCompra * 100) - $totalAnuarios + $abono) / 100;
         if ($pagado > 0 && $metodoPago === 'yape') {
             if (!is_string($codigoSeguridad) || !preg_match('/^[0-9]{3}$/D', $codigoSeguridad)) {
                 throw new Exception('Ingresa los 3 dígitos del código de seguridad del comprobante de Yape.');
@@ -213,10 +256,10 @@ class Compra{
         $consultaTotal = $this->db->prepare($sqlTotal);
 
         $consultaTotal->execute([
-            ':TotalCompra' => $totalCompra,
+            ':TotalCompra' => $pagoCotizado ? $pagoCotizado['total'] / 100 : $totalCompra,
             ':pagado' => $pagado,
             ':metodo' => $pagado > 0 ? $metodoPago : null,
-            ':motivo' => $totalAnuarios > 0 && $abono === 0 ? trim($motivo) : null,
+            ':motivo' => !$pagoCotizado && $totalAnuarios > 0 && $abono === 0 ? trim($motivo) : null,
             ':idCompra' => $idCompra
         ]);
 
@@ -237,61 +280,182 @@ class Compra{
         }
     }
 
-    // Registrar juntas las compras de una solicitud. Si una falla, se revierten todas.
-    public function registrarSolicitud($id, $pagos) {
+    // Agrupar por proveedor y sumar las unidades de un mismo modelo.
+    public function prepararSolicitudes(array $ids, bool $bloquear = false, string $lote = ''): array {
         require_once __DIR__ . '/solicitudCatalogo.php';
-        $this->db->beginTransaction();
+        sort($ids, SORT_NUMERIC);
+        $solicitud = new SolicitudCatalogo($this->db);
+        $proveedores = array_column($this->obtenerProveedores(), null, 'idProveedor');
+        $consulta = $this->db->prepare('SELECT 1 FROM ComprasSolicitud WHERE idSolicitud = ? LIMIT 1');
+        $grupos = $reparto = $erroresPedido = [];
+        $error = '';
 
+        foreach ($ids as $id) {
+            if ($lote !== '') {
+                $productos = $solicitud->productosReservados($lote, $id);
+            } else {
+                $venta = $solicitud->ventaPagada($id, $bloquear);
+                if (!$venta) {
+                    throw new DomainException('La solicitud ' . $id . ' necesita una venta vigente con al menos el 50 % pagado.');
+                }
+                $consulta->execute([$id]);
+                if ($consulta->fetchColumn()) {
+                    throw new DomainException('Una solicitud seleccionada ya tiene una compra o pertenece a un lote en curso.');
+                }
+                $productos = $solicitud->productosDeVenta($venta, $id);
+            }
+            if (!$productos) {
+                throw new DomainException('Una de las ventas seleccionadas no tiene productos para pedir.');
+            }
+
+            foreach ($productos as $producto) {
+                $modelo = $producto['idModelo'];
+                $proveedor = $producto['idProveedor'] ?? '';
+                $cantidad = (int)$producto['Cantidad'];
+                $tipo = $producto['idCategoria'] === 'CAT-001' ? 'anuario' : 'cuadro';
+                $problema = $this->problemaPedidoProveedor($producto, isset($proveedores[$proveedor]));
+                if ($problema !== '') $erroresPedido[$proveedor] ??= $problema;
+                if ($error === '') {
+                    $error = $problema;
+                    if ($error === '' && $producto['Precio'] <= 0) {
+                        $error = "Configura el costo de {$producto['NombreProducto']} antes de pagar.";
+                    }
+                }
+
+                $grupos[$proveedor][$modelo] ??= [
+                    'idModelo' => $modelo,
+                    'nombre' => $producto['NombreProveedorProducto'] ?: $producto['NombreProducto'],
+                    'imagen' => $producto['Imagen'],
+                    'cantidad' => 0,
+                    'precioCompra' => $producto['Precio'],
+                    'tipo' => $tipo,
+                ];
+                $grupos[$proveedor][$modelo]['cantidad'] += $cantidad;
+                $reparto[$proveedor][$id][$modelo] = $cantidad;
+            }
+        }
+
+        ksort($grupos);
+        return ['grupos' => $grupos, 'reparto' => $reparto, 'error' => $error, 'erroresPedido' => $erroresPedido];
+    }
+
+    public function revisionProveedor(array $pedido, string $proveedor): string {
+        return hash('sha256', serialize([$proveedor, $pedido['grupos'][$proveedor], $pedido['reparto'][$proveedor]]));
+    }
+
+    // Guardar una compra por proveedor y reservar las demás líneas del mismo lote.
+    public function pagarProveedorConsolidado(array $ids, string $lote, string $proveedor, string $revision, array $pago): array {
+        require_once __DIR__ . '/solicitudCatalogo.php';
+        $solicitudes = new SolicitudCatalogo($this->db);
+        $ids = $lote !== '' ? $solicitudes->solicitudesPendientesDelLote($lote) : $ids;
+        sort($ids, SORT_NUMERIC);
+        if (!$ids || ($lote === '' && count($ids) < 2)) {
+            throw new DomainException('Selecciona al menos dos contratos o vuelve a abrir el lote pendiente.');
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $bloqueo = $this->db->prepare('SELECT Estado FROM SolicitudesCatalogo WHERE idSolicitud = ? FOR UPDATE');
+            foreach ($ids as $id) {
+                $bloqueo->execute([$id]);
+                if ($bloqueo->fetchColumn() !== 'APROBADA') {
+                    throw new DomainException('Revisa el estado de los pedidos antes de pagar.');
+                }
+            }
+
+            $ids = $lote !== '' ? $solicitudes->solicitudesPendientesDelLote($lote) : $ids;
+            $pedido = $this->prepararSolicitudes($ids, true, $lote);
+            $productos = $pedido['grupos'][$proveedor] ?? [];
+            if (!$productos || !hash_equals($this->revisionProveedor($pedido, $proveedor), $revision)) {
+                throw new DomainException('Cambió el pedido o ya se registró el pago. Revisa el resumen.');
+            }
+            if (isset($pedido['erroresPedido'][$proveedor]) || ($lote === '' && $pedido['erroresPedido'])) {
+                throw new DomainException($pedido['erroresPedido'][$proveedor] ?? reset($pedido['erroresPedido']));
+            }
+
+            $total = $this->importeCotizado($pago['total'] ?? null);
+            $pagado = $this->importeCotizado($pago['pagado'] ?? null);
+            if ($pagado > $total) {
+                throw new DomainException('El pago no puede superar el total cotizado.');
+            }
+            $metodo = $pago['metodo'] ?? '';
+            $confirmado = ($pago['confirmado'] ?? '') === '1';
+            if (!$confirmado || !in_array($metodo, ['yape', 'transferencia', 'efectivo'], true)) {
+                throw new DomainException('Selecciona el método y confirma que realizaste el pago.');
+            }
+            $seguridad = $metodo === 'yape' ? ($pago['seguridad'] ?? '') : '';
+            $compra = $this->registrarCompra($proveedor, 'Compra consolidada', $productos, $metodo,
+                '', '', $confirmado, $seguridad, true, ['total' => $total, 'pagado' => $pagado]);
+
+            if ($lote === '') {
+                $lote = $compra;
+                $vincular = $this->db->prepare('INSERT INTO ComprasSolicitud
+                    (idSolicitud, idProveedor, idCompra, AvisoPendiente, idLote, Cantidades) VALUES (?, ?, ?, ?, ?, ?)');
+                foreach ($pedido['reparto'] as $idProveedor => $reparto) {
+                    $sePago = $idProveedor === $proveedor;
+                    foreach ($reparto as $id => $cantidades) {
+                        $vincular->execute([$id, $idProveedor, $sePago ? $compra : null, (int)!$sePago,
+                            $lote, json_encode($cantidades, JSON_THROW_ON_ERROR)]);
+                    }
+                }
+            } else {
+                $vincular = $this->db->prepare('UPDATE ComprasSolicitud SET idCompra = ?, AvisoPendiente = 0
+                    WHERE idLote = ? AND idProveedor = ? AND idCompra IS NULL');
+                $vincular->execute([$compra, $lote, $proveedor]);
+                if ($vincular->rowCount() !== count($pedido['reparto'][$proveedor])) {
+                    throw new DomainException('El pedido cambió. Vuelve a abrir la compra consolidada.');
+                }
+            }
+
+            $this->db->commit();
+            return ['lote' => $lote, 'compra' => $compra, 'saldo' => $total - $pagado];
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $error;
+        }
+    }
+
+    private function importeCotizado($importe): int {
+        if (!is_string($importe) || !preg_match('/^\d{1,8}(?:\.\d{1,2})?$/D', $importe) || (float)$importe <= 0) {
+            throw new DomainException('Ingresa un total y un pago mayores que S/ 0.00, con hasta dos decimales.');
+        }
+        return (int)round((float)$importe * 100);
+    }
+
+    public function problemaPedidoProveedor(array $producto, bool $proveedorActivo): string {
+        $nombre = $producto['NombreProducto'];
+        if (!$proveedorActivo) return "Falta un proveedor activo para {$nombre}.";
+        if (!$producto['ModeloActivo']) return "El modelo {$nombre} está inactivo en inventario.";
+        if (!$producto['NombreProveedorProducto']) return "Completa el nombre de catálogo de {$nombre}.";
+        if ($producto['idCategoria'] === 'CAT-001' && $producto['idProveedor'] !== 'PRV-001') return 'Los anuarios deben pedirse a Líder Book.';
+        return '';
+    }
+
+    public function registrarSolicitud($id, $pagos) {
+        if (!is_array($pagos)) {
+            throw new DomainException('Revisa la solicitud y los pagos por proveedor.');
+        }
+
+        $id = (int)$id;
+        $this->db->beginTransaction();
         try {
             $bloqueo = $this->db->prepare('SELECT Estado FROM SolicitudesCatalogo WHERE idSolicitud = ? FOR UPDATE');
             $bloqueo->execute([$id]);
-            if (!in_array($bloqueo->fetchColumn(), ['PENDIENTE', 'APROBADA'], true)) {
-                throw new DomainException('Esta solicitud ya no está disponible para comprar.');
+            if ($bloqueo->fetchColumn() !== 'APROBADA') {
+                throw new DomainException('Registra el pedido antes de pagar a los proveedores.');
             }
 
-            $consulta = $this->db->prepare('SELECT 1 FROM ComprasSolicitud WHERE idSolicitud = ? LIMIT 1');
-            $consulta->execute([$id]);
-            if ($consulta->fetchColumn()) {
-                throw new DomainException('Las compras de esta solicitud ya fueron registradas.');
+            $preparacion = $this->prepararSolicitudes([$id], true);
+            if ($preparacion['error'] !== '') {
+                throw new DomainException($preparacion['error']);
             }
 
-            $solicitud = (new SolicitudCatalogo($this->db))->solicitudes($id)[$id] ?? null;
-            if (!$solicitud) {
-                throw new DomainException('La solicitud no tiene productos.');
-            }
+            $vincular = $this->db->prepare('INSERT INTO ComprasSolicitud
+                (idSolicitud, idProveedor, idCompra, AvisoPendiente, CodigoSeguridadYape)
+                VALUES (?, ?, ?, 1, ?)');
+            $descripcion = 'Solicitud COT-' . str_pad((string)$id, 5, '0', STR_PAD_LEFT);
 
-            $proveedores = array_column($this->obtenerProveedores(), null, 'idProveedor');
-            $grupos = [];
-
-            // Cantidades, proveedores y costos se consultan en la base antes de registrar.
-            foreach ($solicitud['productos'] as $producto) {
-                $modelo = $producto['idModelo'];
-                $proveedor = $producto['idProveedor'];
-                if (!is_string($proveedor) || !isset($proveedores[$proveedor])) {
-                    throw new DomainException('Falta un proveedor activo para ' . $producto['NombreProducto'] . '.');
-                }
-                if (!$producto['ModeloActivo']) {
-                    throw new DomainException('El modelo ' . $producto['NombreProducto'] . ' está inactivo en inventario.');
-                }
-                $tipo = $producto['idCategoria'] === 'CAT-001' ? 'anuario' : 'cuadro';
-                if ($tipo === 'anuario' && $proveedor !== 'PRV-001') {
-                    throw new DomainException('Los anuarios deben comprarse a Líder Book.');
-                }
-                $grupos[$proveedor][] = [
-                    'idModelo' => $modelo,
-                    'nombre' => $producto['NombreProducto'],
-                    'cantidad' => $producto['Cantidad'],
-                    'precioCompra' => $producto['Precio'],
-                    'tipo' => $tipo
-                ];
-            }
-
-            ksort($grupos);
-            $vincular = $this->db->prepare('INSERT INTO ComprasSolicitud (idSolicitud, idProveedor, idCompra) VALUES (?, ?, ?)');
-            $mensajes = [];
-            $codigo = 'COT-' . str_pad((string)$id, 5, '0', STR_PAD_LEFT);
-
-            foreach ($grupos as $proveedor => $productos) {
+            foreach ($preparacion['grupos'] as $proveedor => $productos) {
                 $pago = $pagos[$proveedor] ?? [];
                 $total = 0;
                 $anuarios = 0;
@@ -301,7 +465,8 @@ class Compra{
                     if ($producto['tipo'] === 'anuario') $anuarios += $subtotal;
                 }
 
-                if ((string)$total !== ($pago['total'] ?? null) || (string)$anuarios !== ($pago['totalAnuarios'] ?? null)) {
+                if (!is_array($pago) || (string)$total !== ($pago['total'] ?? null)
+                    || (string)$anuarios !== ($pago['totalAnuarios'] ?? null)) {
                     throw new DomainException('Los importes cambiaron. Revisa los precios antes de confirmar.');
                 }
                 if ($total > 9999999999) {
@@ -314,35 +479,25 @@ class Compra{
                     throw new DomainException('Ingresa un abono válido para los anuarios.');
                 }
                 $pagado = $total - $anuarios + (int)round((float)$abono * 100);
-                $metodo = $pagado > 0 ? ($pago['metodo'] ?? '') : null;
+                if ($pagado <= 0) {
+                    throw new DomainException('Registra un pago mayor a S/ 0.00 para cada proveedor.');
+                }
+                $metodo = $pago['metodo'] ?? '';
                 $confirmado = ($pago['confirmado'] ?? '') === '1';
-                if ($pagado > 0 && (!$confirmado || !in_array($metodo, ['yape', 'transferencia'], true))) {
+                if (!$confirmado || !in_array($metodo, ['yape', 'transferencia'], true)) {
                     throw new DomainException('Confirma el pago por Yape o transferencia de cada proveedor.');
                 }
                 $seguridad = $metodo === 'yape' ? ($pago['seguridad'] ?? '') : '';
                 $motivo = $pago['motivo'] ?? '';
-
-                $compra = $this->registrarCompra($proveedor, 'Solicitud ' . $codigo, $productos,
+                $compra = $this->registrarCompra($proveedor, $descripcion, $productos,
                     $metodo, $abono, $motivo, $confirmado, $seguridad, true);
-                $vincular->execute([$id, $proveedor, $compra]);
 
-                $mensajes[] = [
-                    'compra' => $compra,
-                    'proveedor' => $proveedores[$proveedor],
-                    'productos' => $productos,
-                    'total' => $total,
-                    'pagado' => $pagado,
-                    'metodo' => $metodo,
-                    'seguridad' => $seguridad,
-                    'motivo' => $anuarios > 0 && (float)$abono === 0.0 ? trim($motivo) : ''
-                ];
+                $vincular->execute([$id, $proveedor, $compra, $seguridad === '' ? null : $seguridad]);
             }
 
-            $this->db->prepare("UPDATE SolicitudesCatalogo SET Estado = 'APROBADA' WHERE idSolicitud = ?")->execute([$id]);
             $this->db->commit();
-            return $mensajes;
         } catch (Throwable $error) {
-            $this->db->rollBack();
+            if ($this->db->inTransaction()) $this->db->rollBack();
             throw $error;
         }
     }
@@ -352,6 +507,7 @@ class Compra{
                 C.idCompra,
                 DATE(C.FechaCompra) as Fecha,
                 C.TotalCompra,
+                C.MontoPagadoInicial,
                 C.Observacion,
                 C.Estado,
                 P.RazonSocial,

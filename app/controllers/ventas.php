@@ -13,12 +13,13 @@ class VentasController {
     // Mostrar el listado de ventas
     public function ventas() {
 
-        $idVenta = trim($_GET['idVenta']?? '');
+        $idVenta = trim(filter_input(INPUT_GET, 'idVenta') ?? '');
+        $busquedaColegio = mb_substr(trim(filter_input(INPUT_GET, 'colegio') ?? ''), 0, 150);
         if ($idVenta === '' && ($_GET['tipo'] ?? '') === 'evento') {
             header('Location: index.php?opcion=listaContratos&tipo=evento');
             return;
         }
-        $ventas = $this->AccionModelo->obtenerVentas();
+        $ventas = $this->AccionModelo->obtenerVentas($busquedaColegio);
 
         // si se recibe el ID de la venta filtramos la lista de esA VENTA gracias a su ID
         $ventas = array_filter($ventas, function ($venta) use ($idVenta) {
@@ -50,11 +51,19 @@ class VentasController {
     // Mostrar pantalla para registrar una venta
     public function nuevaVenta() {
 
-        $idContrato = $_GET['idContrato'] ?? '';
+        $idContrato = is_string($_GET['idContrato'] ?? null) ? trim($_GET['idContrato']) : '';
 
         if (empty($idContrato)) {
             http_response_code(400);
             exit("No se recibió el ID del contrato.");
+        }
+
+        try {
+            $beneficios = $this->AccionModelo->beneficiosVenta($idContrato);
+        } catch (DomainException $error) {
+            http_response_code(400);
+            echo htmlspecialchars($error->getMessage(), ENT_QUOTES, 'UTF-8');
+            return;
         }
 
         $productos = $this->AccionModelo->obtenerProductosActivos();
@@ -69,6 +78,7 @@ class VentasController {
                     'nombre' => $producto['NombreMaterial'],
                     'precio' => (float)$producto['Precio'],
                     'cantidad' => (int)$cantidadesPedido[$idModelo],
+                    'categoria' => $producto['idCategoria'],
                 ];
             }
         }
@@ -76,6 +86,32 @@ class VentasController {
         $metodosPago = $this->AccionModelo->obtenerMetodosPago();
 
         require_once __DIR__ . "/../views/nuevaVenta.php";
+    }
+
+    public function cotizarVenta(): void {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            echo json_encode(['ok' => false, 'mensaje' => 'Método no permitido.']);
+            return;
+        }
+        $datos = json_decode(file_get_contents('php://input'), true);
+        if (!is_string($datos['idContrato'] ?? null) || !is_array($datos['productos'] ?? null)) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'mensaje' => 'Revisa el contrato y los productos.']);
+            return;
+        }
+        try {
+            $calculo = $this->AccionModelo->cotizarVenta(
+                $datos['idContrato'], $datos['productos'], ($datos['descuentoProvincia'] ?? false) === true
+            );
+            unset($calculo['detalles']);
+            echo json_encode(['ok' => true] + $calculo);
+        } catch (DomainException $error) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'mensaje' => $error->getMessage()]);
+        }
     }
 
     // Registrar una venta
@@ -103,7 +139,7 @@ class VentasController {
             return;
         }
 
-        $idContrato = trim($datos['idContrato'] ?? '');
+        $idContrato = is_string($datos['idContrato'] ?? null) ? trim($datos['idContrato']) : '';
         $productos = $datos['productos'] ?? [];
         $pagos = $datos['pagos'] ?? [];
 
@@ -138,22 +174,12 @@ class VentasController {
 
             $idMetodoPago = trim($pago['idMetodoPago'] ?? '');
             $monto = $pago['monto'] ?? 0;
-            $numeroOperacion = trim($pago['numeroOperacion'] ?? '');
 
             if ($idMetodoPago === '' || !is_numeric($monto) ||!is_finite((float)$monto) || (float)$monto <= 0) {
                 http_response_code(400);
                 echo json_encode([
                     'ok' => false,
                     'mensaje' => 'Los datos de uno de los pagos no son válidos.'
-                ]);
-                return;
-            }
-
-            if (in_array($idMetodoPago, ['MET-0001', 'MET-0003'], true) && $numeroOperacion === '') {
-                http_response_code(400);
-                echo json_encode([
-                    'ok' => false,
-                    'mensaje' => 'El número de operación es obligatorio para Yape o Transferencia.'
                 ]);
                 return;
             }
@@ -164,7 +190,9 @@ class VentasController {
             $idVenta = $this->AccionModelo->registrarVenta(
                 $idContrato,
                 $productos,
-                $pagos
+                $pagos,
+                ($datos['descuentoProvincia'] ?? false) === true,
+                is_string($datos['revision'] ?? null) ? $datos['revision'] : null
             );
 
             echo json_encode([
@@ -185,7 +213,58 @@ class VentasController {
     }
 
     // Mostrar el detalle de una venta
+    public function agregarAlumnoVenta(): void {
+        session_start();
+        $token = $_SESSION['token_alumno_venta'] ??= bin2hex(random_bytes(32));
+        $idVenta = filter_input(INPUT_GET, 'idVenta') ?? '';
+        $venta = $this->AccionModelo->obtenerVentaPorId($idVenta);
+        $urlDetalle = 'index.php?opcion=detalleVenta&idVenta=' . urlencode($idVenta);
+        if (!$venta || $venta['TipoEntidad'] !== 'COLEGIO' || $venta['EstadoVenta'] === 'ANULADA' || $venta['EstadoContrato'] === 'CANCELADO') {
+            header('Location: index.php?opcion=ventas', true, 303);
+            return;
+        }
+
+        $cuadros = array_filter($this->AccionModelo->obtenerProductosActivos(), fn($modelo) => $modelo['idCategoria'] === 'CAT-002');
+        $nombres = $apellidos = $modeloElegido = $errorAlumno = '';
+        $clave = bin2hex(random_bytes(16));
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $nombres = trim(filter_input(INPUT_POST, 'nombres') ?? '');
+            $apellidos = trim(filter_input(INPUT_POST, 'apellidos') ?? '');
+            $modeloElegido = filter_input(INPUT_POST, 'idModelo') ?? '';
+            $claveEnviada = filter_input(INPUT_POST, 'clave') ?? '';
+
+            try {
+                if (!hash_equals($token, filter_input(INPUT_POST, 'token') ?? '') || !preg_match('/^[a-f0-9]{32}$/D', $claveEnviada)) {
+                    throw new DomainException('Vuelve a abrir el formulario e inténtalo de nuevo.');
+                }
+                $clave = $claveEnviada;
+                if ($nombres === '' || $apellidos === '' || mb_strlen($nombres) > 100 || mb_strlen($apellidos) > 100) {
+                    throw new DomainException('Ingresa los nombres y apellidos del alumno.');
+                }
+                $nombre = preg_replace('/\s+/u', ' ', $nombres . ' ' . $apellidos);
+                if (!$nombre) throw new DomainException('Revisa los nombres y apellidos del alumno.');
+
+                $idSolicitud = $this->AccionModelo->agregarAlumno($idVenta, $modeloElegido, $nombre, $clave);
+                $_SESSION['aviso_alumno_venta'] = ['idVenta' => $idVenta, 'idSolicitud' => $idSolicitud];
+                header('Location: ' . $urlDetalle, true, 303);
+                return;
+            } catch (DomainException $error) {
+                $errorAlumno = $error->getMessage();
+            } catch (PDOException $error) {
+                error_log('No se pudo agregar un alumno a la venta. Código ' . $error->getCode());
+                $errorAlumno = 'No se guardó el alumno. Vuelve a intentarlo.';
+            }
+        }
+
+        $vista = 'agregarAlumnoVenta';
+        require __DIR__ . '/../views/PanelPrincipal.php';
+    }
+
     public function detalleVenta() {
+
+        session_start();
+        $_SESSION['token_gestion_catalogo'] ??= bin2hex(random_bytes(32));
 
         $idVenta = $_GET['idVenta'] ?? '';
 
@@ -199,6 +278,13 @@ class VentasController {
         if (!$venta) {
             http_response_code(404);
             exit("No se encontró la venta solicitada.");
+        }
+
+        $avisoAlumnoVenta = $_SESSION['aviso_alumno_venta'] ?? null;
+        if (($avisoAlumnoVenta['idVenta'] ?? null) === $idVenta) {
+            unset($_SESSION['aviso_alumno_venta']);
+        } else {
+            $avisoAlumnoVenta = null;
         }
 
         $detalles = $this->AccionModelo->obtenerDetallesVenta($idVenta);
@@ -240,9 +326,7 @@ class VentasController {
             return;
         }
 
-        $idVenta = trim($datos['idVenta'] ?? '');
-        $fechaEntrega = trim($datos['fechaEntrega'] ?? '');
-        $fechaLimitePago = trim($datos['fechaLimitePago'] ?? '');
+        $idVenta = is_string($datos['idVenta'] ?? null) ? trim($datos['idVenta']) : '';
 
         if ($idVenta === '') {
             http_response_code(400);
@@ -253,65 +337,46 @@ class VentasController {
             return;
         }
 
-        $hoy = (new DateTimeImmutable( 'today',new DateTimeZone('America/Lima')))->format('Y-m-d');
-
-        // Validar fecha y hora de entrega
-        if ($fechaEntrega !== '') {
-            $fecha = DateTime::createFromFormat('!Y-m-d', $fechaEntrega);
-
-            if (!$fecha || $fecha->format('Y-m-d') !== $fechaEntrega) {
-                throw new Exception('La fecha de entrega no es válida.');
-            }
-
-
-            $fechaEntrega = $fecha->format('Y-m-d');
-
-            if ($fechaEntrega < $hoy) {
-                http_response_code(400); echo json_encode([
-                    'ok' => false,
-                    'mensaje' => 'La fecha de entrega no puede ser anterior a hoy.'
-                ]);
-                return;
-            }
-        } else {
-            $fechaEntrega = null;
-        }
-
-        // Validar fecha límite de pago
-        if ($fechaLimitePago !== '') {
-            $fecha = DateTime::createFromFormat('!Y-m-d', $fechaLimitePago);
-
-            if (!$fecha || $fecha->format('Y-m-d') !== $fechaLimitePago) {
-                http_response_code(400);
-                echo json_encode([
-                    'ok' => false,
-                    'mensaje' => 'La fecha límite de pago no es válida.'
-                ]);
-                return;
-            }
-
-            $fechaLimitePago = $fecha->format('Y-m-d');
-            if ($fechaLimitePago < $hoy) {
-                http_response_code(400);
-                echo json_encode([
-                    'ok' => false,
-                    'mensaje' => 'La fecha límite de pago no puede ser anterior a hoy.'
-                ]);
-
-                return;
-            }
-        } else {
-            $fechaLimitePago = null;
-        }
-
         try {
-            $resultado = $this->AccionModelo->actualizarFechasVenta(
-                $idVenta,
-                $fechaEntrega,
-                $fechaLimitePago
-            );
+            $venta = $this->AccionModelo->obtenerVentaPorId($idVenta);
+            if (!$venta) {
+                throw new Exception('No se encontró la venta.');
+            }
+            if ($venta['EstadoVenta'] === 'ANULADA') {
+                throw new Exception('La venta está anulada.');
+            }
 
-            if (!$resultado) {
+            // Las fechas nuevas son obligatorias. Una fecha ya guardada se puede conservar.
+            $hoy = (new DateTimeImmutable('today', new DateTimeZone('America/Lima')))->format('Y-m-d');
+            $camposFecha = [
+                'fechaEntrega' => ['FechaEntrega', 'fecha de entrega'],
+                'fechaLimitePago' => ['FechaLimitePago', 'fecha límite de pago'],
+            ];
+            $fechas = [];
+            foreach ($camposFecha as $campo => [$columna, $etiqueta]) {
+                $valor = $datos[$campo] ?? '';
+                if ($valor === '') {
+                    throw new Exception("Selecciona la $etiqueta.");
+                }
+                if (!is_string($valor) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $valor)) {
+                    throw new Exception("La $etiqueta no es válida.");
+                }
+                $fecha = DateTimeImmutable::createFromFormat('!Y-m-d', $valor);
+                if (!$fecha || $fecha->format('Y-m-d') !== $valor) {
+                    throw new Exception("La $etiqueta no es válida.");
+                }
+
+                $valorGuardado = substr((string)$venta[$columna], 0, 10);
+                if ($valor < $hoy && $valor !== $valorGuardado) {
+                    throw new Exception("La $etiqueta no puede ser anterior a hoy.");
+                }
+                $fechas[$campo] = $valor === $valorGuardado ? $venta[$columna] : $valor;
+            }
+
+            $entrega = $fechas['fechaEntrega'];
+            $limite = $fechas['fechaLimitePago'];
+            $hayCambios = $entrega !== $venta['FechaEntrega'] || $limite !== $venta['FechaLimitePago'];
+            if ($hayCambios && !$this->AccionModelo->actualizarFechasVenta($idVenta, $entrega, $limite)) {
                 throw new Exception('No se pudieron actualizar las fechas.');
             }
 
@@ -362,11 +427,12 @@ class VentasController {
         }
 
         // Obtener los datos del pago
-        $idVenta = trim($datos['idVenta'] ?? '');
-        $idMetodoPago = trim($datos['idMetodoPago'] ?? '');
+        $idVenta = is_string($datos['idVenta'] ?? null) ? trim($datos['idVenta']) : '';
+        $idMetodoPago = is_string($datos['idMetodoPago'] ?? null) ? trim($datos['idMetodoPago']) : '';
         $monto = $datos['monto'] ?? null;
-        $numeroOperacion = trim($datos['numeroOperacion'] ?? '');
-        $observacion = trim($datos['observacion'] ?? '');
+        $codigoSeguridad = $datos['codigoSeguridad'] ?? '';
+        $observacion = is_string($datos['observacion'] ?? null) ? trim($datos['observacion']) : '';
+        $abonoVerificado = ($datos['abonoVerificado'] ?? false) === true;
 
         // Validar los datos obligatorios
         if ($idVenta === '' || $idMetodoPago === '') {
@@ -402,8 +468,9 @@ class VentasController {
                 $idVenta,
                 $idMetodoPago,
                 $monto,
-                $numeroOperacion,
-                $observacion
+                $codigoSeguridad,
+                $observacion,
+                $abonoVerificado
             );
 
             echo json_encode([
