@@ -348,7 +348,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     fichaBoton.setAttribute('aria-pressed', String(fichaBoton === boton));
                 });
                 cantidadInput.value = '1';
-                precioInput.value = ficha.precioCompra ?? '';
+                precioInput.value = '';
                 cantidadInput.focus();
             });
             sugerenciasProductos.append(boton);

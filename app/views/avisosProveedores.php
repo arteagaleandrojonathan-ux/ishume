@@ -1,6 +1,13 @@
 <div class="fichas-mensajes-proveedores">
 <?php foreach ($mensajes as $mensaje): ?>
-    <article class="ficha-mensaje-proveedor">
+    <?php $pagoProveedor = $mensaje['pagoProveedor'] ?? []; ?>
+    <article class="ficha-mensaje-proveedor"
+        <?php if ($pagoProveedor): ?>
+            data-bloque-proveedor="<?= $esc($mensaje['idProveedor']) ?>" data-nombre="<?= $esc($mensaje['nombreProveedor']) ?>"
+            data-revision="<?= $esc($pagoProveedor['revision']) ?>" data-telefono="<?= $esc($pagoProveedor['telefono']) ?>"
+            data-qr="<?= $esc($pagoProveedor['qr']) ?>" data-cuadros="<?= (int)$pagoProveedor['cuadros'] ?>"
+            data-anuarios="<?= (int)$pagoProveedor['anuarios'] ?>"
+        <?php endif; ?>>
         <div>
             <h4><?= $esc($mensaje['nombreProveedor']) ?></h4>
             <?php if (isset($mensaje['compra'])): ?>

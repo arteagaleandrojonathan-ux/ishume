@@ -12,21 +12,21 @@ class ConfiguracionModelo {
     // Cada vista pide los datos completos solo cuando esta versión cambia.
     public function versionCatalogo(bool $incluirSolicitudes = false) {
         $datos = [];
-        foreach (['modelos' => 'idModelo', 'proveedores' => 'idProveedor', 'ProveedorModelo' => 'idModelo',
-            'TipoMarco' => 'idTipoMarco', 'categorias' => 'idCategoria'] as $tabla => $clave) {
+        foreach (['modelos' => 'idModelo', 'proveedores' => 'idProveedor', 'proveedormodelo' => 'idModelo',
+            'tipomarco' => 'idTipoMarco', 'categorias' => 'idCategoria'] as $tabla => $clave) {
             $datos[] = $this->db->query("SELECT * FROM $tabla ORDER BY $clave")->fetchAll(PDO::FETCH_ASSOC);
         }
         if ($incluirSolicitudes) {
             $datos[] = $this->db->query("SELECT s.idSolicitud, s.Estado, sc.idContrato, c.Estado AS EstadoContrato,
                 v.idVenta, v.Estado AS EstadoVenta,
-                EXISTS (SELECT 1 FROM Pago p WHERE p.idContrato = c.idContrato AND p.Estado = 1 AND p.Monto > 0) AS ConPago
-                FROM SolicitudesCatalogo s
-                LEFT JOIN ContratoSolicitud sc USING (idSolicitud)
-                LEFT JOIN Contratos c ON c.idContrato = sc.idContrato
-                LEFT JOIN Ventas v ON v.idContrato = sc.idContrato
+                EXISTS (SELECT 1 FROM pago p WHERE p.idContrato = c.idContrato AND p.Estado = 1 AND p.Monto > 0) AS ConPago
+                FROM solicitudescatalogo s
+                LEFT JOIN contratosolicitud sc USING (idSolicitud)
+                LEFT JOIN contratos c ON c.idContrato = sc.idContrato
+                LEFT JOIN ventas v ON v.idContrato = sc.idContrato
                 ORDER BY s.idSolicitud")
                 ->fetchAll(PDO::FETCH_ASSOC);
-            $datos[] = $this->db->query('SELECT idSolicitud, idCompra, AvisoPendiente FROM ComprasSolicitud ORDER BY idSolicitud, idCompra')
+            $datos[] = $this->db->query('SELECT idSolicitud, idCompra, AvisoPendiente FROM comprassolicitud ORDER BY idSolicitud, idCompra')
                 ->fetchAll(PDO::FETCH_ASSOC);
         }
         return hash('sha256', serialize($datos));
@@ -37,7 +37,7 @@ class ConfiguracionModelo {
         return match ($tipo) {
             'catalogo' => ['modelos', 'idModelo', 'NombreMaterial', 'MOD-'],
             'proveedores' => ['proveedores', 'idProveedor', 'NombreProveedor', 'PRV-'],
-            'marcos' => ['TipoMarco', 'idTipoMarco', 'NombreMarco', 'TIP-'],
+            'marcos' => ['tipomarco', 'idTipoMarco', 'NombreMarco', 'TIP-'],
         };
     }
 
@@ -74,8 +74,8 @@ class ConfiguracionModelo {
                     ? 'INSERT INTO proveedores (NombreProveedor, RazonSocial, Ruc, Telefono, Correo, idProveedor) VALUES (?, ?, ?, ?, ?, ?)'
                     : 'UPDATE proveedores SET NombreProveedor = ?, RazonSocial = ?, Ruc = ?, Telefono = ?, Correo = ? WHERE idProveedor = ?';
             } else {
-                $sql = $nuevo ? 'INSERT INTO TipoMarco (NombreMarco, idTipoMarco) VALUES (?, ?)'
-                    : 'UPDATE TipoMarco SET NombreMarco = ? WHERE idTipoMarco = ?';
+                $sql = $nuevo ? 'INSERT INTO tipomarco (NombreMarco, idTipoMarco) VALUES (?, ?)'
+                    : 'UPDATE tipomarco SET NombreMarco = ? WHERE idTipoMarco = ?';
             }
             $this->db->prepare($sql)->execute([...$datos, $id]);
             return $id;
@@ -96,20 +96,20 @@ class ConfiguracionModelo {
             [$tabla, $clave] = $this->tabla($tipo);
 
             if ($tipo === 'marcos') {
-                $consulta = $this->db->prepare('DELETE FROM TipoMarco WHERE idTipoMarco = ?
+                $consulta = $this->db->prepare('DELETE FROM tipomarco WHERE idTipoMarco = ?
                     AND NOT EXISTS (SELECT 1 FROM modelos WHERE idTipoMarco = ?)');
                 $consulta->execute([$id, $id]);
                 if (!$consulta->rowCount()) throw new DomainException('El marco está asignado a un modelo o ya fue retirado.');
             } else {
                 if ($tipo === 'catalogo') {
-                    $consulta = $this->db->prepare("SELECT 1 FROM DetalleSolicitudCatalogo d
-                        JOIN SolicitudesCatalogo s USING (idSolicitud)
+                    $consulta = $this->db->prepare("SELECT 1 FROM detallesolicitudcatalogo d
+                        JOIN solicitudescatalogo s USING (idSolicitud)
                         WHERE d.idModelo = ? AND s.Estado IN ('PENDIENTE', 'APROBADA')
-                        AND NOT EXISTS (SELECT 1 FROM ComprasSolicitud cs WHERE cs.idSolicitud = s.idSolicitud) LIMIT 1");
+                        AND NOT EXISTS (SELECT 1 FROM comprassolicitud cs WHERE cs.idSolicitud = s.idSolicitud) LIMIT 1");
                     $consulta->execute([$id]);
                     if ($consulta->fetchColumn()) throw new DomainException('Este modelo figura en un pedido por comprar.');
                 } else {
-                    $consulta = $this->db->prepare("SELECT 1 FROM modelos m LEFT JOIN ProveedorModelo pm USING (idModelo)
+                    $consulta = $this->db->prepare("SELECT 1 FROM modelos m LEFT JOIN proveedormodelo pm USING (idModelo)
                         WHERE m.Estado = 1 AND (CASE WHEN m.idCategoria = 'CAT-001' THEN 'PRV-001' ELSE pm.idProveedor END) = ? LIMIT 1");
                     $consulta->execute([$id]);
                     if ($consulta->fetchColumn()) throw new DomainException('Reasigna o archiva los modelos activos de este proveedor primero.');

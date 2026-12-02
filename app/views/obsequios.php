@@ -87,7 +87,7 @@ $etiquetasEstado = [
         $grupoActual = $seleccionado['obsequioGrupo'];
         $respuestaActual = match ($grupoActual) {
             'FOTO_FIRMA_Y_PLACA', 'DOS_PLACAS' => 'SI',
-            'DOS_FOTOS_FIRMA' => 'NO',
+            'FOTO_FIRMA', 'DOS_FOTOS_FIRMA' => 'NO',
             default => '',
         };
         ?>

@@ -19,16 +19,16 @@ class Obsequio {
         $sql = "SELECT c.idContrato, $nombreContrato AS NombreContrato, co.TipoEntidad, c.GradoSeccion, cl.Telefono,
                     c.Estado AS EstadoContrato, v.Estado AS EstadoVenta, o.Estado, v.idVenta,
                     o.CantidadAlumnos, o.ObsequioGrupo, s.RelacionAlumnos,
-                    (SELECT SUM(d.Cantidad) FROM DetalleVenta d
+                    (SELECT SUM(d.Cantidad) FROM detalleventa d
                      JOIN modelos m USING (idModelo)
                      WHERE d.idVenta = v.idVenta AND m.idCategoria = 'CAT-002') AS CuadrosVendidos
-                FROM Contratos c
-                LEFT JOIN Colegios co USING (idColegio)
-                JOIN Cliente cl ON cl.idCliente = c.idCliente
-                LEFT JOIN Ventas v USING (idContrato)
-                LEFT JOIN ObsequiosContrato o ON o.idContrato = c.idContrato
-                LEFT JOIN ContratoSolicitud cs ON cs.idContrato = c.idContrato
-                LEFT JOIN SolicitudesCatalogo s ON s.idSolicitud = cs.idSolicitud
+                FROM contratos c
+                LEFT JOIN colegios co USING (idColegio)
+                JOIN cliente cl ON cl.idCliente = c.idCliente
+                LEFT JOIN ventas v USING (idContrato)
+                LEFT JOIN obsequioscontrato o ON o.idContrato = c.idContrato
+                LEFT JOIN contratosolicitud cs ON cs.idContrato = c.idContrato
+                LEFT JOIN solicitudescatalogo s ON s.idSolicitud = cs.idSolicitud
                 WHERE CONVERT($nombreContrato USING utf8mb4) COLLATE utf8mb4_general_ci LIKE ? ESCAPE '!'
                     $vigentes
                 ORDER BY NombreContrato, c.GradoSeccion, c.FechaContrato DESC, c.idContrato DESC";
@@ -114,17 +114,17 @@ class Obsequio {
     }
 
     public function guardar(string $id, int $cantidad, ?string $obsequioGrupo, string $estado): void {
-        $sql = "INSERT INTO ObsequiosContrato (idContrato, CantidadAlumnos, ObsequioGrupo, Estado)
+        $sql = "INSERT INTO obsequioscontrato (idContrato, CantidadAlumnos, ObsequioGrupo, Estado)
                 VALUES (?, ?, ?, ?)
                 ON DUPLICATE KEY UPDATE CantidadAlumnos = VALUES(CantidadAlumnos),
                     ObsequioGrupo = VALUES(ObsequioGrupo), Estado = VALUES(Estado)";
         $this->db->beginTransaction();
         try {
             // Serializar los cambios del mismo contrato incluso cuando todavía no tiene una elección.
-            $contrato = $this->db->prepare('SELECT idContrato FROM Contratos WHERE idContrato = ? FOR UPDATE');
+            $contrato = $this->db->prepare('SELECT idContrato FROM contratos WHERE idContrato = ? FOR UPDATE');
             $contrato->execute([$id]);
             $contrato->fetchColumn();
-            $confirmado = $this->db->prepare("SELECT 1 FROM ObsequiosContrato WHERE idContrato = ? AND Estado = 'CONFIRMADO'
+            $confirmado = $this->db->prepare("SELECT 1 FROM obsequioscontrato WHERE idContrato = ? AND Estado = 'CONFIRMADO'
                 AND ObsequioGrupo IS NOT NULL FOR UPDATE");
             $confirmado->execute([$id]);
             if ($confirmado->fetchColumn()) {

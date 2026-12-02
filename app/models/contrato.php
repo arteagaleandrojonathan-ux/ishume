@@ -12,7 +12,7 @@ class Contrato {
 
     public function obtenerProvincias(){
         $sql = "SELECT idProvincia, NomProvincia
-        FROM Provincias 
+        FROM provincias
         ORDER BY NomProvincia ASC";
 
         $consulta = $this->db->prepare($sql);
@@ -23,7 +23,7 @@ class Contrato {
     }
     public function obtenerDistritosPorProvincia($idProvincia){
         $sql = "SELECT idDistrito, NombreDistrito
-            FROM Distritos
+            FROM distritos
             WHERE idProvincia = :idProvincia
             ORDER BY NombreDistrito ASC";
 
@@ -38,7 +38,7 @@ class Contrato {
 
     public function buscarColegiosPorNombre($nombreColegio, $tipoEntidad = null){
         $sql = "SELECT idColegio, NombreColegio
-        FROM Colegios
+        FROM colegios
         WHERE NombreColegio LIKE :nombreColegio
         AND TipoEntidad = COALESCE(:tipoEntidad, TipoEntidad)
         ORDER BY NombreColegio ASC";
@@ -56,7 +56,7 @@ class Contrato {
     public function registrarColegio($nombreColegio, $tipoEntidad = 'COLEGIO'){
 
         $sqlExiste = "SELECT idColegio, NombreColegio 
-        FROM Colegios 
+        FROM colegios
         WHERE NombreColegio = :nombreColegio AND TipoEntidad = :tipoEntidad
         LIMIT 1";
 
@@ -75,7 +75,7 @@ class Contrato {
 
         //Generar el ID del colegio
         $sqlIdColegio = "SELECT MAX(CAST(SUBSTRING(idColegio, 4) AS UNSIGNED)) AS ultimo
-                         FROM Colegios";
+                         FROM colegios";
 
         $consultaIdColegio = $this->db->prepare($sqlIdColegio);
         $consultaIdColegio->execute();
@@ -88,7 +88,7 @@ class Contrato {
         $idColegio = 'CO-' . str_pad($numeroId, 5, '0', STR_PAD_LEFT);
 
         //INSERTAR COLEGIO
-        $sqlInsertar = "INSERT INTO Colegios (idColegio, NombreColegio, TipoEntidad)
+        $sqlInsertar = "INSERT INTO colegios (idColegio, NombreColegio, TipoEntidad)
         VALUES (:idColegio, :nombreColegio, :tipoEntidad)";
 
         $consultaInsertar = $this->db->prepare($sqlInsertar);
@@ -110,9 +110,9 @@ class Contrato {
     public function pedidoParaContrato($idSolicitud) {
         $consulta = $this->db->prepare("SELECT s.Nombre, s.Apellidos, s.Telefono, s.TipoSolicitud, s.Colegio,
             s.GradoSeccion, sc.idContrato,
-            (SELECT MIN(c.idColegio) FROM Colegios c WHERE c.NombreColegio = s.Colegio AND c.TipoEntidad = s.TipoSolicitud) AS idColegio
-            FROM SolicitudesCatalogo s
-            LEFT JOIN ContratoSolicitud sc USING (idSolicitud)
+            (SELECT MIN(c.idColegio) FROM colegios c WHERE c.NombreColegio = s.Colegio AND c.TipoEntidad = s.TipoSolicitud) AS idColegio
+            FROM solicitudescatalogo s
+            LEFT JOIN contratosolicitud sc USING (idSolicitud)
             WHERE s.idSolicitud = ? AND s.Estado = 'APROBADA'");
         $consulta->execute([$idSolicitud]);
         return $consulta->fetch(PDO::FETCH_ASSOC);
@@ -125,7 +125,7 @@ class Contrato {
             $this->db->beginTransaction();
 
             if ($idSolicitud) {
-                $bloqueo = $this->db->prepare('SELECT idSolicitud FROM SolicitudesCatalogo WHERE idSolicitud = ? FOR UPDATE');
+                $bloqueo = $this->db->prepare('SELECT idSolicitud FROM solicitudescatalogo WHERE idSolicitud = ? FOR UPDATE');
                 $bloqueo->execute([$idSolicitud]);
                 $pedido = $this->pedidoParaContrato($idSolicitud);
                 if (!$pedido || $pedido['idContrato'] || $contrato['idColegio'] === null) {
@@ -134,7 +134,7 @@ class Contrato {
             }
 
             if ($contrato['idColegio'] !== null) {
-                $consultaColegio = $this->db->prepare('SELECT idColegio FROM Colegios WHERE idColegio = :idColegio');
+                $consultaColegio = $this->db->prepare('SELECT idColegio FROM colegios WHERE idColegio = :idColegio');
                 $consultaColegio->execute([':idColegio' => $contrato['idColegio']]);
 
                 if (!$consultaColegio->fetchColumn()) {
@@ -144,7 +144,7 @@ class Contrato {
 
             //verificar que el distrito exista 
             $sqlDistrito = 'SELECT idDistrito
-            FROM Distritos
+            FROM distritos
             Where idDistrito = :idDistrito';
 
             $consultaDistrito = $this->db->prepare($sqlDistrito);
@@ -156,7 +156,7 @@ class Contrato {
 
             //generar el ID del cliente 
             $sqlIdCliente = "SELECT MAX(CAST(SUBSTRING(idCliente, 4) AS UNSIGNED)) AS ultimo
-            FROM Cliente";
+            FROM cliente";
 
             $consultaCliente = $this->db->prepare($sqlIdCliente);
             $consultaCliente->execute();
@@ -169,7 +169,7 @@ class Contrato {
             $idCliente = 'CL-' . str_pad($numeroCliente, 5, '0', STR_PAD_LEFT);
 
             //INSERTAR CLIENTE 
-            $sqlCliente = 'INSERT INTO Cliente 
+            $sqlCliente = 'INSERT INTO cliente
             (idCliente, Nombre, Apellidos, Testigo, Direccion, TipoDOI, NumDOI, Telefono, Correo)
             VALUES(:idCliente, :Nombre, :Apellidos, 
             :Testigo, :Direccion, :TipoDOI, :NumDOI, :Telefono, :Correo)';
@@ -193,7 +193,7 @@ class Contrato {
 
             //Generar id del contrato
             $sqlIdContrato = "SELECT MAX(CAST(SUBSTRING(idContrato, 4) AS UNSIGNED)) AS ultimo
-            FROM Contratos";
+            FROM contratos";
 
             $consultaContrato = $this->db->prepare($sqlIdContrato);
             $consultaContrato->execute();
@@ -205,7 +205,7 @@ class Contrato {
 
             $idContrato = 'CT-' . str_pad($numeroContrato, 5, '0', STR_PAD_LEFT);
 
-            $sqlContrato = "INSERT INTO Contratos
+            $sqlContrato = "INSERT INTO contratos
                 (idContrato, idCliente, idColegio, GradoSeccion, MontoEvento, idDistrito, Evento, Servicio, Direccion,
                 FechaContrato, FechaEvento, Condiciones, Estado)
                 VALUES (:idContrato, :idCliente, :idColegio, :GradoSeccion, :MontoEvento, :idDistrito, :Evento, :Servicio, :Direccion,
@@ -229,7 +229,7 @@ class Contrato {
         
             
             if ($idSolicitud) {
-                $vincular = $this->db->prepare('INSERT INTO ContratoSolicitud (idSolicitud, idContrato) VALUES (?, ?)');
+                $vincular = $this->db->prepare('INSERT INTO contratosolicitud (idSolicitud, idContrato) VALUES (?, ?)');
                 $vincular->execute([$idSolicitud, $idContrato]);
             }
 
@@ -274,15 +274,15 @@ class Contrato {
                 v.CantidadPedidos,
                 v.Estado AS EstadoVenta
 
-            FROM Contratos c
+            FROM contratos c
 
-            LEFT JOIN Colegios col
+            LEFT JOIN colegios col
                 ON c.idColegio = col.idColegio
 
-            INNER JOIN Cliente cli
+            INNER JOIN cliente cli
                 ON c.idCliente = cli.idCliente
 
-            LEFT JOIN Ventas v
+            LEFT JOIN ventas v
                 ON c.idContrato = v.idContrato
 
             ORDER BY c.FechaContrato DESC";
@@ -296,10 +296,10 @@ class Contrato {
 
 
     public function cancelarContratoSinVenta($idContrato) {
-        $sql = "UPDATE Contratos c
+        $sql = "UPDATE contratos c
                 SET c.Estado = 'CANCELADO'
                 WHERE c.idContrato = :idContrato AND c.Estado = 'PROCESO'
-                AND NOT EXISTS (SELECT 1 FROM Ventas v WHERE v.idContrato = c.idContrato)";
+                AND NOT EXISTS (SELECT 1 FROM ventas v WHERE v.idContrato = c.idContrato)";
 
         $consulta = $this->db->prepare($sql);
         $consulta->execute([':idContrato' => $idContrato]);
@@ -308,11 +308,11 @@ class Contrato {
     }
 
     public function confirmarEventoCumplido($idContrato) {
-        $sql = "UPDATE Contratos c
+        $sql = "UPDATE contratos c
                 SET Estado = 'FINALIZADO', FechaCumplimiento = NOW()
                 WHERE c.idContrato = :idContrato AND c.idColegio IS NULL
                   AND c.Estado = 'PROCESO' AND c.FechaCumplimiento IS NULL AND c.MontoEvento > 0
-                  AND NOT EXISTS (SELECT 1 FROM Ventas v WHERE v.idContrato = c.idContrato)";
+                  AND NOT EXISTS (SELECT 1 FROM ventas v WHERE v.idContrato = c.idContrato)";
         $consulta = $this->db->prepare($sql);
         $consulta->execute([':idContrato' => $idContrato]);
         return $consulta->rowCount() === 1;
@@ -335,13 +335,13 @@ class Contrato {
 
             -- TOTAL PAGADO (todos los pagos activos)
                 COALESCE((SELECT SUM(pg.Monto)
-                FROM Pago pg
+                FROM pago pg
                 WHERE pg.idContrato = c.idContrato
                   AND pg.Estado = TRUE), 0) AS TotalPagado,
 
             -- PRIMER PAGO REGISTRADO
                 ( SELECT pg.Monto
-                    FROM Pago pg
+                    FROM pago pg
                     WHERE pg.idContrato = c.idContrato
                         AND pg.Estado = TRUE
                     ORDER BY pg.FechaPago ASC, pg.idPago ASC
@@ -349,8 +349,8 @@ class Contrato {
 
                 -- MÉTODO DEL PRIMER PAGO
                 (SELECT mp.NombreMetodo
-                    FROM Pago pg
-                    INNER JOIN MetodoPago mp
+                    FROM pago pg
+                    INNER JOIN metodopago mp
                         ON pg.idMetodoPago = mp.idMetodoPago
                     WHERE pg.idContrato = c.idContrato
                         AND pg.Estado = TRUE
@@ -359,7 +359,7 @@ class Contrato {
 
             -- FECHA DEL PRIMER PAGO
                 (SELECT pg.FechaPago
-                    FROM Pago pg
+                    FROM pago pg
                     WHERE pg.idContrato = c.idContrato
                         AND pg.Estado = TRUE
                     ORDER BY pg.FechaPago ASC, pg.idPago ASC
@@ -368,20 +368,20 @@ class Contrato {
             -- SALDO PENDIENTE
                  GREATEST(v.PrecioTotal - COALESCE((
                     SELECT SUM(pg.Monto)
-                    FROM Pago pg
+                    FROM pago pg
                     WHERE pg.idContrato = c.idContrato
                       AND pg.Estado = TRUE ), 0), 0) AS SaldoPendiente
 
-        FROM Contratos c
-        INNER JOIN Cliente cli
+        FROM contratos c
+        INNER JOIN cliente cli
         ON c.idCliente = cli.idCliente
-        LEFT JOIN Colegios col
+        LEFT JOIN colegios col
         ON c.idColegio = col.idColegio
-        INNER JOIN Distritos d
+        INNER JOIN distritos d
         ON c.idDistrito = d.idDistrito
-        INNER JOIN Provincias p
+        INNER JOIN provincias p
         ON d.idProvincia = p.idProvincia
-        LEFT JOIN Ventas v
+        LEFT JOIN ventas v
         ON c.idContrato = v.idContrato
         WHERE c.idContrato = :idContrato
         LIMIT 1";
@@ -404,48 +404,48 @@ class Contrato {
         $sql = "SELECT
                 /* TOTAL DE REGISTROS DEL AÑO */
 
-                (SELECT COUNT(*) FROM Contratos c
+                (SELECT COUNT(*) FROM contratos c
                 WHERE c.FechaContrato >= :inicioContratos 
                 AND c.FechaContrato < :finContratos) AS TotalContratos,
 
-                (SELECT COUNT(*) FROM Ventas v
-                INNER JOIN Contratos c ON c.idContrato = v.idContrato
+                (SELECT COUNT(*) FROM ventas v
+                INNER JOIN contratos c ON c.idContrato = v.idContrato
                 WHERE c.FechaContrato >= :inicioVentas
                 AND c.FechaContrato < :finVentas) AS TotalVentas,
 
                 /* CONTRATOS */
-                ( SELECT COUNT(*) FROM Contratos c
+                ( SELECT COUNT(*) FROM contratos c
                 WHERE c.Estado = 'PROCESO'AND
-                NOT EXISTS (SELECT 1 FROM Ventas v WHERE v.idContrato = c.idContrato)
+                NOT EXISTS (SELECT 1 FROM ventas v WHERE v.idContrato = c.idContrato)
                 AND c.FechaContrato >= :inicioProceso
                 AND c.FechaContrato < :finProceso) AS ContratosProceso,
 
 
-                (SELECT COUNT(*) FROM Contratos c WHERE c.Estado = 'FINALIZADO'
-                AND EXISTS (SELECT 1 FROM Ventas v WHERE v.idContrato = c.idContrato)
+                (SELECT COUNT(*) FROM contratos c WHERE c.Estado = 'FINALIZADO'
+                AND EXISTS (SELECT 1 FROM ventas v WHERE v.idContrato = c.idContrato)
                 AND c.FechaContrato >= :inicioFinalizados
                 AND c.FechaContrato < :finFinalizados) AS ContratosFinalizados,
 
-                (SELECT COUNT(*) FROM Contratos c 
+                (SELECT COUNT(*) FROM contratos c
                 WHERE c.Estado = 'CANCELADO'
                 AND c.FechaContrato >= :inicioCancelados
                 AND c.FechaContrato < :finCancelados) AS ContratosCancelados,
 
                 /* VENTAS */
-                (SELECT COUNT(*) FROM Ventas v 
-                INNER JOIN Contratos c ON c.idContrato = v.idContrato
+                (SELECT COUNT(*) FROM ventas v
+                INNER JOIN contratos c ON c.idContrato = v.idContrato
                 WHERE v.Estado = 'PENDIENTE'
                 AND c.FechaContrato >= :inicioPendientes
                 AND c.FechaContrato < :finPendientes) AS VentasPendientes,
 
-                (SELECT COUNT(*) FROM Ventas v 
-                INNER JOIN Contratos c ON c.idContrato = v.idContrato
+                (SELECT COUNT(*) FROM ventas v
+                INNER JOIN contratos c ON c.idContrato = v.idContrato
                 WHERE v.Estado = 'FINALIZADA'
                 AND c.FechaContrato >= :inicioVentasFinalizadas
                 AND c.FechaContrato < :finVentasFinalizadas) AS VentasFinalizadas,
 
-                (SELECT COUNT(*) FROM Ventas v 
-                INNER JOIN Contratos c ON c.idContrato = v.idContrato
+                (SELECT COUNT(*) FROM ventas v
+                INNER JOIN contratos c ON c.idContrato = v.idContrato
                 WHERE v.Estado = 'ANULADA'
                 AND c.FechaContrato >= :inicioAnuladas
                 AND c.FechaContrato < :finAnuladas) AS VentasAnuladas,
@@ -453,10 +453,10 @@ class Contrato {
                 /* TOTAL POR COBRAR */
                 (SELECT COALESCE(SUM(GREATEST(v.PrecioTotal - COALESCE(p.TotalPagado, 0),0)), 0)
 
-            FROM Ventas v
-            INNER JOIN Contratos c ON c.idContrato = v.idContrato
+            FROM ventas v
+            INNER JOIN contratos c ON c.idContrato = v.idContrato
             LEFT JOIN (SELECT idContrato, SUM(Monto) AS TotalPagado
-                FROM Pago WHERE Estado = 1
+                FROM pago WHERE Estado = 1
                 GROUP BY idContrato) 
                 p ON p.idContrato = v.idContrato WHERE v.Estado = 'PENDIENTE'
                 AND c.FechaContrato >= :inicioPorCobrar
@@ -492,20 +492,20 @@ class Contrato {
                     c.Evento,pr.NomProvincia,c.FechaEvento,
                     DATEDIFF(c.FechaEvento, CURDATE()) AS DiasRestantes
 
-                FROM Contratos c
+                FROM contratos c
 
-                INNER JOIN Cliente cli ON cli.idCliente = c.idCliente
+                INNER JOIN cliente cli ON cli.idCliente = c.idCliente
 
-                LEFT JOIN Ventas v
+                LEFT JOIN ventas v
                 ON c.idContrato = v.idContrato
 
-                LEFT JOIN Colegios col
+                LEFT JOIN colegios col
                 ON c.idColegio = col.idColegio
 
-                INNER JOIN Distritos d
+                INNER JOIN distritos d
                 ON c.idDistrito = d.idDistrito
 
-                INNER JOIN Provincias pr
+                INNER JOIN provincias pr
                 ON d.idProvincia = pr.idProvincia
 
                 WHERE c.Estado <> 'CANCELADO' AND c.FechaCumplimiento IS NULL
@@ -532,14 +532,14 @@ class Contrato {
 
                     DATEDIFF(v.FechaLimitePago, CURDATE()) AS DiasRestantes
 
-                FROM Ventas v
-                INNER JOIN Contratos c
+                FROM ventas v
+                INNER JOIN contratos c
                 ON v.idContrato = c.idContrato
-                LEFT JOIN Colegios col
+                LEFT JOIN colegios col
                 ON c.idColegio = col.idColegio
                 LEFT JOIN (
                     SELECT idContrato, SUM(Monto) AS TotalPagado
-                    FROM Pago
+                    FROM pago
                     WHERE Estado = 1
                     GROUP BY idContrato
                 ) p ON p.idContrato = v.idContrato
@@ -568,12 +568,12 @@ class Contrato {
 
         $sql = "SELECT p.idPago,p.FechaPago,p.idContrato,COALESCE(col.NombreColegio, c.Evento) AS NombreColegio,mp.NombreMetodo,p.Monto
 
-                FROM Pago p
-                INNER JOIN Contratos c
+                FROM pago p
+                INNER JOIN contratos c
                 ON p.idContrato = c.idContrato
-                LEFT JOIN Colegios col
+                LEFT JOIN colegios col
                 ON c.idColegio = col.idColegio
-                INNER JOIN MetodoPago mp
+                INNER JOIN metodopago mp
                 ON p.idMetodoPago = mp.idMetodoPago
 
                 WHERE p.Estado = 1
@@ -602,8 +602,8 @@ class Contrato {
                         THEN p.Monto ELSE 0 END), 0) AS CobradoVigentes,
                     COALESCE(SUM(CASE WHEN v.Estado IN ('ANULADA', 'CANCELADA')
                         THEN p.Monto ELSE 0 END), 0) AS CobradoAnuladas
-                FROM Pago p
-                INNER JOIN Ventas v ON v.idContrato = p.idContrato
+                FROM pago p
+                INNER JOIN ventas v ON v.idContrato = p.idContrato
                 WHERE p.Estado = 1 AND p.FechaPago >= :inicio AND p.FechaPago < :fin";
 
         $consulta = $this->db->prepare($sql);
@@ -614,7 +614,7 @@ class Contrato {
     public function obtenerTotalEventosCumplidos($mes, $anio) {
         $inicio = sprintf('%04d-%02d-01', $anio, $mes);
         $fin = date('Y-m-d', strtotime($inicio . ' +1 month'));
-        $consulta = $this->db->prepare("SELECT COALESCE(SUM(MontoEvento), 0) FROM Contratos
+        $consulta = $this->db->prepare("SELECT COALESCE(SUM(MontoEvento), 0) FROM contratos
             WHERE idColegio IS NULL AND Estado = 'FINALIZADO'
               AND FechaCumplimiento >= :inicio AND FechaCumplimiento < :fin");
         $consulta->execute([':inicio' => $inicio, ':fin' => $fin]);
@@ -636,14 +636,14 @@ class Contrato {
                     -- Saldo pendiente de esas ventas
                     COALESCE(SUM(GREATEST(v.PrecioTotal - COALESCE(p.TotalPagado, 0),0)), 0) AS TotalPorCobrar
 
-                FROM Ventas v
+                FROM ventas v
 
-                INNER JOIN Contratos c
+                INNER JOIN contratos c
                 ON v.idContrato = c.idContrato
 
                 LEFT JOIN (
                     SELECT idContrato, SUM(Monto) AS TotalPagado
-                    FROM Pago
+                    FROM pago
                     WHERE Estado = 1
                     GROUP BY idContrato
                 ) p ON p.idContrato = v.idContrato

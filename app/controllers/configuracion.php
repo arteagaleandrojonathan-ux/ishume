@@ -98,7 +98,7 @@ class ConfiguracionController {
                         $_SESSION['aviso_configuracion'] = 'Modelo activado.';
                     } elseif ($accion === 'guardar' && ($modo === 'agregar' || $id)) {
                         foreach (['NombreMaterial', 'idCategoria', 'idTipoMarco', 'Color', 'NivelEducativo', 'Precio',
-                            'idProveedor', 'PrecioCompra', 'NombreCatalogo'] as $campo) {
+                            'idProveedor', 'NombreCatalogo'] as $campo) {
                             $datos[$campo] = $this->texto($_POST, $campo);
                         }
                         $datos['TamañoHorizontal'] = $this->texto($_POST, 'ancho');
@@ -182,13 +182,8 @@ class ConfiguracionController {
         if ($datos['idProveedor'] !== '' && !isset($proveedores[$datos['idProveedor']])) {
             throw new DomainException('Selecciona un proveedor activo.');
         }
-        foreach (['Precio', 'PrecioCompra'] as $campo) {
-            if (!preg_match('/^\d{1,8}(?:\.\d{1,2})?$/D', $datos[$campo])) {
-                throw new DomainException('El precio y el costo deben ser montos desde 0 con hasta dos decimales.');
-            }
-        }
-        if ($datos['idProveedor'] === '' && (float)$datos['PrecioCompra'] > 0) {
-            throw new DomainException('Selecciona un proveedor para guardar su costo de compra.');
+        if (!preg_match('/^\d{1,8}(?:\.\d{1,2})?$/D', $datos['Precio'])) {
+            throw new DomainException('Ingresa un precio de venta desde 0 con hasta dos decimales.');
         }
         if (mb_strlen($datos['NombreCatalogo']) > 150) {
             throw new DomainException('El nombre en el catálogo del proveedor admite hasta 150 caracteres.');

@@ -75,7 +75,7 @@ class ObsequiosController {
                 }
                 if ($cantidad >= $minPlaca) {
                     if ($grupo === '' && $respuestaPlaca === '' && $estado === 'PENDIENTE') {
-                        $grupo = 'FOTO_FIRMA';
+                        $grupo = null;
                     } elseif (!is_string($respuestaPlaca) || !is_string($grupo) || !isset($opcionesGrupo[$respuestaPlaca][$grupo])) {
                         throw new DomainException('Indica si el colegio quiere una placa y elige una opción.');
                     }

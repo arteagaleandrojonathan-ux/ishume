@@ -11,89 +11,6 @@ function prepararSolicitudCompra() {
             enlace.href = url.href;
         });
     });
-
-    const formulario = document.getElementById('formComprarSolicitud');
-    const boton = document.getElementById('registrarSolicitud');
-    if (!formulario || !boton) return;
-
-    const productos = formulario.querySelectorAll('tr[data-proveedor]');
-    const panel = document.getElementById('pagosSolicitud');
-    const plantilla = document.getElementById('plantillaPagoSolicitud');
-
-    function soles(centavos) {
-        return 'S/ ' + (centavos / 100).toFixed(2);
-    }
-
-    // Cada proveedor tiene su propio importe y confirmación de pago.
-    function mostrarPagos() {
-        const grupos = {};
-        productos.forEach(function (fila) {
-            const id = fila.dataset.proveedor;
-            const subtotal = Number(fila.dataset.subtotal);
-            const nombre = fila.querySelector('[data-nombre-proveedor]').textContent.trim();
-            grupos[id] ??= { nombre: nombre, total: 0, anuarios: 0 };
-            grupos[id].total += subtotal;
-            if (fila.dataset.anuario === '1') grupos[id].anuarios += subtotal;
-        });
-
-        Object.entries(grupos).forEach(function ([id, grupo]) {
-            const tarjeta = plantilla.content.firstElementChild.cloneNode(true);
-            const campo = {};
-            tarjeta.querySelectorAll('[data-campo]').forEach(function (control) {
-                const nombre = control.dataset.campo;
-                campo[nombre] = control;
-                control.name = 'pago[' + id + '][' + nombre + ']';
-            });
-
-            const cuadros = grupo.total - grupo.anuarios;
-            tarjeta.querySelector('legend').textContent = grupo.nombre;
-            tarjeta.querySelector('[data-resumen]').textContent =
-                'Cuadros ' + soles(cuadros) + ' · Anuarios ' + soles(grupo.anuarios);
-            campo.total.value = grupo.total;
-            campo.totalAnuarios.value = grupo.anuarios;
-            campo.abono.max = (grupo.anuarios / 100).toFixed(2);
-            tarjeta.querySelector('div[data-anuarios]').hidden = grupo.anuarios === 0;
-
-            function actualizarPago() {
-                const abono = Math.round(Number(campo.abono.value) * 100);
-                const aPagar = cuadros + abono;
-                const necesitaPago = aPagar > 0;
-                const necesitaMotivo = grupo.anuarios > 0 && abono === 0 && necesitaPago;
-                const usaYape = necesitaPago && campo.metodo.value === 'yape';
-
-                let errorAbono = '';
-                if (abono > grupo.anuarios) {
-                    errorAbono = 'El abono no puede superar ' + soles(grupo.anuarios) + '.';
-                } else if (!necesitaPago) {
-                    errorAbono = 'Ingresa un abono mayor a S/ 0.00.';
-                }
-                campo.abono.setCustomValidity(errorAbono);
-                tarjeta.querySelector('[data-pagado]').textContent = 'A pagar ahora ' + soles(aPagar);
-                tarjeta.querySelector('[data-motivo]').hidden = !necesitaMotivo;
-                campo.motivo.required = necesitaMotivo;
-                tarjeta.querySelector('[data-confirmacion]').hidden = !necesitaPago;
-                campo.metodo.required = necesitaPago;
-                campo.confirmado.required = necesitaPago;
-                tarjeta.querySelector('[data-seguridad]').hidden = !usaYape;
-                campo.seguridad.required = usaYape;
-                campo.seguridad.disabled = !usaYape;
-                tarjeta.querySelector('[data-yape-alexis]').hidden = !usaYape || id !== 'PRV-TEST';
-            }
-
-            function revisarConfirmacion() {
-                campo.confirmado.checked = false;
-                actualizarPago();
-            }
-
-            campo.abono.addEventListener('input', revisarConfirmacion);
-            campo.metodo.addEventListener('change', revisarConfirmacion);
-            actualizarPago();
-            panel.appendChild(tarjeta);
-        });
-        boton.disabled = false;
-    }
-
-    mostrarPagos();
 }
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -121,7 +38,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Actualizar el detalle cuando se puede conservar lo que está editando la administradora.
     function aplicarDetalle() {
-        if (!detallePendiente || borrador || detalle.querySelector('details[open]')) return;
+        if (!detallePendiente || borrador || detalle.querySelector('details[open]') ||
+            document.getElementById('panelPagoConsolidado')?.open) return;
         const nuevoDetalle = detallePendiente;
         detallePendiente = null;
         contenidoDetalle = nuevoDetalle.innerHTML;
@@ -202,34 +120,82 @@ function prepararPagoConsolidado() {
 
     const formulario = document.getElementById('formPagoConsolidado');
     const medio = document.getElementById('medioPagoConsolidado');
-    const total = document.getElementById('totalCotizadoConsolidado');
-    const monto = document.getElementById('montoPagoConsolidado');
-    const saldo = document.getElementById('saldoPagoConsolidado');
+    const cotizacionCuadros = document.getElementById('cotizacionCuadros');
+    const cotizacionAnuarios = document.getElementById('cotizacionAnuarios');
+    const cuadros = document.getElementById('totalCotizadoCuadros');
+    const anuarios = document.getElementById('totalCotizadoAnuarios');
+    const registroPago = document.getElementById('registroPagoConsolidado');
+    const pagoCuadros = document.getElementById('pagoCuadrosConsolidado');
+    const pagoAnuarios = document.getElementById('pagoAnuariosConsolidado');
+    const importePagoCuadros = document.getElementById('importePagoCuadrosConsolidado');
+    const filaSaldo = document.getElementById('filaSaldoConsolidado');
+    const botonRegistrar = formulario.querySelector('button[type="submit"]');
+    const abono = document.getElementById('abonoCotizadoAnuarios');
+    const motivo = document.getElementById('motivoAnuariosSinAbono');
+    const motivoTexto = document.getElementById('motivoCotizadoAnuarios');
+    const confirmacion = formulario.elements['pago[confirmado]'];
+    const errorCotizacion = document.getElementById('errorCotizacionConsolidada');
     const errorPago = document.getElementById('errorPagoConsolidado');
     const datosYape = document.getElementById('datosYapeConsolidado');
     const qr = document.getElementById('qrYapeConsolidado');
     const espacioQr = document.getElementById('espacioQrConsolidado');
-    let precioAnterior = '';
+    const centavos = campo => Math.round(Number(campo.value) * 100);
+    const soles = importe => 'S/ ' + (importe / 100).toFixed(2);
+    const importeValido = campo => campo.validity.valid && /^\d{1,8}(\.\d{1,2})?$/.test(campo.value);
 
+    // Los campos de pago aparecen solo con una cotización válida para cada tipo.
     function mostrarImportes() {
-        const totalCentavos = Math.round(Number(total.value) * 100);
-        const pagadoCentavos = Math.round(Number(monto.value) * 100);
-        const excedido = pagadoCentavos > totalCentavos && total.value !== '';
-        const mensaje = excedido ? 'El pago no puede superar el total cotizado.' : '';
-        monto.setCustomValidity(mensaje);
+        const camposCotizacion = [cuadros, anuarios].filter(campo => !campo.matches(':disabled'));
+        const importeCuadros = cotizacionCuadros.disabled ? 0 : centavos(cuadros);
+        const importeAnuarios = cotizacionAnuarios.disabled ? 0 : centavos(anuarios);
+        const total = importeCuadros + importeAnuarios;
+        let mensajeCotizacion = '';
+        if (camposCotizacion.some(campo => campo.validity.badInput || (campo.value !== '' && !importeValido(campo)))) {
+            mensajeCotizacion = 'Ingresa importes mayores a S/ 0.00 con hasta dos decimales.';
+        } else if (total > 9999999999) {
+            mensajeCotizacion = 'El total supera el máximo permitido por compra.';
+        }
+        const cotizacionCompleta = camposCotizacion.length > 0 && camposCotizacion.every(importeValido) && !mensajeCotizacion;
+        errorCotizacion.textContent = mensajeCotizacion;
+        errorCotizacion.hidden = !mensajeCotizacion;
+        registroPago.hidden = registroPago.disabled = !cotizacionCompleta;
+        botonRegistrar.hidden = botonRegistrar.disabled = !cotizacionCompleta;
+        if (!cotizacionCompleta) return;
+
+        const hayAnuarios = !cotizacionAnuarios.disabled;
+        const hayCuadros = !cotizacionCuadros.disabled;
+        importePagoCuadros.value = (importeCuadros / 100).toFixed(2);
+
+        const abonoAnuarios = hayAnuarios ? centavos(abono) : 0;
+        const necesitaMotivo = hayCuadros && hayAnuarios && abono.value !== '' && abonoAnuarios === 0;
+        motivo.hidden = !necesitaMotivo;
+        motivoTexto.disabled = !necesitaMotivo;
+        motivoTexto.required = necesitaMotivo;
+
+        abono.setCustomValidity('');
+        let mensaje = '';
+        if (hayAnuarios && abonoAnuarios > importeAnuarios) {
+            mensaje = 'El abono no puede superar el total de anuarios.';
+        } else if (hayAnuarios && (abono.validity.badInput || (abono.value !== '' && !importeValido(abono)))) {
+            mensaje = 'Ingresa un abono válido con hasta dos decimales.';
+        }
+        abono.setCustomValidity(mensaje);
         errorPago.textContent = mensaje;
-        errorPago.hidden = !excedido;
-        saldo.hidden = !total.value || !monto.value || excedido || pagadoCentavos <= 0;
-        saldo.textContent = 'Saldo pendiente S/ ' + ((totalCentavos - pagadoCentavos) / 100).toFixed(2);
+        errorPago.hidden = !mensaje;
+        const pagoValido = !hayAnuarios || importeValido(abono);
+        panel.querySelector('[data-total-cotizado]').textContent = soles(total);
+        panel.querySelector('[data-pago-cotizado]').textContent = pagoValido ? soles(importeCuadros + abonoAnuarios) : '—';
+        panel.querySelector('[data-saldo-cotizado]').textContent = pagoValido ? soles(importeAnuarios - abonoAnuarios) : '—';
     }
 
-    total.addEventListener('input', function () {
-        if (!monto.value || monto.value === precioAnterior) monto.value = total.value;
-        precioAnterior = total.value;
-        mostrarImportes();
+    [cuadros, anuarios, abono].forEach(function (campo) {
+        campo.addEventListener('input', function () {
+            confirmacion.checked = false;
+            mostrarImportes();
+        });
     });
-    monto.addEventListener('input', mostrarImportes);
     medio.addEventListener('change', function () {
+        confirmacion.checked = false;
         datosYape.hidden = medio.value !== 'yape';
         datosYape.disabled = datosYape.hidden;
     });
@@ -267,7 +233,13 @@ function prepararPagoConsolidado() {
         }
 
         formulario.reset();
-        precioAnterior = '';
+        cotizacionCuadros.hidden = cotizacionCuadros.disabled = bloque.dataset.cuadros !== '1';
+        cotizacionAnuarios.hidden = cotizacionAnuarios.disabled = bloque.dataset.anuarios !== '1';
+        pagoCuadros.hidden = pagoCuadros.disabled = cotizacionCuadros.disabled;
+        pagoAnuarios.hidden = pagoAnuarios.disabled = cotizacionAnuarios.disabled;
+        filaSaldo.hidden = cotizacionAnuarios.disabled;
+        abono.min = cotizacionCuadros.disabled ? '0.01' : '0';
+        abono.value = !cotizacionCuadros.disabled && !cotizacionAnuarios.disabled ? '0' : '';
         const campos = Array.from(contexto.querySelectorAll('input'), campo => campo.cloneNode());
         formulario.querySelector('[data-contexto-pago]').replaceChildren(...campos);
         formulario.elements.proveedor.value = bloque.dataset.bloqueProveedor;
@@ -281,10 +253,11 @@ function prepararPagoConsolidado() {
         medio.dispatchEvent(new Event('change'));
         mostrarImportes();
         panel.showModal();
+        panel.scrollTop = 0;
     });
 
     panel.querySelector('[data-cerrar-pago]').addEventListener('click', function () { panel.close(); });
     formulario.addEventListener('submit', function () {
-        formulario.querySelector('button[type="submit"]').disabled = true;
+        botonRegistrar.disabled = true;
     });
 }

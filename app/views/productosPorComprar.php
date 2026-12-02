@@ -48,8 +48,18 @@ $url = 'index.php?opcion=productosPorComprar';
                         <span><?= $esc(trim($solicitud['Nombre'] . ' ' . ($solicitud['Apellidos'] ?? ''))) ?></span>
                         <small class="meta-bandeja">
                             <span><?= $esc($codigo($id)) ?></span>
-                            <?php if ($solicitud['EsAdicional']): ?><span>Pedido adicional</span><?php endif; ?>
+                            <?php if ($solicitud['idVenta']): ?><span><?= $esc($solicitud['idVenta']) ?></span><?php endif; ?>
                         </small>
+                        <?php if ($solicitud['EsAdicional'] || $pestana !== 'solicitudes'): ?>
+                            <div class="d-flex flex-wrap gap-1">
+                                <span class="badge <?= $solicitud['EsAdicional'] ? 'text-bg-warning' : 'text-bg-light' ?>">
+                                    <?= $solicitud['EsAdicional'] ? 'Pedido adicional' : 'Pedido original' ?>
+                                </span>
+                                <?php if (!empty($solicitud['AdicionalesIncluidos'])): ?>
+                                    <span class="badge text-bg-light">+<?= (int)$solicitud['AdicionalesIncluidos'] ?> adicionales</span>
+                                <?php endif; ?>
+                            </div>
+                        <?php endif; ?>
                     </a>
                 <?php endforeach; ?>
             </nav>
@@ -59,22 +69,26 @@ $url = 'index.php?opcion=productosPorComprar';
         <div class="detalle-solicitudes" data-solicitud="<?= $seleccionada ? (int)$idSeleccionado : '' ?>">
         <?php if ($seleccionada): ?>
             <?php
-            $idsCompra = array_filter(array_column($comprasPorSolicitud[$idSeleccionado] ?? [], 'idCompra'));
+            $idsCompra = array_unique(array_filter(array_column($seleccionada['Compras'], 'idCompra')));
             $esSolicitudNueva = $pestana === 'solicitudes';
             $esperaVenta = $pestana === 'pendientes' && !$idsCompra && !$ventaPagada && !$loteSeleccionado;
-            $puedePagar = $pestana === 'pendientes' && !$idsCompra && $ventaPagada;
-            $mostrarCostos = $puedePagar || $idsCompra || $loteSeleccionado;
+            $puedeCostear = $pestana === 'pendientes' && $ventaConProductos && !$idsCompra && !$loteSeleccionado;
+            $mostrarProveedor = $puedeCostear || $idsCompra || $loteSeleccionado;
+            $mostrarCostos = (bool)$idsCompra;
             $puedeCancelar = $esSolicitudNueva || ($esperaVenta && !$seleccionada['idContrato']);
             $totalPedido = 0;
-            $faltanProveedores = false;
-            $faltanCostos = false;
-            $faltanNombres = false;
             ?>
             <section class="tarjeta-solicitud">
                 <header class="cabecera-pedido">
                     <h2><?= $esc($seleccionada['Colegio'] ?? 'Institución') ?></h2>
                     <span class="codigo-pedido" aria-label="Código de solicitud"><?= $esc($codigo($idSeleccionado)) ?></span>
-                    <?php if ($seleccionada['EsAdicional']): ?><span class="badge text-bg-light">Pedido adicional</span><?php endif; ?>
+                    <?php if ($seleccionada['idVenta']): ?>
+                        <a class="link-secondary small" href="index.php?opcion=detalleVenta&amp;idVenta=<?= urlencode($seleccionada['idVenta']) ?>"><?= $esc($seleccionada['idVenta']) ?></a>
+                    <?php endif; ?>
+                    <?php if ($seleccionada['EsAdicional']): ?><span class="badge text-bg-warning">Pedido adicional</span><?php endif; ?>
+                    <?php if (!empty($seleccionada['AdicionalesIncluidos'])): ?>
+                        <span class="badge text-bg-light">Incluye <?= (int)$seleccionada['AdicionalesIncluidos'] ?> adicionales</span>
+                    <?php endif; ?>
                 </header>
                 <p class="datos-pedido">
                     <span><strong>Representante:</strong> <?= $esc(trim($seleccionada['Nombre'] . ' ' . ($seleccionada['Apellidos'] ?? ''))) ?></span>
@@ -97,14 +111,14 @@ $url = 'index.php?opcion=productosPorComprar';
                     <input type="hidden" name="token" value="<?= $esc($_SESSION['token_gestion_catalogo']) ?>">
                     <input type="hidden" name="idSolicitud" value="<?= $idSeleccionado ?>">
 
-                    <div class="preparacion-solicitud<?= $puedePagar ? ' con-pago' : '' ?>">
+                    <div class="preparacion-solicitud">
                         <div class="detalle-pedido-solicitud">
                             <div class="tabla-solicitudes-scroll">
                                 <table aria-label="Productos solicitados">
                                     <thead>
                                         <tr>
                                             <th>Producto</th>
-                                            <?php if ($mostrarCostos): ?><th>Proveedor</th><?php endif; ?>
+                                            <?php if ($mostrarProveedor): ?><th>Proveedor</th><?php endif; ?>
                                             <th>Unid.</th>
                                             <?php if ($mostrarCostos): ?>
                                                 <th class="importe-solicitud">Costo unit.</th>
@@ -123,21 +137,19 @@ $url = 'index.php?opcion=productosPorComprar';
                                             $nombreProveedor = $nombresProveedores[$idProveedor] ?? '';
                                             $proveedorPendiente = $nombreProveedor === '' && !$idsCompra;
                                             $nombreCatalogo = $producto['NombreProveedorProducto'] ?? '';
-                                            $faltanProveedores = $faltanProveedores || $proveedorPendiente;
-                                            $faltanCostos = $faltanCostos || $precio <= 0;
-                                            $faltanNombres = $faltanNombres || !$nombreCatalogo;
                                             ?>
-                                            <tr data-proveedor="<?= $esc($nombreProveedor !== '' ? $idProveedor : '') ?>"
-                                                data-subtotal="<?= (int)round($subtotal * 100) ?>"
-                                                data-anuario="<?= (int)(($producto['idCategoria'] ?? '') === 'CAT-001') ?>">
+                                            <tr>
                                                 <td>
                                                     <strong><?= $esc($producto['NombreProducto']) ?></strong>
                                                     <small><?= $esc($producto['idModelo']) ?></small>
+                                                    <?php if (!empty($producto['OrigenAdicional'])): ?>
+                                                        <span class="badge text-bg-warning">Adicional</span>
+                                                    <?php endif; ?>
                                                 </td>
-                                                <?php if ($mostrarCostos): ?>
+                                                <?php if ($mostrarProveedor): ?>
                                                 <td data-etiqueta="Proveedor">
                                                     <?php if ($proveedorPendiente): ?>
-                                                        <?php if ($puedePagar): ?>
+                                                        <?php if ($puedeCostear): ?>
                                                             <a class="badge text-bg-warning" target="_blank" rel="noopener"
                                                                 href="index.php?opcion=configuracion&amp;modo=actualizar&amp;modelo=<?= urlencode($producto['idModelo']) ?>">Asignar proveedor</a>
                                                         <?php else: ?>
@@ -147,7 +159,7 @@ $url = 'index.php?opcion=productosPorComprar';
                                                         <span data-nombre-proveedor><?= $esc($nombreProveedor ?: $idProveedor) ?></span>
                                                         <?php if ($nombreCatalogo): ?>
                                                             <small><?= $esc($nombreCatalogo) ?></small>
-                                                        <?php elseif ($puedePagar): ?>
+                                                        <?php elseif ($puedeCostear): ?>
                                                             <a class="badge text-bg-warning" target="_blank" rel="noopener"
                                                                 href="index.php?opcion=configuracion&amp;modo=actualizar&amp;modelo=<?= urlencode($producto['idModelo']) ?>">Completar nombre de catálogo</a>
                                                         <?php endif; ?>
@@ -168,27 +180,6 @@ $url = 'index.php?opcion=productosPorComprar';
                                 <p class="total-solicitud"><?= $loteSeleccionado && $pestana === 'pendientes' ? 'Total registrado' : 'Total del pedido' ?> <strong><?= $soles($totalPedido) ?></strong></p>
                             <?php endif; ?>
                         </div>
-
-                        <?php if ($puedePagar): ?>
-                            <section class="pago-pedido-solicitud">
-                                <h3>Pago por proveedor</h3>
-                                <?php if ($faltanProveedores): ?>
-                                    <div class="alert alert-warning py-2">Asigna el proveedor de los modelos marcados antes de registrar la compra.</div>
-                                <?php endif; ?>
-                                <?php if ($faltanCostos): ?>
-                                    <div class="alert alert-warning py-2">Configura los costos de compra de los productos con importe S/ 0.00 antes de pagar.</div>
-                                <?php endif; ?>
-                                <?php if ($faltanNombres): ?>
-                                    <div class="alert alert-warning py-2">Completa los nombres del catálogo del proveedor antes de pagar.</div>
-                                <?php endif; ?>
-                                <?php if (!$seleccionada['productos']): ?>
-                                    <p>La venta no tiene productos para pedir.</p>
-                                <?php elseif (!$faltanProveedores && !$faltanCostos && !$faltanNombres): ?>
-                                    <div id="pagosSolicitud"></div>
-                                    <button class="btn btn-sm accion-ishume btn-ishume" id="registrarSolicitud" name="estado" value="REGISTRAR_PAGOS" disabled>Registrar pagos</button>
-                                <?php endif; ?>
-                            </section>
-                        <?php endif; ?>
                     </div>
 
                     <?php if ($puedeCancelar): ?>
@@ -235,21 +226,26 @@ $url = 'index.php?opcion=productosPorComprar';
                     <?php endif; ?>
                 <?php endif; ?>
 
-                <?php if ($loteSeleccionado): ?>
+                <?php if ($loteSeleccionado && !$loteNormal): ?>
                     <a class="btn btn-sm accion-ishume btn-neutro-ishume"
                         href="index.php?opcion=compraConsolidada&amp;lote=<?= urlencode($loteSeleccionado) ?>">Ver compra consolidada</a>
                 <?php endif; ?>
 
-                <?php if ($mensajes || $ventaPagada): ?>
+                <?php if ($mensajes || $cotizarSolicitud): ?>
                     <section id="mensajesProveedores" class="mensajes-proveedores" aria-labelledby="titulo-mensajes-proveedores">
-                        <h3 id="titulo-mensajes-proveedores"><?= $ventaPagada ? 'Relaciones para proveedores' : 'Enviar mensaje al proveedor' ?></h3>
-                        <?php if (!$mensajes): ?>
-                            <p>Asigna un proveedor a los modelos de la venta.</p>
-                        <?php else: ?>
-                            <p><?= $ventaPagada ? 'Descarga la relación y adjúntala al chat del proveedor para confirmar disponibilidad.' : 'Confirma cada envío al volver de WhatsApp.' ?></p>
-                            <?php if ($ventaPagada): ?>
-                                <?php $idsPedidoProveedor = [$idSeleccionado]; require __DIR__ . '/formPedidoProveedor.php'; ?>
-                            <?php endif; ?>
+                        <h3 id="titulo-mensajes-proveedores"><?= $cotizarSolicitud ? 'Cotización y pago por proveedor' : 'Enviar mensaje al proveedor' ?></h3>
+                        <?php if ($errorCotizacion): ?>
+                            <p class="alert alert-warning py-2" role="alert"><?= $esc($errorCotizacion) ?></p>
+                        <?php endif; ?>
+                        <?php if ($cotizarSolicitud && $mensajes): ?>
+                            <p>Adjunta el PDF en WhatsApp. Registra el pago cuando el proveedor confirme su cotización.</p>
+                            <?php
+                            $idsPedidoProveedor = [$idSeleccionado];
+                            $solicitudPagoNormal = $idSeleccionado;
+                            require __DIR__ . '/formPedidoProveedor.php';
+                            ?>
+                        <?php elseif ($mensajes): ?>
+                            <p>Confirma cada envío al volver de WhatsApp.</p>
                         <?php endif; ?>
                         <?php require __DIR__ . '/avisosProveedores.php'; ?>
                     </section>
@@ -261,4 +257,4 @@ $url = 'index.php?opcion=productosPorComprar';
 
 </section>
 
-<?php require __DIR__ . '/pagoSolicitud.php'; ?>
+<?php if (($_GET['actualizar'] ?? '') !== 'bandeja') require __DIR__ . '/pagoConsolidado.php'; ?>

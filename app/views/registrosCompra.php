@@ -1,4 +1,6 @@
 <?php
+$solesCompra = static fn($monto) => $monto === null ? '—' : 'S/ ' . number_format($monto, 2);
+
 /* Mostrar los productos cancelados en el historial de la compra. */
 $pintarCancelados = function (array $items) {
     if (empty($items)) { return; }
@@ -161,9 +163,9 @@ $pintarCancelados = function (array $items) {
 
 
                                 <td>
-                                    <?php if ($compra['Estado'] && $compra['MontoPagadoInicial'] !== null && (float)$compra['MontoPagadoInicial'] < (float)$compra['TotalCompra']): ?>
+                                    <?php if ($compra['resumenPago']['saldo'] > 0): ?>
                                         <span class="badge text-bg-warning">Pago pendiente</span>
-                                    <?php elseif ($compra['Estado'] && (float)$compra['MontoPagadoInicial'] > 0): ?>
+                                    <?php elseif ($compra['resumenPago']['saldo'] === 0.0 && $compra['resumenPago']['pagado'] > 0): ?>
                                         <span class="estado-compra activa">Pagada</span>
                                     <?php elseif ($compra['Estado']): ?>
                                         <span class="estado-compra activa">Activa</span>
@@ -178,7 +180,7 @@ $pintarCancelados = function (array $items) {
 
                                 <td>
                                     <div>
-                                        <a href="?opcion=registrosCompra&detalle=<?= urlencode($compra['idCompra']) ?>"
+                                        <a href="<?= htmlspecialchars($urlRegistros) ?>&amp;detalle=<?= urlencode($compra['idCompra']) ?>"
                                         class="boton-detalle-compra btn btn-sm accion-ishume btn-neutro-ishume">
                                         Ver detalle
                                         </a>
@@ -202,171 +204,155 @@ $pintarCancelados = function (array $items) {
             </table>
         </div>
 
+        <?php if ($avisoAbono && !$DetalleCompra): ?>
+            <p class="alert alert-<?= htmlspecialchars($avisoAbono[0]) ?>" role="status"><?= htmlspecialchars($avisoAbono[1]) ?></p>
+        <?php endif; ?>
+
         <?php if (!empty($DetalleCompra)): ?>
+            <?php
+            $cabeceraCompra = $DetalleCompra[0];
+            $vigentesDetalle = array_filter($DetalleCompra, fn($linea) => (int)$linea['EstadoDetalle'] === 1);
+            $canceladosDetalle = array_filter($DetalleCompra, fn($linea) => (int)$linea['EstadoDetalle'] !== 1);
+            ?>
             <div class="detalle-overlay">
-                <div class="detalle-compra-panel subpanel-ishume">
-                    <header class="cabecera-subpanel d-flex flex-wrap align-items-center justify-content-between gap-2">
-                        <h2 class="mb-0">Detalle de compra</h2>
-                        <a href="index.php?opcion=registrosCompra" class="btn btn-sm accion-ishume btn-neutro-ishume accion-volver">
-                            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>Volver</span>
-                        </a>
+                <section class="detalle-compra-panel subpanel-ishume" aria-labelledby="tituloDetalleCompra">
+                    <header class="cabecera-subpanel detalle-compra-cabecera d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div>
+                            <h2 class="mb-1" id="tituloDetalleCompra">Detalle de compra</h2>
+                            <span class="small text-body-secondary"><?= htmlspecialchars($cabeceraCompra['idCompra']) ?></span>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <?php if ($resumenDetalle['saldo'] > 0): ?>
+                                <button type="button" class="btn btn-sm accion-ishume btn-ishume" id="abrirAbonoCompra" aria-haspopup="dialog">Registrar abono</button>
+                            <?php endif; ?>
+                            <a href="<?= htmlspecialchars($urlRegistros) ?>" class="btn btn-sm accion-ishume btn-neutro-ishume accion-volver">
+                                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>Volver</span>
+                            </a>
+                        </div>
                     </header>
-                            <div class="informacion-compra">
 
-                                <div class="dato-compra">
-                                    <span>ID Compra</span>
-                                    <strong><?= htmlspecialchars($DetalleCompra[0]['idCompra']) ?></strong>
-                                </div>
-                                <div class="dato-compra">
-                                    <span>Proveedor</span>
-                                    <strong><?= htmlspecialchars($DetalleCompra[0]['RazonSocial']) ?></strong>
-                                </div>
-                                <div class="dato-compra">
-                                    <span>Fecha</span>
-                                    <strong><?= date('d/m/y', strtotime($DetalleCompra[0]['FechaCompra'])) ?></strong>
-                                </div>
-                                <div class="dato-compra">
-                                    <span>Hora</span>
-                                    <strong><?= date('H:i:s', strtotime($DetalleCompra[0]['FechaCompra'])) ?></strong>
-                                </div>
-                                <div class="dato-compra">
-                                    <span>Método de pago</span>
-                                    <strong>
-                                        <?php if (($DetalleCompra[0]['MetodoPago'] ?? '') === 'yape'): ?>
-                                            Yape
-                                        <?php elseif (($DetalleCompra[0]['MetodoPago'] ?? '') === 'transferencia'): ?>
-                                            Transferencia bancaria
-                                        <?php elseif (($DetalleCompra[0]['MetodoPago'] ?? '') === 'efectivo'): ?>
-                                            Efectivo
-                                        <?php elseif (isset($DetalleCompra[0]['MontoPagadoInicial']) && (float)$DetalleCompra[0]['MontoPagadoInicial'] === 0.0): ?>
-                                            Sin pago inicial
-                                        <?php else: ?>
-                                            Sin registrar
-                                        <?php endif; ?>
-                                    </strong>
-                                </div>
-                                <?php if (isset($DetalleCompra[0]['MontoPagadoInicial'])): ?>
-                                    <div class="dato-compra">
-                                        <span>Pagado al registrar</span>
-                                        <strong>S/ <?= number_format((float)$DetalleCompra[0]['MontoPagadoInicial'], 2) ?></strong>
-                                    </div>
-                                    <div class="dato-compra">
-                                        <span>Saldo pendiente</span>
-                                        <strong>S/ <?= number_format(max(0, (float)$DetalleCompra[0]['TotalCompra'] - (float)$DetalleCompra[0]['MontoPagadoInicial']), 2) ?></strong>
-                                    </div>
-                                    <?php if (!empty($DetalleCompra[0]['MotivoSinAbono'])): ?>
-                                        <div class="dato-compra">
-                                            <span>Motivo sin abono de anuarios</span>
-                                            <p><?= htmlspecialchars($DetalleCompra[0]['MotivoSinAbono']) ?></p>
-                                        </div>
-                                    <?php endif; ?>
-                                <?php endif; ?>
-                                <div class="dato-compra">
-                                    <span>Observaciones</span>
-                                    <p> <?= !empty($DetalleCompra[0]['Observacion'])
-                                    ? htmlspecialchars($DetalleCompra[0]['Observacion'])
-                                    : 'Sin observación' ?> </p>
-                                </div>
+                    <div class="detalle-compra-contenido">
+                        <?php if ($avisoAbono): ?>
+                            <p class="alert alert-<?= htmlspecialchars($avisoAbono[0]) ?> py-2 mb-3" role="status"><?= htmlspecialchars($avisoAbono[1]) ?></p>
+                        <?php endif; ?>
+
+                        <?php if (!(int)$cabeceraCompra['Estado']): ?>
+                            <div class="banner-anulada">Esta compra fue anulada por completo.</div>
+                        <?php endif; ?>
+
+                        <div class="importes-detalle-compra" aria-label="Importes de la compra">
+                            <div><span>Total de la compra</span><strong><?= $solesCompra($resumenDetalle['total']) ?></strong></div>
+                            <div><span>Pagado</span><strong><?= $solesCompra($resumenDetalle['pagado']) ?></strong></div>
+                            <div class="saldo-detalle-compra"><span>Saldo pendiente</span><strong><?= $solesCompra($resumenDetalle['saldo']) ?></strong></div>
+                        </div>
+
+                        <dl class="datos-detalle-compra">
+                            <div>
+                                <dt>Proveedor</dt>
+                                <dd><?= htmlspecialchars($cabeceraCompra['RazonSocial']) ?></dd>
                             </div>
+                            <div>
+                                <dt>Fecha de compra</dt>
+                                <dd><?= date('d/m/Y H:i', strtotime($cabeceraCompra['FechaCompra'])) ?></dd>
+                            </div>
+                            <?php if (!empty($cabeceraCompra['Observacion'])): ?>
+                                <div class="nota-detalle-compra">
+                                    <dt>Observaciones</dt>
+                                    <dd><?= htmlspecialchars($cabeceraCompra['Observacion']) ?></dd>
+                                </div>
+                            <?php endif; ?>
+                            <?php if (!empty($cabeceraCompra['MotivoSinAbono'])): ?>
+                                <div class="nota-detalle-compra">
+                                    <dt>Motivo sin abono de anuarios</dt>
+                                    <dd><?= htmlspecialchars($cabeceraCompra['MotivoSinAbono']) ?></dd>
+                                </div>
+                            <?php endif; ?>
+                        </dl>
 
-                                <?php
-                                    $vigentesDetalle = array_filter($DetalleCompra, function ($l) { return (int) $l['EstadoDetalle'] === 1; });
-                                    $canceladosDetalle = array_filter($DetalleCompra, function ($l) { return (int) $l['EstadoDetalle'] !== 1; });
-                                ?>
-                                <!--  Importe original -->
-                                  <?php
-                                    $totalOriginal = 0;
+                        <section class="mb-3" aria-labelledby="tituloHistorialAbonos">
+                            <h3 class="titulo-bloque mb-2" id="tituloHistorialAbonos">Historial de pagos</h3>
+                            <?php if ($resumenDetalle['pagado'] > 0): ?>
+                                <div class="table-responsive">
+                                    <table class="table table-sm align-middle mb-0 detalle-tabla-compra">
+                                        <thead class="table-light">
+                                            <tr><th scope="col">Fecha</th><th scope="col">Concepto</th><th scope="col">Método</th><th scope="col" class="text-end">Importe</th></tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php if ($cabeceraCompra['MontoPagadoInicial'] > 0): ?>
+                                                <tr>
+                                                    <td><?= date('d/m/Y H:i', strtotime($cabeceraCompra['FechaCompra'])) ?></td>
+                                                    <td>Pago inicial</td>
+                                                    <td><?= $metodosAbono[$cabeceraCompra['MetodoPago']] ?? 'Sin registrar' ?></td>
+                                                    <td class="text-end text-nowrap"><?= $solesCompra((float)$cabeceraCompra['MontoPagadoInicial']) ?></td>
+                                                </tr>
+                                            <?php endif; ?>
+                                            <?php foreach ($abonosCompra as $abono): ?>
+                                                <tr>
+                                                    <td><?= date('d/m/Y H:i', strtotime($abono['FechaAbono'])) ?></td>
+                                                    <td>Abono</td>
+                                                    <td><?= $metodosAbono[$abono['MetodoPago']] ?></td>
+                                                    <td class="text-end text-nowrap"><?= $solesCompra((float)$abono['Monto']) ?></td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            <?php else: ?>
+                                <p class="small text-body-secondary mb-0">No hay pagos registrados para esta compra.</p>
+                            <?php endif; ?>
+                        </section>
 
-                                    foreach ($DetalleCompra as $detalle) {
-                                        $totalOriginal += (float) $detalle['SubTotal'];
-                                    }
+                        <?php if ($vigentesDetalle): ?>
+                            <section aria-labelledby="tituloProductosCompra">
+                                <h3 class="titulo-bloque mb-2" id="tituloProductosCompra">Productos vigentes</h3>
+                                <div class="table-responsive">
+                                    <table class="table table-sm align-middle mb-0 detalle-tabla-compra">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th scope="col">Producto</th>
+                                                <th scope="col" class="text-end">Cant.</th>
+                                                <th scope="col" class="text-end">Costo unit.</th>
+                                                <th scope="col" class="text-end">Subtotal</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php foreach ($vigentesDetalle as $linea): ?>
+                                                <tr>
+                                                    <td class="text-break"><?= htmlspecialchars($linea['NombreMaterial']) ?></td>
+                                                    <td class="text-end"><?= (int)$linea['Cantidad'] ?></td>
+                                                    <td class="text-end text-nowrap"><?= $solesCompra((float)$linea['PrecioCompra']) ?></td>
+                                                    <td class="text-end text-nowrap fw-semibold"><?= $solesCompra((float)$linea['SubTotal']) ?></td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </section>
+                        <?php endif; ?>
 
-                                    // Importe anulado
-                                    $totalAnulado = 0;
-
-                                    foreach ($canceladosDetalle as $detalle) {
-                                        $totalAnulado += (float) $detalle['SubTotal'];
-                                    }
-
-                                    // Importe vigente
-                                    $totalVigente = 0;
-
-                                    foreach ($vigentesDetalle as $detalle) {
-                                        $totalVigente += (float) $detalle['SubTotal'];
-                                    }
-                                  ?>
-
-                                <?php if (!(int) $DetalleCompra[0]['Estado']): ?>
-                                    <div class="banner-anulada">
-                                        ✕ Esta compra fue anulada por completo.
-                                    </div>
-                                <?php endif; ?>
-
+                        <?php if ($canceladosDetalle): ?>
+                            <div class="mt-3">
                                 <?php $pintarCancelados(array_values($canceladosDetalle)); ?>
-
-                                <div class="productos-detalle-compra">
-                                    
-                                    <?php if (!empty($vigentesDetalle)): ?>
-                                        <h3 class="titulo-bloque">Productos vigentes</h3>
-                                    <?php endif; ?>
-
-                         
-
-                                    <?php foreach($vigentesDetalle as $detalle): ?>
-                                        <div class="producto-detalle">
-
-                                            <div class="producto-detalle-nombre">
-                                                <span>Producto</span>
-                                                <strong> <?=  htmlspecialchars($detalle['NombreMaterial']) ?> </strong>                                                
-                                            </div>
-
-                                            <div class="producto-detalle-datos">
-                                                <div>
-                                                    <span>Cantidad</span>
-                                                    <strong> <?=  htmlspecialchars($detalle['Cantidad']) ?> </strong>
-                                                </div>
-                                                    
-                                                <div>
-                                                    <span>Precio de compra</span>
-                                                    <strong> S/ <?=  number_format((float)$detalle['PrecioCompra'], 2) ?>  </strong>
-                                                </div>
-
-                                                <div>
-                                                    <span>SubTotal</span>
-                                                    <strong>S/ <?=  number_format((float)$detalle['SubTotal'], 2) ?>  </strong>
-                                                </div>
-
-                                            </div>
-                                        </div>
-                                    <?php endforeach; ?> 
-                                </div>    
-                                    
-
                                 <div class="resumen-total-compra">
                                     <div>
-                                        <span>Importe Original</span>
-                                        <strong>
-                                            S/ <?= number_format((float)$totalOriginal, 2) ?>
-                                        </strong>
+                                        <span>Importe original</span>
+                                        <strong><?= $solesCompra((float)$cabeceraCompra['TotalVigente'] + (float)$cabeceraCompra['TotalAnulado']) ?></strong>
                                     </div>
                                     <div>
-                                        <span>Importe anulados</span>
-                                        <strong class="importe-anulado">
-                                            S/ <?= number_format($totalAnulado, 2) ?>
-                                        </strong>
+                                        <span>Importe anulado</span>
+                                        <strong class="importe-anulado"><?= $solesCompra((float)$cabeceraCompra['TotalAnulado']) ?></strong>
                                     </div>
-                                    <div class ="total-vigente">
+                                    <div class="total-vigente">
                                         <span>Importe vigente</span>
-                                        <strong>
-                                            S/ <?= number_format((float)$totalVigente, 2) ?>
-                                        </strong>
+                                        <strong><?= $solesCompra((float)$cabeceraCompra['TotalVigente']) ?></strong>
                                     </div>
-                                    
                                 </div>
-
-                </div>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                </section>
             </div>
-
+            <?php if ($resumenDetalle['saldo'] > 0) require __DIR__ . '/abonoCompra.php'; ?>
         <?php endif; ?>
 
      </div>

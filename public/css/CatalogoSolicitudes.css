@@ -100,10 +100,6 @@
     margin-bottom: 3px;
 }
 
-.grupo-pago-solicitud legend {
-    font-size: .9375rem;
-}
-
 .mesa-solicitudes {
     display: grid;
     grid-template-columns: minmax(200px, 265px) minmax(0, 1fr);
@@ -162,6 +158,27 @@
 
 #resumenConsolidado[aria-busy="true"] {
     opacity: .65;
+}
+
+/* ---------- Importes del pago al proveedor ---------- */
+
+#panelPagoConsolidado {
+    width: min(490px, calc(100% - 28px));
+}
+
+#panelPagoConsolidado [hidden] {
+    display: none;
+}
+
+.fila-importe-proveedor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(105px, 39%);
+    align-items: center;
+    gap: 10px;
+}
+
+#panelPagoConsolidado .fila-importe-proveedor label {
+    margin-bottom: 0;
 }
 
 .lista-pedidos {
@@ -235,48 +252,6 @@
     padding: 10px;
     background: #f6f2ed;
     color: #211a15;
-}
-
-.grupo-pago-solicitud {
-    min-width: 0;
-    padding: 12px;
-    margin: 8px 0 12px;
-    border: 1px solid #e6dcd1;
-    border-radius: 8px;
-    background: #fcfaf7;
-}
-
-.grupo-pago-solicitud legend {
-    padding: 0 6px;
-    font-weight: 700;
-}
-
-.grupo-pago-solicitud label {
-    display: block;
-    margin-bottom: 8px;
-}
-
-.grupo-pago-solicitud [hidden] {
-    display: none;
-}
-
-.grupo-pago-solicitud input:not([type="checkbox"]):not([type="hidden"]),
-.grupo-pago-solicitud select,
-.grupo-pago-solicitud textarea {
-    display: block;
-    box-sizing: border-box;
-    max-width: 100%;
-    margin-top: 4px;
-    padding: 7px;
-    border: 1px solid #d9cbbd;
-    border-radius: 5px;
-    background: #fff;
-    font: inherit;
-}
-
-.grupo-pago-solicitud textarea {
-    width: 100%;
-    resize: vertical;
 }
 
 .preparacion-solicitud > div {
@@ -373,20 +348,6 @@
 @media (min-width: 1280px) {
     .mesa-solicitudes {
         grid-template-columns: 215px minmax(0, 1fr);
-    }
-}
-
-@media (min-width: 1450px) {
-    .preparacion-solicitud.con-pago {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 255px;
-        align-items: start;
-        gap: 14px;
-    }
-
-    .pago-pedido-solicitud {
-        padding-left: 12px;
-        border-left: 1px solid #e6dcd1;
     }
 }
 

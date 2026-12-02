@@ -282,195 +282,127 @@
 }
 
 
-/* ==================================================
-   FONDO OSCURO DEL DETALLE
-================================================== */
-
+/* Detalle de compra centrado en el espacio disponible junto al menú. */
 .detalle-overlay {
     position: fixed;
-
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-
-    display: flex;
-    
-    align-items: flex-start;   /* antes: center (cortaba la parte de arriba) */
-    justify-content: center;
-
-    padding: 20px;
-
-    box-sizing: border-box;
-
-    background-color: rgba(0, 0, 0, 0.45);
-
+    inset: 0;
     z-index: 9999;
-
-    overflow-y: auto;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    padding: 16px 16px 16px calc(var(--ancho-menu-lateral) + 16px);
+    background: rgb(0 0 0 / 45%);
 }
-
-
-/* ==================================================
-   PANEL DETALLE
-================================================== */
 
 .detalle-compra-panel {
-    width: 100%;
-    max-width: 850px;
-    margin: auto;              /* centra el panel sin cortar su parte superior */
-    transform: translateX(80px);
-    box-sizing: border-box;
-    padding: 30px;
+    --espacio-detalle-compra: clamp(12px, 2vw, 24px);
 
-    background-color: #FFFFFF;
-
-    border: 1px solid #E2E2E2;
-
-    border-radius: 12px;
-
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
-}
-
-
-/* ==================================================
-   CABECERA DEL DETALLE
-================================================== */
-
-/* ==================================================
-   INFORMACIÓN GENERAL DE LA COMPRA
-================================================== */
-
-.informacion-compra {
-    display: grid;
-
-    grid-template-columns: repeat(4, 1fr);
-
-    gap: 10px;
-    margin-top: 25px;
-    margin-bottom: 25px;
-}
-
-.dato-compra {
-    padding: 12px;
-
-    background-color: #F5F3EF;
-
-    border: 1px solid #E2E2E2;
-
-    border-radius: 7px;
-}
-
-.dato-compra span {
-    display: block;
-
-    margin-bottom: 5px;
-
-    font-size: 11px;
-
-    color: #777;
-}
-
-.dato-compra strong {
-    display: block;
-
-    font-size: 13px;
-
-    color: #171717;
-
-    word-break: break-word;
-}
-
-
-/* ==================================================
-   LISTA DE PRODUCTOS
-================================================== */
-
-.productos-detalle-compra {
-    width: 100%;
-}
-
-
-/* ==================================================
-   REGISTRO DE CADA PRODUCTO
-================================================== */
-
-.producto-detalle {
-    width: 100%;
-
-    box-sizing: border-box;
-
-    padding: 18px 0;
-
-    border-top: 1px solid #E2E2E2;
-}
-
-
-/* ==================================================
-   NOMBRE DEL PRODUCTO
-================================================== */
-
-.producto-detalle-nombre {
-    margin-bottom: 15px;
-}
-
-.producto-detalle-nombre span {
-    display: block;
-
-    margin-bottom: 5px;
-
-    font-size: 11px;
-
-    color: #777;
-}
-
-.producto-detalle-nombre strong {
-    display: block;
-
-    font-size: 15px;
-
-    font-weight: 600;
-
-    color: #171717;
-}
-
-
-/* ==================================================
-   DATOS DEL PRODUCTO
-================================================== */
-
-.producto-detalle-datos {
-    display: grid;
-
-    grid-template-columns: repeat(3, 1fr);
-
-    gap: 20px;
-}
-
-.producto-detalle-datos div {
     display: flex;
-
     flex-direction: column;
+    width: min(850px, 100%);
+    max-height: 100%;
+    overflow: hidden;
+    background: #fff;
+}
 
+.detalle-compra-panel .detalle-compra-cabecera {
+    flex: none;
+    padding: 14px var(--espacio-detalle-compra);
+}
+
+.detalle-compra-contenido {
+    min-height: 0;
+    padding: 16px var(--espacio-detalle-compra);
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+/* Mantener los tres importes juntos y dar prioridad al saldo. */
+.importes-detalle-compra {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.importes-detalle-compra > div {
+    display: grid;
+    align-content: center;
     gap: 4px;
+    padding: 10px 12px;
+    border: 1px solid var(--ishume-borde-suave);
+    border-radius: .55rem;
+    background: #f8f6f3;
 }
 
-.producto-detalle-datos span {
-    font-size: 11px;
-
-    color: #777;
+.importes-detalle-compra span,
+.datos-detalle-compra dt {
+    font-size: .8rem;
+    font-weight: 500;
+    color: #655b52;
 }
 
-.producto-detalle-datos strong {
-    font-size: 14px;
-
-    color: #333;
+.importes-detalle-compra strong {
+    font-size: clamp(.95rem, 2vw, 1.18rem);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
 }
 
+.importes-detalle-compra .saldo-detalle-compra {
+    border-color: var(--boton-borde-ishume);
+    background: var(--boton-suave-ishume);
+    color: var(--boton-texto-ishume);
+}
 
-/* ==================================================
-   TOTAL DE LA COMPRA
-================================================== */
+.datos-detalle-compra {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 8px 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--ishume-borde-suave);
+}
+
+.datos-detalle-compra dd {
+    margin: 0;
+    font-size: .9rem;
+    overflow-wrap: anywhere;
+}
+
+.datos-detalle-compra .nota-detalle-compra {
+    grid-column: 1 / -1;
+}
+
+.detalle-tabla-compra {
+    font-size: .85rem;
+}
+
+.detalle-tabla-compra :is(th, td) {
+    padding: .48rem .5rem;
+}
+
+@media (max-width: 480px) {
+    .importes-detalle-compra {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .importes-detalle-compra .saldo-detalle-compra {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .datos-detalle-compra {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        column-gap: 10px;
+    }
+
+    .detalle-tabla-compra :is(th, td) {
+        padding-inline: .3rem;
+        font-size: .78rem;
+    }
+}
 
 
 /* ==================================================
@@ -481,16 +413,6 @@
 
     .contenedor-registros-compra {
         padding: 20px 15px;
-    }
-
-    .detalle-compra-panel {
-        max-width: 95%;
-
-        padding: 25px;
-    }
-
-    .informacion-compra {
-        grid-template-columns: repeat(2, 1fr);
     }
 }
 
@@ -521,28 +443,6 @@
     .filtroboton,
     .boton-buscar {
         width: 100%;
-    }
-
-    .detalle-overlay {
-        align-items: flex-start;
-
-        padding: 15px;
-    }
-
-    .detalle-compra-panel {
-        max-width: 100%;
-
-        padding: 20px;
-    }
-
-    .informacion-compra {
-        grid-template-columns: 1fr;
-    }
-
-    .producto-detalle-datos {
-        grid-template-columns: 1fr;
-
-        gap: 12px;
     }
 
 }
@@ -605,10 +505,6 @@
     font-size: 14px;
     font-weight: 700;
     color: #171717;
-}
-
-.productos-detalle-compra .titulo-bloque {
-    margin: 18px 0 4px;
 }
 
 .banner-anulada {
@@ -804,17 +700,6 @@
 }
 
 
-/* ---------- Hasta 1100px: el panel de detalle se centra en la pantalla ---------- */
-
-@media (max-width: 1100px) {
-
-    /* El desplazamiento de 80px (pensado para el menú lateral de laptop) lo cortaba por la derecha */
-
-    .detalle-compra-panel {
-        transform: none;
-    }
-}
-
 
 /* ---------- Tablets ---------- */
 
@@ -828,12 +713,6 @@
 
     .panel-registros-compra {
         margin-top: 0;
-    }
-
-    /* "Observaciones" ocupa toda la fila */
-
-    .dato-compra:has(> p) {
-        grid-column: 1 / -1;
     }
 
 }
@@ -910,30 +789,6 @@
         padding: 10px;
     }
 
-    .detalle-compra-panel {
-        padding: 18px 16px;
-        border-radius: 10px;
-    }
-
-    /* Datos de la compra en 2 columnas (antes 1 sola, muy larga) */
-
-    .informacion-compra {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        margin-top: 16px;
-        margin-bottom: 18px;
-    }
-
-    /* Cantidad / Precio / Subtotal juntos en una sola fila */
-
-    .producto-detalle-datos {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 10px;
-    }
-
-    .producto-detalle-nombre strong {
-        overflow-wrap: anywhere;
-    }
-
     /* Resumen de importes a todo el ancho */
 
     .resumen-total-compra {
@@ -950,18 +805,4 @@
     }
 
 
-}
-
-
-/* ---------- Celulares muy pequeños ---------- */
-
-@media (max-width: 380px) {
-
-    .informacion-compra {
-        grid-template-columns: 1fr;
-    }
-
-    .producto-detalle-datos {
-        grid-template-columns: 1fr;
-    }
 }

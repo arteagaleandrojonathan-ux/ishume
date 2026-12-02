@@ -38,19 +38,8 @@ class RelacionAlumnosController {
             $codigo = $solicitud['idVenta'] ?? ('COT-' . str_pad((string)$id, 5, '0', STR_PAD_LEFT));
             $logo = imagenPdf('img/logo_ishume03.jpg', 40, 48);
 
-            // Cada modelo se muestra una vez, con su foto y los alumnos asignados.
-            $grupos = [];
-            foreach ($solicitud['productos'] as $producto) {
-                $alumnos = $solicitud['alumnos'][$producto['idModelo']] ?? [];
-                if (!$alumnos) {
-                    continue;
-                }
-                $grupos[] = [
-                    'nombre' => $producto['NombreProducto'],
-                    'imagen' => imagenPdf($producto['Imagen'] ?? '', 215, 133),
-                    'alumnos' => $alumnos,
-                ];
-            }
+            $filas = $this->filasRelacion($solicitud);
+            $totalRelacion = $solicitud['PrecioTotal'] ?? array_sum(array_column($filas, 'subtotal')) / 100;
 
             $esc = static fn($valor) => htmlspecialchars((string)$valor, ENT_QUOTES, 'UTF-8');
             ob_start();
@@ -72,6 +61,65 @@ class RelacionAlumnosController {
             http_response_code(500);
             echo 'No se pudo abrir el PDF de la relación de alumnos.';
         }
+    }
+
+    // Agrupar los alumnos por modelo y precio efectivo, incluso si eligieron beneficios distintos.
+    private function filasRelacion(array $solicitud): array {
+        $filas = [];
+        foreach ($solicitud['productos'] as $producto) {
+            $id = $producto['idModelo'];
+            $nombre = $producto['NombreProducto'];
+            $foto = imagenPdf($producto['Imagen'] ?? '', 84, 70);
+            $alumnos = $solicitud['alumnos'][$id] ?? [];
+            $importes = $solicitud['importes'][$id] ?? [];
+            $grupos = [];
+            if (!$importes) {
+                $cantidad = (int)$producto['Cantidad'];
+                $unitario = (int)round((float)$producto['PrecioUnitario'] * 100);
+                $grupos[] = ['cantidad' => $cantidad, 'subtotal' => $cantidad * $unitario, 'alumnos' => $alumnos];
+            } else {
+                $sinAsignar = ['cantidad' => 0, 'subtotal' => 0, 'alumnos' => []];
+                $asignados = [];
+                foreach ($importes as $detalle) {
+                    $cantidad = (int)$detalle['Cantidad'];
+                    $subtotal = (int)round((float)$detalle['SubTotal'] * 100);
+                    if (!$detalle['NombreCompleto']) {
+                        $sinAsignar['cantidad'] += $cantidad;
+                        $sinAsignar['subtotal'] += $subtotal;
+                        continue;
+                    }
+                    $unitario = intdiv($subtotal, $cantidad);
+                    $grupos[$unitario] ??= ['cantidad' => 0, 'subtotal' => 0, 'alumnos' => []];
+                    $grupos[$unitario]['cantidad'] += $cantidad;
+                    $grupos[$unitario]['subtotal'] += $subtotal;
+                    $grupos[$unitario]['alumnos'][] = $detalle['NombreCompleto'];
+                    $asignados[] = $detalle['NombreCompleto'];
+                }
+                if ($sinAsignar['cantidad']) {
+                    $sinAsignar['alumnos'] = array_values(array_diff($alumnos, $asignados));
+                    $grupos[] = $sinAsignar;
+                }
+            }
+
+            foreach ($grupos as $grupo) {
+                $unidades = $grupo['cantidad'];
+                $nombres = array_slice($grupo['alumnos'], 0, $unidades);
+                // Una fila acotada permite que Dompdf pagine el listado sin cortar los nombres.
+                $partes = array_chunk($nombres, 8) ?: [[]];
+                $restantes = $unidades;
+                $acumulado = 0;
+                foreach ($partes as $indice => $parte) {
+                    $cantidad = $indice === count($partes) - 1 ? $restantes : count($parte);
+                    $restantes -= $cantidad;
+                    $importe = (int)round($grupo['subtotal'] * (($unidades - $restantes) / $unidades));
+                    $filas[] = ['nombre' => $nombre, 'foto' => $foto, 'alumnos' => $parte, 'cantidad' => $cantidad,
+                        'unitario' => $grupo['subtotal'] / $unidades, 'subtotal' => $importe - $acumulado];
+                    $foto = null;
+                    $acumulado = $importe;
+                }
+            }
+        }
+        return $filas;
     }
 
 }

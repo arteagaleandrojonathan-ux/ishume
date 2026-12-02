@@ -2,7 +2,22 @@
     
     $pagina = $_GET['opcion'] ?? 'dashboard';
 
+    // Aplicar el vencimiento antes de consultar saldos, reportes o pedidos al proveedor.
+    if (in_array($pagina, ['dashboard', 'ventas', 'resumenVentas', 'detalleVenta', 'agregarAlumnoVenta',
+        'actualizarFechasVenta', 'registrarPagoAdicional', 'contratos', 'listaContratos', 'verContrato',
+        'descargarContratoPDF', 'productosPorComprar', 'compraConsolidada', 'estadoAbastecimiento',
+        'pdfRelacionAlumnos', 'pdfPedidoProveedor'], true)) {
+        require_once __DIR__ . '/../app/config/conection.php';
+        require_once __DIR__ . '/../app/models/vencimientoBeneficios.php';
+        (new VencimientoBeneficios((new DataBase())->getConnection()))->aplicar();
+    }
+
     switch ($pagina) {
+
+        case 'buscarColegioPanel':
+            require_once __DIR__ . '/../app/controllers/dashboard.php';
+            (new DashboardController())->buscarColegioPanel();
+            break;
 
         case 'estadoAbastecimiento':
             require_once __DIR__ . '/../app/controllers/dashboard.php';

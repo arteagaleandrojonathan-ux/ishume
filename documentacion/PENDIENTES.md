@@ -11,7 +11,8 @@
     - [x] Retirar el script sin uso de anulación de compras. La ruta antigua redirige al historial.
     - [x] Unificar el estado de anulación en el código y el esquema nuevo. Se conserva una venta por contrato y el historial de pagos.
     - [ ] Aplicar `migrar_anulacion_ventas.sql` a la instalación existente y verificar una anulación desde el navegador.
-    - [ ] Alinear el estado de la venta con el saldo al registrar el pago inicial y determinar en qué operación se descuenta el stock.
+    - [x] Alinear el estado de la venta con el saldo al registrar el pago inicial.
+    - [ ] Determinar en qué operación se descuenta el stock de las ventas.
     - [x] Desactivar el volcado de depuración del formulario de contratos.
     - [ ] Revisar el archivo de depuración preexistente y las copias guardadas en el historial de Git.
     - [ ] Verificar control de acceso, protección CSRF y escape de salida en inventario.
@@ -20,6 +21,11 @@
     El formulario de contratos ya envía `DireccionCliente` y el controlador ya llama a `validarDatos()`. El módulo de ventas ya existe. Las referencias históricas a esas tareas reflejan el estado del ZIP.
 
     ## Prioridad alta — completar y probar procesos existentes
+
+    - [x] Crear el usuario del panel en Plesk con acceso restringido y verificar la conexión cifrada desde Abastecimiento.
+    - [ ] Enviar un pedido ficticio desde otra red por HTTPS y comprobar su código en Abastecimiento.
+
+    - [x] Agregar y verificar la búsqueda rápida por colegio en Inicio, con grado, sección y accesos a los registros vinculados.
 
     - [x] Agregar la bienvenida al catálogo y registrar los detalles de la cotización en Abastecimiento.
 
@@ -37,11 +43,16 @@
 
     - [x] Generar el PDF por proveedor y abrir su chat de WhatsApp antes de registrar el pago.
     - [x] Registrar el pago consolidado por proveedor, permitir un abono sobre la cotización y mostrar el saldo en Compras.
+    - [x] Mostrar los campos de pago después de completar la cotización por tipo de producto y verificar el formulario en escritorio y móvil.
+    - [x] Abonar compras registradas con saldo y consultar el total, el importe pagado y el historial de pagos.
+    - [x] Ordenar el detalle de compra y verificar que los importes, las tablas y las acciones se vean en celular.
 
     - [x] Completar los nombres de catálogo que faltaban con los nombres de ISHUME.
 
     - [x] Aplicar los combos y descuentos de provincia en el resumen de venta y calcular el adelanto sobre el total final.
     - [x] Limitar la venta a un solo beneficio y mantener accesibles los productos y controles de pago en pantallas bajas.
+    - [x] Permitir un beneficio por alumno en lugar de uno por venta y editarlo desde el detalle.
+    - [x] Agrupar alumnos y precios en el PDF y permitir agregar productos faltantes con motivo y pago opcional.
 
     - [x] Mostrar el ahorro por promociones y descuentos de ventas vigentes en el dashboard.
 
@@ -64,6 +75,8 @@
     - [x] Mostrar todos los contratos en el resumen y ordenar los obsequios confirmados en Cuadro foto firma y Placas.
     - [x] Buscar ventas por colegio junto con el filtro de estado.
     - [x] Agregar alumnos desde Detalle de venta con un pago opcional, actualizar su relación y separar el pedido adicional en Abastecimiento.
+    - [x] Agrupar adicionales de la misma venta antes de pagar al proveedor y registrar costos pendientes desde Abastecimiento.
+    - [x] Retirar la edición de costos en Abastecimiento y leer los importes del catálogo del proveedor.
 
     - [x] Mostrar los pendientes de Abastecimiento en el menú y mantener accesibles las acciones de pago en pantallas pequeñas.
 

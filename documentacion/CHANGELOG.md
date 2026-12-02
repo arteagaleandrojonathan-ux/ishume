@@ -1,5 +1,69 @@
 # Registro de cambios
 
+## Conexión de Abastecimiento a HelioHost
+
+- El panel puede leer su conexión desde `C:/xampp/ishume-panel.local.php`. Para conectarse fuera del equipo verifica el certificado del servidor y que MariaDB confirme el cifrado de la sesión.
+- Las consultas de los modelos usan los nombres en minúsculas del respaldo importado en Plesk, de acuerdo con la configuración de tablas de MariaDB.
+- Se verificaron diez rutas del panel con una restauración local del respaldo y el aviso que aparece con una configuración remota incompleta.
+- Se activó la conexión cifrada a `joni_ishume` y se comprobó que la bandeja de Abastecimiento carga en XAMPP.
+
+## Búsqueda rápida por colegio
+
+- Inicio busca por palabras parciales, sin distinguir mayúsculas ni tildes. Cuando no hay coincidencias directas, admite una errata sencilla en una palabra del nombre.
+- Cada colegio muestra sus contratos por aula, con acceso a la venta y a las compras vinculadas. Las compras consolidadas se muestran una vez por contrato e incluyen los vínculos de pedidos adicionales.
+- Se verificaron la búsqueda y los enlaces en XAMPP y Chrome a 375 px. La prueba con datos en memoria confirmó que varias aulas de un mismo colegio conservan sus propios vínculos.
+
+## Cotización y pago por proveedor
+
+- El panel muestra primero los totales cotizados, con el campo al lado de cada etiqueta. Al completar la cotización se habilita el método de pago y se llena el importe total de cuadros. El saldo corresponde a los anuarios.
+- Se probó el panel de Abastecimiento en Chrome con pedidos simulados de cuadros, anuarios y ambos tipos, incluido el diseño a 375 px. Se comprobaron en PHP los importes resultantes y el rechazo de abonos excesivos.
+- Se retiraron los costos fijos del catálogo y el campo de Configuración. Desde Abastecimiento se ingresa lo cotizado para cada proveedor al registrar el pago.
+- La compra normal y la consolidada comparten el panel. Los cuadros se pagan completos, los anuarios admiten un abono y el número y el espacio del QR aparecen al elegir Yape.
+- Se verificaron los pagos de varios proveedores, los abonos posteriores y el saldo negativo en el dashboard con una copia de MariaDB y un navegador.
+
+## Precios de compra de Líder Book
+
+- Se cargaron 11 costos unitarios de cuadros de la lista de precios 2026 de Líder Book, sin IGV. Box Réflex cuesta S/ 62.00, Diagon Réflex S/ 67.00 y Dúo Mármol Réflex S/ 69.00.
+
+## Vencimiento de beneficios y revisión de obsequios
+
+- Las ventas con saldo al cierre de la fecha límite recuperan el precio de lista guardado para los productos con descuento o combo. El detalle muestra el ajuste y conserva los cobros. Los adicionales posteriores al plazo se cobran a precio de lista.
+- Un pago inicial que cubre el importe deja la venta finalizada. Se corrigió la reapertura de un obsequio pendiente con la respuesta «No quiere la placa».
+- Las pruebas en una copia de MariaDB y en Chromium cubrieron pagos a tiempo y tardíos, adicionales por alumno, el pedido al proveedor y las opciones de placas.
+
+## Costos del catálogo en Abastecimiento
+
+- Se retiró la edición de costos del pedido. La compra normal lee el costo unitario del catálogo del proveedor y habilita el pago cuando están disponibles todos los precios requeridos.
+
+## Pedidos originales y adicionales en Abastecimiento
+
+- «Falta pedir» agrupa los adicionales de una venta con su pedido original mientras sigan pendientes de compra. La bandeja distingue su origen y muestra la venta asociada. En un lote consolidado, el adicional se incorpora al proveedor que todavía tiene un pago pendiente en esa venta.
+- Los costos unitarios faltantes se pueden guardar desde el pedido antes de alcanzar el adelanto requerido. Registrar el pago al proveedor mueve el pedido a «Pedidos realizados» y conserva el aviso de WhatsApp disponible.
+- Se verificaron la compra agrupada, el reparto por solicitud y el adicional posterior al pago con una copia temporal.
+
+## Relación de alumnos y productos adicionales
+
+- El PDF muestra el modelo y su foto junto a los alumnos, cantidad, precio unitario y subtotal. Agrupa los nombres que comparten un precio y muestra el total de la venta.
+- En el borrador, el panel muestra los nombres de los productos y permite recuperar alumnos retirados. El alta de un alumno nuevo sigue en Detalle de venta.
+- El detalle permite agregar un cuadro o anuario faltante con motivo y sumar su importe al saldo o registrar el pago. Se verificaron ambos caminos y la confirmación de venta en una copia temporal.
+
+## Promoción o descuento por alumno
+
+- Registrar venta permite asignar un cuadro y un anuario a cada alumno. El combo fija el cuadro en S/ 90 y conserva el precio del anuario. El descuento de provincia se aplica a cada alumno que lo elige.
+- Una venta admite distintas elecciones entre alumnos. El detalle permite editarlas con el precio de lista registrado y valida el nuevo total contra lo ya cobrado. Las ventas anteriores conservan sus importes.
+- Se verificaron los importes de Chincha y Pisco, el adelanto, la edición, la relación por modelo y el pedido adicional en una base temporal.
+
+## Presentación del detalle de compra
+
+- El total, lo pagado y el saldo ocupan el ancho del panel. El proveedor, la fecha y las observaciones se muestran juntos. El historial y los productos usan tablas compactas.
+- El panel se centra junto al menú y mantiene visibles las acciones al desplazarse. Se comprobó en Chrome en escritorio, tablet y celular.
+
+## Abonos de compras registradas
+
+- El detalle de una compra muestra el total, lo pagado y el saldo. El historial reúne el pago inicial y los abonos con fecha, método e importe.
+- El botón «Registrar abono» está disponible mientras exista saldo. Se probaron los abonos parciales, la liquidación, el bloqueo de reenvíos y los límites con compras temporales en Chrome. El dashboard suma cada abono en el mes de registro.
+- Se instaló `AbonosCompra` en la base local y se incorporó al esquema inicial.
+
 ## Resumen y confirmaciones de Obsequios
 
 - El resumen muestra todos los contratos en una tabla con buscador. Los eventos y las instituciones aparecen como «No aplica». Los contratos cancelados y las ventas anuladas tienen su propio estado.

@@ -125,15 +125,11 @@ $acciones = ['agregar' => ['Agregar', 'fa-plus'], 'actualizar' => ['Actualizar',
                             </div>
                         </div>
                         <fieldset class="mt-3 pt-3 border-top">
-                            <legend class="h6 fw-bold">Precios y proveedor</legend>
+                            <legend class="h6 fw-bold">Precio de venta y proveedor</legend>
                             <div class="row g-3">
                                 <div class="col-sm-6">
                                     <label class="form-label" for="confPrecio">Precio de venta (S/)</label>
                                     <input class="form-control" id="confPrecio" name="Precio" type="number" min="0" max="99999999.99" step="0.01" required value="<?= $esc($datos['Precio'] ?? '0.00') ?>">
-                                </div>
-                                <div class="col-sm-6">
-                                    <label class="form-label" for="confCosto">Costo de compra (S/)</label>
-                                    <input class="form-control" id="confCosto" name="PrecioCompra" type="number" min="0" max="99999999.99" step="0.01" required value="<?= $esc($datos['PrecioCompra'] ?? '0.00') ?>">
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label" for="confProveedor">Proveedor</label>

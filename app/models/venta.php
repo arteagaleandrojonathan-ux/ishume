@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . "/../config/conection.php";
 require_once __DIR__ . "/preciosVenta.php";
+require_once __DIR__ . "/vencimientoBeneficios.php";
 class Venta{
     private PDO $db;
 
@@ -14,13 +15,13 @@ class Venta{
     
 
         $sql = " SELECT modelos.idModelo, modelos.NombreMaterial, modelos.idCategoria,
-            categorias.NombreCategoria, TipoMarco.NombreMarco, modelos.Precio, 
+            categorias.NombreCategoria, tipomarco.NombreMarco, modelos.Precio,
             modelos.NivelEducativo, modelos.Imagen
             FROM modelos 
             INNER JOIN categorias 
                 ON modelos.idCategoria = categorias.idCategoria 
-            INNER JOIN TipoMarco 
-                ON modelos.idTipoMarco = TipoMarco.idTipoMarco 
+            INNER JOIN tipomarco
+                ON modelos.idTipoMarco = tipomarco.idTipoMarco
             WHERE modelos.Estado =  1 
             ORDER BY modelos.NombreMaterial ASC";
 
@@ -33,7 +34,7 @@ class Venta{
     // Recuperar las cantidades del pedido para iniciar la venta del contrato.
     public function cantidadesDelPedido($idContrato) {
         $consulta = $this->db->prepare('SELECT d.idModelo, d.Cantidad
-            FROM ContratoSolicitud sc JOIN DetalleSolicitudCatalogo d USING (idSolicitud)
+            FROM contratosolicitud sc JOIN detallesolicitudcatalogo d USING (idSolicitud)
             WHERE sc.idContrato = ?');
         $consulta->execute([$idContrato]);
         return $consulta->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -56,12 +57,12 @@ class Venta{
                 CONVERT(col.NombreColegio USING utf8mb4) COLLATE utf8mb4_general_ci LIKE ? ESCAPE '!' AS CoincideColegio,
                 cli.Nombre,
                 cli.Apellidos
-            FROM Ventas v
-            INNER JOIN Contratos c
+            FROM ventas v
+            INNER JOIN contratos c
                 ON v.idContrato = c.idContrato
-            INNER JOIN Cliente cli
+            INNER JOIN cliente cli
                 ON c.idCliente = cli.idCliente
-            LEFT JOIN Colegios col
+            LEFT JOIN colegios col
                 ON c.idColegio = col.idColegio
             ORDER BY CASE v.Estado
                 WHEN 'FINALIZADA' THEN 1
@@ -80,57 +81,103 @@ class Venta{
         return (new PreciosVenta($this->db))->beneficios($idContrato);
     }
 
-    public function cotizarVenta(string $idContrato, array $productos, bool $aplicarDescuento): array {
-        return (new PreciosVenta($this->db))->calcular($idContrato, $productos, $aplicarDescuento);
+    public function cotizarVenta(string $idContrato, array $productos, array $alumnos): array {
+        return (new PreciosVenta($this->db))->calcular($idContrato, $productos, $alumnos);
     }
 
-    // El alumno se suma a la venta vigente y genera un pedido nuevo de una unidad.
-    public function agregarAlumno(string $idVenta, string $idModelo, string $nombre, string $clave): int {
+    // Cada producto adicional genera un pedido de una unidad para Abastecimiento.
+    public function agregarAlumno(string $idVenta, string $idModelo, string $nombre, string $clave, string $beneficio = 'ninguno',
+        ?int $idAlumno = null, string $tipo = 'cuadro', string $motivo = '', ?array $pago = null): int {
+        (new VencimientoBeneficios($this->db))->aplicar($idVenta);
         $this->db->beginTransaction();
         try {
             $consulta = $this->db->prepare("SELECT v.idContrato, c.GradoSeccion, co.NombreColegio,
-                    cl.Nombre, cl.Apellidos, cl.Telefono
-                FROM Ventas v JOIN Contratos c USING (idContrato) JOIN Colegios co USING (idColegio)
-                JOIN Cliente cl USING (idCliente)
+                    cl.Nombre, cl.Apellidos, cl.Telefono, v.FechaLimitePago, v.BeneficiosVencidosEn
+                FROM ventas v JOIN contratos c USING (idContrato) JOIN colegios co USING (idColegio)
+                JOIN cliente cl USING (idCliente)
                 WHERE v.idVenta = ? AND v.Estado <> 'ANULADA' AND c.Estado <> 'CANCELADO'
                     AND co.TipoEntidad = 'COLEGIO' FOR UPDATE");
             $consulta->execute([$idVenta]);
             $venta = $consulta->fetch(PDO::FETCH_ASSOC);
             if (!$venta) throw new DomainException('Selecciona una venta de colegio vigente.');
 
-            $guardado = $this->db->prepare('SELECT a.idSolicitud FROM VentaAlumnoAdicional a
-                JOIN DetalleVenta d USING (idDetalleVenta) WHERE a.Clave = ? AND d.idVenta = ?');
+            $guardado = $this->db->prepare('SELECT a.idSolicitud FROM ventaalumnoadicional a
+                JOIN detalleventa d USING (idDetalleVenta) WHERE a.Clave = ? AND d.idVenta = ?');
             $guardado->execute([$clave, $idVenta]);
             $idSolicitud = $guardado->fetchColumn();
             if ($idSolicitud) {
                 $this->db->commit();
                 return (int)$idSolicitud;
             }
+            if (!in_array($tipo, ['cuadro', 'anuario'], true)) throw new DomainException('Elige un tipo de producto válido.');
+            $categoria = $tipo === 'cuadro' ? 'CAT-002' : 'CAT-001';
+            if ($idAlumno !== null) {
+                $alumno = $this->alumnosConBeneficio($idVenta)[$idAlumno] ?? null;
+                if (!$alumno || isset($alumno['productos'][$tipo])) throw new DomainException('El alumno ya tiene ese tipo de producto o no pertenece a la venta.');
+                if ($motivo === '' || mb_strlen($motivo) > 255) throw new DomainException('Indica el motivo en un máximo de 255 caracteres.');
+                $nombre = $alumno['nombre'];
+                $beneficio = 'ninguno'; // La elección guardada se puede cambiar desde el detalle.
+            } else {
+                $repetido = $this->db->prepare('SELECT 1 FROM alumnoventa WHERE idVenta = ? AND LOWER(NombreCompleto) = LOWER(?)');
+                $repetido->execute([$idVenta, $nombre]);
+                if ($repetido->fetchColumn()) throw new DomainException('Este alumno ya está registrado en la venta.');
+            }
+            if ($beneficio !== 'ninguno' && !VencimientoBeneficios::permiteCambios($venta)) {
+                throw new DomainException('La fecha límite de pago pasó. Agrega el producto a precio de lista.');
+            }
 
-            $consulta = $this->db->prepare("SELECT NombreMaterial, Precio FROM modelos
-                WHERE idModelo = ? AND idCategoria = 'CAT-002' AND Estado = 1 AND Precio >= 0");
-            $consulta->execute([$idModelo]);
+            $consulta = $this->db->prepare('SELECT NombreMaterial, Precio FROM modelos
+                WHERE idModelo = ? AND idCategoria = ? AND Estado = 1 AND Precio >= 0');
+            $consulta->execute([$idModelo, $categoria]);
             $modelo = $consulta->fetch(PDO::FETCH_ASSOC);
-            if (!$modelo) throw new DomainException('Elige un modelo de cuadro disponible.');
+            if (!$modelo) throw new DomainException('Elige un modelo disponible del tipo solicitado.');
+            $precios = new PreciosVenta($this->db);
+            $precioLista = (int)round((float)$modelo['Precio'] * 100);
+            $detalle = $precios->calcularAlumno([$tipo => ['idModelo' => $idModelo, 'precio' => $precioLista]],
+                $beneficio, $precios->beneficios($venta['idContrato']))[$tipo];
 
-            $consulta = $this->db->prepare("INSERT INTO SolicitudesCatalogo
+            $consulta = $this->db->prepare("INSERT INTO solicitudescatalogo
                 (Nombre, Apellidos, Telefono, Colegio, GradoSeccion, Estado, RelacionAlumnos)
                 VALUES (?, ?, ?, ?, ?, 'APROBADA', ?)");
             $consulta->execute([$venta['Nombre'], $venta['Apellidos'], $venta['Telefono'], $venta['NombreColegio'],
                 $venta['GradoSeccion'], json_encode([$idModelo => [$nombre]], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)]);
             $idSolicitud = (int)$this->db->lastInsertId();
-            $this->db->prepare('INSERT INTO DetalleSolicitudCatalogo (idSolicitud, idModelo, NombreProducto, Cantidad)
+            $this->db->prepare('INSERT INTO detallesolicitudcatalogo (idSolicitud, idModelo, NombreProducto, Cantidad)
                 VALUES (?, ?, ?, 1)')->execute([$idSolicitud, $idModelo, $modelo['NombreMaterial']]);
 
             $idDetalle = 'DV-' . str_pad($this->ultimoNumeroDetalle() + 1, 5, '0', STR_PAD_LEFT);
-            $this->db->prepare('INSERT INTO DetalleVenta (idDetalleVenta, idVenta, idModelo, Cantidad, PrecioUnitario, SubTotal)
-                VALUES (?, ?, ?, 1, ?, ?)')->execute([$idDetalle, $idVenta, $idModelo, $modelo['Precio'], $modelo['Precio']]);
-            $this->db->prepare('INSERT INTO VentaAlumnoAdicional (idDetalleVenta, idSolicitud, Clave) VALUES (?, ?, ?)')
+            if ($idAlumno === null) {
+                $this->db->prepare('INSERT INTO alumnoventa (idVenta, NombreCompleto, Beneficio) VALUES (?, ?, ?)')
+                    ->execute([$idVenta, $nombre, $beneficio]);
+                $idAlumno = (int)$this->db->lastInsertId();
+            }
+            $this->db->prepare('INSERT INTO detalleventa (idDetalleVenta, idVenta, idModelo, idAlumnoVenta, PrecioLista,
+                idDescuento, Cantidad, PrecioUnitario, Descuento, SubTotal, MotivoAdicion) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)')
+                ->execute([$idDetalle, $idVenta, $idModelo, $idAlumno, $modelo['Precio'], $detalle['idDescuento'],
+                    $detalle['precioUnitario'] / 100, $detalle['descuento'] / 100, $detalle['subtotal'] / 100, $motivo ?: null]);
+            $this->db->prepare('INSERT INTO ventaalumnoadicional (idDetalleVenta, idSolicitud, Clave) VALUES (?, ?, ?)')
                 ->execute([$idDetalle, $idSolicitud, $clave]);
 
-            $this->db->prepare("UPDATE Ventas SET PrecioTotal = PrecioTotal + ?, CantidadPedidos = CantidadPedidos + 1,
+            // Si el proveedor aún no cobra su parte del lote, el adicional se incluye con esa compra.
+            $vinculos = '(SELECT sc.idSolicitud FROM contratosolicitud sc WHERE sc.idContrato = ?
+                UNION ALL SELECT a.idSolicitud FROM ventaalumnoadicional a JOIN detalleventa d USING (idDetalleVenta)
+                    WHERE d.idVenta = ?)';
+            $this->db->prepare("INSERT INTO comprassolicitud (idSolicitud, idProveedor, idCompra, AvisoPendiente, idLote, Cantidades)
+                SELECT ?, cs.idProveedor, NULL, 1, cs.idLote, JSON_OBJECT(?, 1)
+                FROM $vinculos pedidos JOIN comprassolicitud cs USING (idSolicitud)
+                JOIN proveedormodelo pm ON pm.idProveedor = cs.idProveedor AND pm.idModelo = ?
+                JOIN proveedores p ON p.idProveedor = pm.idProveedor AND p.Estado = 1
+                WHERE cs.idCompra IS NULL AND cs.idLote IS NOT NULL AND (? <> 'CAT-001' OR pm.idProveedor = 'PRV-001')
+                ORDER BY cs.idLote DESC LIMIT 1")
+                ->execute([$idSolicitud, $idModelo, $venta['idContrato'], $idVenta, $idModelo, $categoria]);
+
+            $this->db->prepare("UPDATE ventas SET PrecioTotal = PrecioTotal + ?, CantidadPedidos = CantidadPedidos + 1,
                 Estado = CASE WHEN ? > 0 THEN 'PENDIENTE' ELSE Estado END WHERE idVenta = ?")
-                ->execute([$modelo['Precio'], $modelo['Precio'], $idVenta]);
+                ->execute([$detalle['subtotal'] / 100, $detalle['subtotal'] / 100, $idVenta]);
+            if ($pago !== null) {
+                $this->registrarPagoAdicional($idVenta, $pago['metodo'], $detalle['subtotal'] / 100,
+                    $pago['codigo'], 'Producto adicional: ' . $motivo, $pago['verificado']);
+            }
             $this->db->commit();
             return $idSolicitud;
         } catch (Throwable $error) {
@@ -141,11 +188,11 @@ class Venta{
 
     private function ultimoNumeroDetalle(): int {
         return (int)$this->db->query("SELECT MAX(CAST(SUBSTRING(idDetalleVenta, 4) AS UNSIGNED))
-            FROM DetalleVenta WHERE idDetalleVenta LIKE 'DV-%'")->fetchColumn();
+            FROM detalleventa WHERE idDetalleVenta LIKE 'DV-%'")->fetchColumn();
     }
 
     // Registrar una venta y sus detalles.
-    public function registrarVenta($idContrato, $productos, $pagos, bool $aplicarDescuento = false, ?string $revision = null) {
+    public function registrarVenta($idContrato, $productos, $pagos, array $alumnos = [], ?string $revision = null) {
 
         try {
 
@@ -153,7 +200,7 @@ class Venta{
 
             // 1. Verificar que el contrato exista
             $sqlContrato = "SELECT idContrato, idColegio, Estado
-                            FROM Contratos
+                            FROM contratos
                             WHERE idContrato = :idContrato
                             LIMIT 1 FOR UPDATE";
 
@@ -176,7 +223,7 @@ class Venta{
 
             // 2. Verificar que el contrato no tenga una venta registrada
             $sqlExiste = "SELECT idVenta
-                          FROM Ventas
+                          FROM ventas
                           WHERE idContrato = :idContrato
                           LIMIT 1";
 
@@ -220,7 +267,7 @@ class Venta{
                 $totalPagado += (int)round((float)$monto * 100);
             }
 
-            $calculo = $this->cotizarVenta($idContrato, $productos, $aplicarDescuento);
+            $calculo = $this->cotizarVenta($idContrato, $productos, $alumnos);
             if ($revision !== null && !hash_equals($calculo['revision'], $revision)) {
                 throw new DomainException('Cambiaron los precios o beneficios. Revisa el total actualizado antes de cobrar.');
             }
@@ -240,7 +287,7 @@ class Venta{
             // 5. Generar el siguiente código de venta
             $sqlUltimaVenta = "SELECT MAX(CAST(SUBSTRING(idVenta, 4) AS UNSIGNED))
                                AS ultimo
-                               FROM Ventas
+                               FROM ventas
                                WHERE idVenta LIKE 'VT-%'";
 
             $consultaUltimaVenta = $this->db->query($sqlUltimaVenta);
@@ -254,9 +301,9 @@ class Venta{
             );
 
             // 6. Registrar la venta principal
-            $sqlVenta = "INSERT INTO Ventas (idVenta,idContrato, CantidadPedidos,FechaEntrega,
+            $sqlVenta = "INSERT INTO ventas (idVenta,idContrato, CantidadPedidos,FechaEntrega,
                             FechaLimitePago,PrecioTotal,Estado) 
-                        VALUES (:idVenta,:idContrato,:cantidadPedidos,NULL,NULL,:precioTotal,'PENDIENTE')";
+                        VALUES (:idVenta,:idContrato,:cantidadPedidos,NULL,NULL,:precioTotal,:estado)";
 
             $consultaVenta = $this->db->prepare($sqlVenta);
 
@@ -264,15 +311,22 @@ class Venta{
                 ':idVenta' => $idVenta,
                 ':idContrato' => $idContrato,
                 ':cantidadPedidos' => $calculo['cantidad'],
-                ':precioTotal' => $totalVenta / 100
+                ':precioTotal' => $totalVenta / 100,
+                ':estado' => $totalPagado >= $totalVenta ? 'FINALIZADA' : 'PENDIENTE'
             ]);
 
-            // 7. Preparar el registro de los detalles
+            // 7. Guardar un beneficio por alumno y vincular sus productos.
+            $guardarAlumno = $this->db->prepare('INSERT INTO alumnoventa (idVenta, NombreCompleto, Beneficio) VALUES (?, ?, ?)');
+            $idsAlumnos = [];
+            foreach ($calculo['alumnos'] as $indice => $alumno) {
+                $guardarAlumno->execute([$idVenta, $alumno['nombre'], $alumno['beneficio']]);
+                $idsAlumnos[$indice] = (int)$this->db->lastInsertId();
+            }
             $ultimoNumeroDetalle = $this->ultimoNumeroDetalle();
 
-            $sqlDetalle = "INSERT INTO DetalleVenta
-                (idDetalleVenta, idVenta, idModelo, idDescuento, idPromocion, Cantidad, PrecioUnitario, Descuento, SubTotal)
-                VALUES (:idDetalleVenta, :idVenta, :idModelo, :idDescuento, :idPromocion, :cantidad, :precioUnitario, :descuento, :subtotal)";
+            $sqlDetalle = "INSERT INTO detalleventa
+                (idDetalleVenta, idVenta, idModelo, idAlumnoVenta, PrecioLista, idDescuento, idPromocion, Cantidad, PrecioUnitario, Descuento, SubTotal)
+                VALUES (:idDetalleVenta, :idVenta, :idModelo, :alumno, :precioLista, :idDescuento, :idPromocion, :cantidad, :precioUnitario, :descuento, :subtotal)";
 
             $consultaDetalle = $this->db->prepare($sqlDetalle);
 
@@ -292,6 +346,8 @@ class Venta{
                     ':idDetalleVenta' => $idDetalleVenta,
                     ':idVenta' => $idVenta,
                     ':idModelo' => $detalle['idModelo'],
+                    ':alumno' => isset($detalle['alumno']) ? $idsAlumnos[$detalle['alumno']] : null,
+                    ':precioLista' => $detalle['precioLista'] / 100,
                     ':cantidad' => $detalle['cantidad'],
                     ':precioUnitario' => $detalle['precioUnitario'] / 100,
                     ':idPromocion' => $detalle['idPromocion'],
@@ -303,13 +359,13 @@ class Venta{
 
             // 9. Registrar los pagos
             $sqlUltimoPago = "SELECT MAX(CAST(SUBSTRING(idPago, 5) AS UNSIGNED))
-                  FROM Pago
+                  FROM pago
                   WHERE idPago LIKE 'PAG-%'";
 
             $ultimoNumeroPago = (int) $this->db->query($sqlUltimoPago)->fetchColumn();
 
             // Preparar inserción
-            $sqlPago = "INSERT INTO Pago (idPago,idContrato,idMetodoPago,Monto,FechaPago,
+            $sqlPago = "INSERT INTO pago (idPago,idContrato,idMetodoPago,Monto,FechaPago,
                 CodigoSeguridadYape, Observacion, Estado)
             VALUES
                 (:idPago,:idContrato,:idMetodoPago,:monto,NOW(),:codigoSeguridad,:observacion,1)";
@@ -344,7 +400,7 @@ class Venta{
             }
 
             // 10. Cambiar el estado del contrato a FINALIZADO
-            $sqlContratoEstado = "UPDATE Contratos
+            $sqlContratoEstado = "UPDATE contratos
                                 SET Estado = 'FINALIZADO'
                                 WHERE idContrato = :idContrato
                                 AND Estado <> 'CANCELADO'";
@@ -368,7 +424,76 @@ class Venta{
                 $this->db->rollBack();
             }
 
-            throw new Exception($e->getMessage());
+            throw $e;
+        }
+    }
+
+    public function alumnosConBeneficio(string $idVenta): array {
+        $consulta = $this->db->prepare('SELECT a.idAlumnoVenta, a.NombreCompleto, a.Beneficio, d.idModelo,
+            d.idDetalleVenta, COALESCE(d.PrecioLista, d.PrecioUnitario) AS PrecioLista, d.SubTotal, m.idCategoria, m.NombreMaterial
+            FROM alumnoventa a JOIN detalleventa d ON d.idAlumnoVenta = a.idAlumnoVenta AND d.idVenta = a.idVenta
+            JOIN modelos m ON m.idModelo = d.idModelo WHERE a.idVenta = ? ORDER BY a.idAlumnoVenta, d.idDetalleVenta');
+        $consulta->execute([$idVenta]);
+        $alumnos = [];
+        foreach ($consulta->fetchAll(PDO::FETCH_ASSOC) as $fila) {
+            $id = (int)$fila['idAlumnoVenta'];
+            $tipo = $fila['idCategoria'] === 'CAT-002' ? 'cuadro' : 'anuario';
+            $alumnos[$id] ??= ['nombre' => $fila['NombreCompleto'], 'beneficio' => $fila['Beneficio'], 'total' => 0];
+            $alumnos[$id]['productos'][$tipo] = $fila + ['precio' => (int)round((float)$fila['PrecioLista'] * 100)];
+            $alumnos[$id]['total'] += (int)round((float)$fila['SubTotal'] * 100);
+        }
+        return $alumnos;
+    }
+
+    public function actualizarBeneficiosAlumnos(string $idVenta, array $opciones, string $revision): void {
+        (new VencimientoBeneficios($this->db))->aplicar($idVenta);
+        $this->db->beginTransaction();
+        try {
+            // Compartir el bloqueo de la venta con el registro de pagos y de alumnos adicionales.
+            $consulta = $this->db->prepare("SELECT v.idContrato, v.PrecioTotal, v.FechaLimitePago, v.BeneficiosVencidosEn
+                FROM ventas v JOIN contratos c USING (idContrato)
+                WHERE v.idVenta = ? AND v.Estado <> 'ANULADA' AND c.Estado <> 'CANCELADO' FOR UPDATE");
+            $consulta->execute([$idVenta]);
+            $venta = $consulta->fetch(PDO::FETCH_ASSOC);
+            if (!$venta) throw new DomainException('La venta ya no está vigente.');
+            if (!VencimientoBeneficios::permiteCambios($venta)) {
+                throw new DomainException('La fecha límite de pago pasó. Ya no se pueden cambiar los beneficios de esta venta.');
+            }
+
+            $alumnos = $this->alumnosConBeneficio($idVenta);
+            if (!$alumnos || !hash_equals(hash('sha256', serialize($alumnos)), $revision)) {
+                throw new DomainException('La relación cambió. Revisa los beneficios actuales.');
+            }
+            $precios = new PreciosVenta($this->db);
+            $beneficios = $precios->beneficios($venta['idContrato']);
+            $total = (int)round((float)$venta['PrecioTotal'] * 100);
+            $guardar = $this->db->prepare('UPDATE detalleventa SET PrecioUnitario = ?, Descuento = ?, SubTotal = ?,
+                idPromocion = ?, idDescuento = ? WHERE idVenta = ? AND idDetalleVenta = ?');
+            $guardarAlumno = $this->db->prepare('UPDATE alumnoventa SET Beneficio = ? WHERE idVenta = ? AND idAlumnoVenta = ?');
+            foreach ($opciones as $id => $opcion) {
+                if (!isset($alumnos[$id])) throw new DomainException('El alumno indicado no pertenece a esta venta.');
+                $alumno = $alumnos[$id];
+                if ($alumno['beneficio'] === $opcion) continue;
+                $filas = $precios->calcularAlumno($alumno['productos'], $opcion, $beneficios);
+                $total += array_sum(array_column($filas, 'subtotal')) - $alumno['total'];
+                foreach ($filas as $tipo => $fila) {
+                    $guardar->execute([$fila['precioUnitario'] / 100, $fila['descuento'] / 100, $fila['subtotal'] / 100,
+                        $fila['idPromocion'], $fila['idDescuento'], $idVenta, $alumno['productos'][$tipo]['idDetalleVenta']]);
+                }
+                $guardarAlumno->execute([$opcion, $idVenta, $id]);
+            }
+            $consulta = $this->db->prepare('SELECT COALESCE(SUM(Monto), 0) FROM pago WHERE idContrato = ? AND Estado = 1');
+            $consulta->execute([$venta['idContrato']]);
+            $pagado = (int)round((float)$consulta->fetchColumn() * 100);
+            if ($total > 9999999999) throw new DomainException('El importe supera el máximo de una venta.');
+            if ($total < $pagado) throw new DomainException('El nuevo total quedaría por debajo de lo ya cobrado. Revisa los pagos antes de cambiar el beneficio.');
+
+            $this->db->prepare('UPDATE ventas SET PrecioTotal = ?, Estado = ? WHERE idVenta = ?')
+                ->execute([$total / 100, $pagado >= $total ? 'FINALIZADA' : 'PENDIENTE', $idVenta]);
+            $this->db->commit();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $error;
         }
     }
 
@@ -381,16 +506,19 @@ class Venta{
                 v.CantidadPedidos,
                 v.FechaEntrega,
                 v.FechaLimitePago,
+                v.BeneficiosVencidosEn,
+                v.AjustePorVencimiento,
                 a.Motivo AS MotivoAnulacion,
                 a.FechaAnulacion,
                 v.PrecioTotal,
                 v.Estado AS EstadoVenta,
                 col.TipoEntidad,
-                EXISTS (SELECT 1 FROM VentaAlumnoAdicional a JOIN DetalleVenta d USING (idDetalleVenta)
-                    WHERE d.idVenta = v.idVenta) OR s.RelacionAlumnos IS NOT NULL AS TieneRelacionAlumnos,
+                EXISTS (SELECT 1 FROM ventaalumnoadicional a JOIN detalleventa d USING (idDetalleVenta)
+                    WHERE d.idVenta = v.idVenta) OR s.RelacionAlumnos IS NOT NULL
+                    OR EXISTS (SELECT 1 FROM alumnoventa alumno WHERE alumno.idVenta = v.idVenta) AS TieneRelacionAlumnos,
                 CASE WHEN s.Estado = 'APROBADA' AND (
-                    NOT EXISTS (SELECT 1 FROM ComprasSolicitud cs WHERE cs.idSolicitud = s.idSolicitud)
-                    OR EXISTS (SELECT 1 FROM ComprasSolicitud cs WHERE cs.idSolicitud = s.idSolicitud AND cs.AvisoPendiente = 1)
+                    NOT EXISTS (SELECT 1 FROM comprassolicitud cs WHERE cs.idSolicitud = s.idSolicitud)
+                    OR EXISTS (SELECT 1 FROM comprassolicitud cs WHERE cs.idSolicitud = s.idSolicitud AND cs.AvisoPendiente = 1)
                 ) THEN s.idSolicitud END AS SolicitudPorPedir,
 
                 c.Evento,
@@ -410,20 +538,20 @@ class Venta{
                 cli.TipoDOI,
                 cli.NumDOI
 
-            FROM Ventas v
+            FROM ventas v
 
-            INNER JOIN Contratos c
+            INNER JOIN contratos c
                 ON v.idContrato = c.idContrato
 
-            INNER JOIN Cliente cli
+            INNER JOIN cliente cli
                 ON c.idCliente = cli.idCliente
 
-            LEFT JOIN Colegios col
+            LEFT JOIN colegios col
                 ON c.idColegio = col.idColegio
 
-            LEFT JOIN AnularVentas a ON a.idVenta = v.idVenta
-            LEFT JOIN ContratoSolicitud sc ON sc.idContrato = v.idContrato
-            LEFT JOIN SolicitudesCatalogo s ON s.idSolicitud = sc.idSolicitud
+            LEFT JOIN anularventas a ON a.idVenta = v.idVenta
+            LEFT JOIN contratosolicitud sc ON sc.idContrato = v.idContrato
+            LEFT JOIN solicitudescatalogo s ON s.idSolicitud = sc.idSolicitud
 
             WHERE v.idVenta = :idVenta
             LIMIT 1";
@@ -450,16 +578,19 @@ class Venta{
                 dv.PrecioUnitario,
                 dv.Descuento,
                 dv.SubTotal,
+                dv.MotivoAdicion,
                 dv.idDescuento,
                 dv.idPromocion,
                 COALESCE(pr.NombrePromo, de.Nombre) AS NombreBeneficio,
+                alumno.NombreCompleto AS NombreAlumno,
                 a.idSolicitud AS SolicitudAdicional
 
-            FROM DetalleVenta dv
+            FROM detalleventa dv
             INNER JOIN modelos m ON dv.idModelo = m.idModelo
-            LEFT JOIN Promociones pr USING (idPromocion)
-            LEFT JOIN Descuentos de USING (idDescuento)
-            LEFT JOIN VentaAlumnoAdicional a USING (idDetalleVenta)
+            LEFT JOIN promociones pr USING (idPromocion)
+            LEFT JOIN descuentos de USING (idDescuento)
+            LEFT JOIN ventaalumnoadicional a USING (idDetalleVenta)
+            LEFT JOIN alumnoventa alumno ON alumno.idAlumnoVenta = dv.idAlumnoVenta AND alumno.idVenta = dv.idVenta
 
             WHERE dv.idVenta = :idVenta
 
@@ -486,12 +617,12 @@ class Venta{
                 p.CodigoSeguridadYape,
                 p.Observacion
 
-            FROM Pago p
+            FROM pago p
 
-            INNER JOIN MetodoPago mp
+            INNER JOIN metodopago mp
                 ON p.idMetodoPago = mp.idMetodoPago
 
-            INNER JOIN Ventas v
+            INNER JOIN ventas v
                 ON p.idContrato = v.idContrato
 
             WHERE v.idVenta = :idVenta
@@ -512,7 +643,7 @@ class Venta{
     public function obtenerMetodosPago() {
         $sql = "SELECT idMetodoPago, NombreMetodo, LOWER(NombreMetodo) = 'yape' AS RequiereCodigo,
                     LOWER(NombreMetodo) IN ('transferencia', 'transferencia bancaria') AS EsTransferencia
-                FROM MetodoPago
+                FROM metodopago
                 WHERE Estado = 1 AND LOWER(NombreMetodo) IN ('yape', 'efectivo', 'transferencia', 'transferencia bancaria')
                 ORDER BY NombreMetodo ASC";
 
@@ -535,7 +666,8 @@ class Venta{
     // Actualizar las fechas de una venta
     public function actualizarFechasVenta($idVenta, $fechaEntrega, $fechaLimitePago) {
 
-        $sql = "UPDATE Ventas
+        (new VencimientoBeneficios($this->db))->aplicar($idVenta);
+        $sql = "UPDATE ventas
                 SET FechaEntrega = :fechaEntrega,
                     FechaLimitePago = :fechaLimitePago
                 WHERE idVenta = :idVenta AND Estado <> 'ANULADA'";
@@ -553,11 +685,14 @@ class Venta{
     
     // Registrar un pago adicional en una venta existente
     public function registrarPagoAdicional($idVenta, $idMetodoPago, $monto, $codigoSeguridad, $observacion, bool $abonoVerificado) {
-
+        $transaccionPropia = !$this->db->inTransaction();
         try {
 
             // Iniciar una transacción
-            $this->db->beginTransaction();
+            if ($transaccionPropia) {
+                (new VencimientoBeneficios($this->db))->aplicar($idVenta);
+                $this->db->beginTransaction();
+            }
 
             // 1. Buscar la venta y bloquear su registro durante la operación
             $sqlVenta = "SELECT
@@ -565,7 +700,7 @@ class Venta{
                         idContrato,
                         PrecioTotal,
                         Estado
-                     FROM Ventas
+                     FROM ventas
                      WHERE idVenta = :idVenta
                      LIMIT 1
                      FOR UPDATE";
@@ -596,7 +731,7 @@ class Venta{
 
             // 4. Obtener el total pagado anteriormente
             $sqlPagado = "SELECT COALESCE(SUM(Monto), 0)
-                      FROM Pago
+                      FROM pago
                       WHERE idContrato = :idContrato
                       AND Estado = 1";
 
@@ -631,7 +766,7 @@ class Venta{
 
             // 9. Generar el siguiente código de pago
             $sqlUltimoPago = "SELECT MAX(CAST(SUBSTRING(idPago, 5) AS UNSIGNED))
-                          FROM Pago
+                          FROM pago
                           WHERE idPago LIKE 'PAG-%'";
 
             $ultimoNumeroPago = (int) $this->db->query($sqlUltimoPago)->fetchColumn();
@@ -639,7 +774,7 @@ class Venta{
             $idPago = 'PAG-' . str_pad($ultimoNumeroPago + 1,4, '0', STR_PAD_LEFT);
 
             // 10. Registrar el nuevo pago
-            $sqlPago = "INSERT INTO Pago (idPago, idContrato,idMetodoPago,Monto,FechaPago,
+            $sqlPago = "INSERT INTO pago (idPago, idContrato,idMetodoPago,Monto,FechaPago,
                                         CodigoSeguridadYape,Observacion,Estado)
                     VALUES (:idPago,:idContrato,:idMetodoPago,:monto,NOW(),:codigoSeguridad,:observacion,1)";
 
@@ -663,7 +798,7 @@ class Venta{
                 ? 'FINALIZADA'
                 : 'PENDIENTE';
 
-            $sqlEstado = "UPDATE Ventas
+            $sqlEstado = "UPDATE ventas
                       SET Estado = :estado
                       WHERE idVenta = :idVenta";
 
@@ -675,7 +810,7 @@ class Venta{
             ]);
 
             // 12. Confirmar todos los cambios
-            $this->db->commit();
+            if ($transaccionPropia) $this->db->commit();
 
             return [
                 'idPago' => $idPago,
@@ -687,11 +822,11 @@ class Venta{
         } catch (Throwable $e) {
 
             // Si ocurre un error, deshacer los cambios
-            if ($this->db->inTransaction()) {
+            if ($transaccionPropia && $this->db->inTransaction()) {
                 $this->db->rollBack();
             }
 
-            throw new Exception($e->getMessage());
+            throw $e;
         }
     }
 
@@ -705,7 +840,7 @@ class Venta{
 
             // 1. Buscar y bloquear la venta
             $sql = "SELECT idVenta, idContrato, Estado
-                FROM Ventas
+                FROM ventas
                 WHERE idVenta = :idVenta
                 LIMIT 1
                 FOR UPDATE";
@@ -732,7 +867,7 @@ class Venta{
             }
 
             // 3. Anular la venta y guardar el motivo
-            $sqlAnular = "UPDATE Ventas
+            $sqlAnular = "UPDATE ventas
                       SET Estado = 'ANULADA'
                       WHERE idVenta = :idVenta";
 
@@ -742,11 +877,11 @@ class Venta{
                 ':idVenta' => $idVenta
             ]);
 
-            $consultaMotivo = $this->db->prepare('INSERT INTO AnularVentas (idVenta, Motivo) VALUES (:idVenta, :motivo)');
+            $consultaMotivo = $this->db->prepare('INSERT INTO anularventas (idVenta, Motivo) VALUES (:idVenta, :motivo)');
             $consultaMotivo->execute([':idVenta' => $idVenta, ':motivo' => $motivo]);
 
             // 4. Cancelar el contrato asociado
-            $sqlContrato = "UPDATE Contratos
+            $sqlContrato = "UPDATE contratos
                             SET Estado = 'CANCELADO'
                             WHERE idContrato = :idContrato
                             AND Estado <> 'CANCELADO'";

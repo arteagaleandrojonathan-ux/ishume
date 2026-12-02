@@ -152,34 +152,10 @@
                 <h2>Resumen de venta</h2>
 
                 <div class="contenido-resumen-venta" role="region" aria-label="Beneficio y productos de la venta" tabindex="0">
-                    <?php if ($beneficios['promo'] || $beneficios['provincia']): ?>
-                        <fieldset id="beneficiosVenta" class="beneficios-venta">
-                            <legend>Beneficio de la venta</legend>
-                            <p>Elige una opción para toda la venta.</p>
-                            <label class="opcion-beneficio-venta">
-                                <input type="radio" name="beneficioVenta" id="beneficioNinguno" value="ninguno" checked>
-                                <span>Sin beneficio</span>
-                            </label>
-                            <?php if ($beneficios['provincia']): ?>
-                                <?php $descuento = $beneficios['provincia']; ?>
-                                <label class="opcion-beneficio-venta">
-                                    <input type="radio" name="beneficioVenta" id="beneficioProvincia" value="provincia" disabled>
-                                    <span>Descuento de <?= htmlspecialchars($descuento['nombre']) ?>
-                                        <small><?= 'S/ ' . number_format($descuento['valor'] / 100, 2) ?> sobre el total de cuadros</small>
-                                    </span>
-                                </label>
-                            <?php endif; ?>
-                            <?php if ($beneficios['promo']): ?>
-                                <label id="opcionComboVenta" class="opcion-beneficio-venta" hidden>
-                                    <input type="radio" name="beneficioVenta" id="beneficioCombo" value="combo" disabled>
-                                    <span>Combo anuario + cuadro
-                                        <small>Cuadro a S/ <?= number_format($beneficios['promo']['precio'] / 100, 2) ?> más el precio del anuario</small>
-                                    </span>
-                                </label>
-                                <p id="combosVenta" hidden></p>
-                            <?php endif; ?>
-                        </fieldset>
-                    <?php endif; ?>
+                    <button type="button" id="abrirBeneficiosAlumnos" class="btn btn-sm accion-ishume btn-neutro-ishume mb-2" aria-haspopup="dialog">
+                        Beneficios por alumno
+                    </button>
+                    <p class="small text-body-secondary" id="resumenBeneficiosAlumnos" role="status" hidden></p>
 
                     <h3 class="titulo-productos-venta">Productos agregados</h3>
                     <div id="resumenVenta" data-productos-pedido="<?= htmlspecialchars(json_encode($productosPedido), ENT_QUOTES, 'UTF-8') ?>"
@@ -215,6 +191,8 @@
         </div>
 
     
+
+    <?php require __DIR__ . '/beneficiosNuevaVenta.php'; ?>
 
     <!-- PANEL DE REGISTRO DE PAGOS -->
         <dialog id="panelPagos" class="dialogo-pagos subpanel-ishume" aria-labelledby="tituloPanelPagos">

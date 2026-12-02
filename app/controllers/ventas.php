@@ -97,14 +97,14 @@ class VentasController {
             return;
         }
         $datos = json_decode(file_get_contents('php://input'), true);
-        if (!is_string($datos['idContrato'] ?? null) || !is_array($datos['productos'] ?? null)) {
+        if (!is_string($datos['idContrato'] ?? null) || !is_array($datos['productos'] ?? null) || !is_array($datos['alumnos'] ?? null)) {
             http_response_code(400);
             echo json_encode(['ok' => false, 'mensaje' => 'Revisa el contrato y los productos.']);
             return;
         }
         try {
             $calculo = $this->AccionModelo->cotizarVenta(
-                $datos['idContrato'], $datos['productos'], ($datos['descuentoProvincia'] ?? false) === true
+                $datos['idContrato'], $datos['productos'], $datos['alumnos']
             );
             unset($calculo['detalles']);
             echo json_encode(['ok' => true] + $calculo);
@@ -142,6 +142,7 @@ class VentasController {
         $idContrato = is_string($datos['idContrato'] ?? null) ? trim($datos['idContrato']) : '';
         $productos = $datos['productos'] ?? [];
         $pagos = $datos['pagos'] ?? [];
+        $alumnos = $datos['alumnos'] ?? null;
 
         if ($idContrato === '') {
             http_response_code(400);
@@ -152,11 +153,11 @@ class VentasController {
             return;
         }
 
-        if (!is_array($productos) || empty($productos)) {
+        if (!is_array($productos) || empty($productos) || !is_array($alumnos)) {
             http_response_code(400);
             echo json_encode([
                 'ok' => false,
-                'mensaje' => 'Agrega al menos un producto.'
+                'mensaje' => 'Revisa los productos y vuelve a abrir la pantalla de registro si estaba abierta.'
             ]);
             return;
         }
@@ -191,7 +192,7 @@ class VentasController {
                 $idContrato,
                 $productos,
                 $pagos,
-                ($datos['descuentoProvincia'] ?? false) === true,
+                $alumnos,
                 is_string($datos['revision'] ?? null) ? $datos['revision'] : null
             );
 
@@ -201,6 +202,12 @@ class VentasController {
                 'idVenta' => $idVenta
             ]);
 
+        } catch (PDOException $e) {
+            error_log('Error al registrar venta. Código ' . $e->getCode());
+            http_response_code($e->getCode() === '42S22' ? 503 : 500);
+            echo json_encode(['ok' => false, 'mensaje' => $e->getCode() === '42S22'
+                ? 'Falta actualizar la base de datos de ventas. Aplica la migración de beneficios por alumno e inténtalo de nuevo.'
+                : 'No se pudo guardar la venta. Inténtalo de nuevo.']);
         } catch (Exception $e) {
 
             http_response_code(400);
@@ -224,7 +231,22 @@ class VentasController {
             return;
         }
 
-        $cuadros = array_filter($this->AccionModelo->obtenerProductosActivos(), fn($modelo) => $modelo['idCategoria'] === 'CAT-002');
+        $idAlumno = filter_input(INPUT_GET, 'alumno', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
+        $tipoProducto = filter_input(INPUT_GET, 'tipo') === 'anuario' ? 'anuario' : 'cuadro';
+        $alumnoExistente = $idAlumno ? ($this->AccionModelo->alumnosConBeneficio($idVenta)[$idAlumno] ?? null) : null;
+        if ($idAlumno && (!$alumnoExistente || (isset($alumnoExistente['productos'][$tipoProducto]) && $_SERVER['REQUEST_METHOD'] !== 'POST'))) {
+            header('Location: ' . $urlDetalle . '#beneficiosRegistrados', true, 303);
+            return;
+        }
+
+        $categoriaProducto = $tipoProducto === 'anuario' ? 'CAT-001' : 'CAT-002';
+        $cuadros = array_filter($this->AccionModelo->obtenerProductosActivos(), fn($modelo) => $modelo['idCategoria'] === $categoriaProducto);
+        $adicionalConBeneficio = VencimientoBeneficios::permiteCambios($venta);
+        $provinciaAlumno = $adicionalConBeneficio ? $this->AccionModelo->beneficiosVenta($venta['idContrato'])['provincia'] : null;
+        $metodosAdicion = $alumnoExistente ? $this->AccionModelo->obtenerMetodosPago() : [];
+        $motivoAdicion = $metodoAdicion = '';
+        $pagaAdicion = false;
+        $beneficioAlumno = 'ninguno';
         $nombres = $apellidos = $modeloElegido = $errorAlumno = '';
         $clave = bin2hex(random_bytes(16));
 
@@ -233,20 +255,30 @@ class VentasController {
             $apellidos = trim(filter_input(INPUT_POST, 'apellidos') ?? '');
             $modeloElegido = filter_input(INPUT_POST, 'idModelo') ?? '';
             $claveEnviada = filter_input(INPUT_POST, 'clave') ?? '';
+            $beneficioAlumno = filter_input(INPUT_POST, 'beneficio') ?: 'ninguno';
+            $motivoAdicion = trim(filter_input(INPUT_POST, 'motivo') ?? '');
+            $pagaAdicion = $alumnoExistente && filter_input(INPUT_POST, 'pagoAdicion') === 'ahora';
+            $metodoAdicion = filter_input(INPUT_POST, 'metodoAdicion') ?: '';
 
             try {
                 if (!hash_equals($token, filter_input(INPUT_POST, 'token') ?? '') || !preg_match('/^[a-f0-9]{32}$/D', $claveEnviada)) {
                     throw new DomainException('Vuelve a abrir el formulario e inténtalo de nuevo.');
                 }
                 $clave = $claveEnviada;
-                if ($nombres === '' || $apellidos === '' || mb_strlen($nombres) > 100 || mb_strlen($apellidos) > 100) {
+                if (!$alumnoExistente && ($nombres === '' || $apellidos === '' || mb_strlen($nombres) > 100 || mb_strlen($apellidos) > 100)) {
                     throw new DomainException('Ingresa los nombres y apellidos del alumno.');
                 }
-                $nombre = preg_replace('/\s+/u', ' ', $nombres . ' ' . $apellidos);
+                $nombre = $alumnoExistente['nombre'] ?? preg_replace('/\s+/u', ' ', $nombres . ' ' . $apellidos);
                 if (!$nombre) throw new DomainException('Revisa los nombres y apellidos del alumno.');
 
-                $idSolicitud = $this->AccionModelo->agregarAlumno($idVenta, $modeloElegido, $nombre, $clave);
-                $_SESSION['aviso_alumno_venta'] = ['idVenta' => $idVenta, 'idSolicitud' => $idSolicitud];
+                $pago = $pagaAdicion ? [
+                    'metodo' => $metodoAdicion, 'codigo' => filter_input(INPUT_POST, 'codigoAdicion') ?: '',
+                    'verificado' => filter_input(INPUT_POST, 'transferenciaAdicion') === '1',
+                ] : null;
+                $idSolicitud = $this->AccionModelo->agregarAlumno($idVenta, $modeloElegido, $nombre, $clave, $beneficioAlumno,
+                    $idAlumno, $tipoProducto, $motivoAdicion, $pago);
+                $_SESSION['aviso_alumno_venta'] = ['idVenta' => $idVenta, 'idSolicitud' => $idSolicitud,
+                    'producto' => $alumnoExistente !== null, 'pagado' => $pagaAdicion];
                 header('Location: ' . $urlDetalle, true, 303);
                 return;
             } catch (DomainException $error) {
@@ -254,6 +286,8 @@ class VentasController {
             } catch (PDOException $error) {
                 error_log('No se pudo agregar un alumno a la venta. Código ' . $error->getCode());
                 $errorAlumno = 'No se guardó el alumno. Vuelve a intentarlo.';
+            } catch (Exception $error) {
+                $errorAlumno = $error->getMessage();
             }
         }
 
@@ -266,7 +300,7 @@ class VentasController {
         session_start();
         $_SESSION['token_gestion_catalogo'] ??= bin2hex(random_bytes(32));
 
-        $idVenta = $_GET['idVenta'] ?? '';
+        $idVenta = filter_input(INPUT_GET, 'idVenta') ?: '';
 
         if (empty($idVenta)) {
             http_response_code(400);
@@ -279,6 +313,35 @@ class VentasController {
             http_response_code(404);
             exit("No se encontró la venta solicitada.");
         }
+
+        $tokenBeneficios = $_SESSION['token_beneficios_venta'] ??= bin2hex(random_bytes(32));
+        $urlBeneficios = 'index.php?opcion=detalleVenta&idVenta=' . urlencode($idVenta);
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            try {
+                $opciones = $_POST['beneficios'] ?? null;
+                $revision = filter_input(INPUT_POST, 'revision') ?: '';
+                if (!hash_equals($tokenBeneficios, filter_input(INPUT_POST, 'token') ?: '') || !is_array($opciones)) {
+                    throw new DomainException('Vuelve a abrir el detalle de venta y revisa los beneficios.');
+                }
+                $this->AccionModelo->actualizarBeneficiosAlumnos($idVenta, $opciones, $revision);
+                $_SESSION['aviso_beneficios_venta'] = ['success', 'Beneficios y saldo actualizados.'];
+            } catch (DomainException $error) {
+                $_SESSION['aviso_beneficios_venta'] = ['danger', $error->getMessage()];
+            } catch (PDOException $error) {
+                error_log('No se guardaron los beneficios. Código ' . $error->getCode());
+                $_SESSION['aviso_beneficios_venta'] = ['danger', 'No se guardaron los beneficios. Inténtalo de nuevo.'];
+            }
+            header('Location: ' . $urlBeneficios . '#beneficiosRegistrados', true, 303);
+            return;
+        }
+        $avisoBeneficios = $_SESSION['aviso_beneficios_venta'] ?? null;
+        unset($_SESSION['aviso_beneficios_venta']);
+        $alumnosBeneficios = $this->AccionModelo->alumnosConBeneficio($idVenta);
+        $ventaVigente = $venta['EstadoVenta'] !== 'ANULADA' && $venta['EstadoContrato'] !== 'CANCELADO';
+        $permiteCambiarBeneficios = VencimientoBeneficios::permiteCambios($venta);
+        $editaBeneficios = $alumnosBeneficios && $ventaVigente && $permiteCambiarBeneficios;
+        $puedeAgregarProducto = $ventaVigente && $venta['TipoEntidad'] === 'COLEGIO';
+        $beneficiosDisponibles = $editaBeneficios ? $this->AccionModelo->beneficiosVenta($venta['idContrato']) : [];
 
         $avisoAlumnoVenta = $_SESSION['aviso_alumno_venta'] ?? null;
         if (($avisoAlumnoVenta['idVenta'] ?? null) === $idVenta) {

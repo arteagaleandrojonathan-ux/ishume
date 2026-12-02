@@ -19,7 +19,7 @@ class Inventario {
     , $inicio, $porPagina){
         $sql = "SELECT  modelos.idModelo, modelos.NombreMaterial,
         categorias.NombreCategoria, 
-        TipoMarco.NombreMarco,
+        tipomarco.NombreMarco,
         modelos.Precio, 
         modelos.Cantidad, 
         modelos.TamañoHorizontal, 
@@ -33,15 +33,15 @@ class Inventario {
         FROM modelos
         INNER JOIN categorias
         ON modelos.idCategoria = categorias.idCategoria
-        INNER JOIN TipoMarco
-        ON modelos.idTipoMarco = TipoMarco.idTipoMarco
+        INNER JOIN tipomarco
+        ON modelos.idTipoMarco = tipomarco.idTipoMarco
         WHERE modelos.Estado = true
         AND modelos.NombreMaterial LIKE :buscar";
         
         $parametros = [':buscar' => '%' . $buscar . '%'];
         if ($marco !== '') {
 
-            $sql .= " AND TipoMarco.NombreMarco = :marco";
+            $sql .= " AND tipomarco.NombreMarco = :marco";
 
             $parametros[':marco'] = $marco;
         }
@@ -81,8 +81,8 @@ class Inventario {
             FROM modelos
             INNER JOIN categorias
             ON modelos.idCategoria = categorias.idCategoria
-            INNER JOIN TipoMarco
-            ON modelos.idTipoMarco = TipoMarco.idTipoMarco
+            INNER JOIN tipomarco
+            ON modelos.idTipoMarco = tipomarco.idTipoMarco
             WHERE modelos.Estado = true
             AND modelos.NombreMaterial LIKE :buscar";
 
@@ -91,7 +91,7 @@ class Inventario {
         ];
 
         if ($marco !== '') {
-            $sql .= " AND TipoMarco.NombreMarco = :marco";
+            $sql .= " AND tipomarco.NombreMarco = :marco";
             $parametros[':marco'] = $marco;
         }
 
@@ -122,7 +122,7 @@ class Inventario {
     HAYA EN MI BD */
     public function obtenerMarcos(){
         $sql = "SELECT idTipoMarco, NombreMarco
-                FROM TipoMarco
+                FROM tipomarco
                 ORDER BY NombreMarco ASC";
 
         $consulta = $this->db->prepare($sql);
@@ -193,13 +193,13 @@ class Inventario {
     }
 
     public function obtenerModeloConfiguracion($idModelo) {
-        $consulta = $this->db->prepare('SELECT m.*, pm.idProveedor, pm.PrecioCompra, pm.NombreCatalogo
-            FROM modelos m LEFT JOIN ProveedorModelo pm USING (idModelo) WHERE m.idModelo = ?');
+        $consulta = $this->db->prepare('SELECT m.*, pm.idProveedor, pm.NombreCatalogo
+            FROM modelos m LEFT JOIN proveedormodelo pm USING (idModelo) WHERE m.idModelo = ?');
         $consulta->execute([$idModelo]);
         return $consulta->fetch(PDO::FETCH_ASSOC);
     }
 
-    // El modelo y su costo de proveedor se guardan juntos.
+    // Guardar el modelo y su referencia en el catálogo del proveedor.
     public function guardarModeloCatalogo($idModelo, $datos) {
         $nuevo = $idModelo === '';
         if ($nuevo && (int)$this->db->query("SELECT GET_LOCK(CONCAT(DATABASE(), ':modelos'), 5)")->fetchColumn() !== 1) {
@@ -232,12 +232,11 @@ class Inventario {
             }
 
             if ($datos['idProveedor'] === '') {
-                $this->db->prepare('DELETE FROM ProveedorModelo WHERE idModelo = ?')->execute([$idModelo]);
+                $this->db->prepare('DELETE FROM proveedormodelo WHERE idModelo = ?')->execute([$idModelo]);
             } else {
-                $this->db->prepare('INSERT INTO ProveedorModelo (idModelo, idProveedor, PrecioCompra, NombreCatalogo)
-                    VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE idProveedor = VALUES(idProveedor),
-                    PrecioCompra = VALUES(PrecioCompra), NombreCatalogo = VALUES(NombreCatalogo)')
-                    ->execute([$idModelo, $datos['idProveedor'], $datos['PrecioCompra'], $datos['NombreCatalogo'] ?: null]);
+                $this->db->prepare('INSERT INTO proveedormodelo (idModelo, idProveedor, NombreCatalogo)
+                    VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE idProveedor = VALUES(idProveedor), NombreCatalogo = VALUES(NombreCatalogo)')
+                    ->execute([$idModelo, $datos['idProveedor'], $datos['NombreCatalogo'] ?: null]);
             }
 
             $this->db->commit();
@@ -306,7 +305,7 @@ class Inventario {
 
         // Generar ID de la baja
         $sqlId = "SELECT MAX(CAST(SUBSTRING(idBaja, 4) AS UNSIGNED)) AS ultimo
-                  FROM BajasInventario";
+                  FROM bajasinventario";
 
         $consultaId = $this->db->prepare($sqlId);
         $consultaId->execute();
@@ -320,7 +319,7 @@ class Inventario {
         $idBaja = 'BI-' . str_pad($numero, 5, '0', STR_PAD_LEFT);
 
         // Registrar la baja
-        $sqlBaja = "INSERT INTO BajasInventario
+        $sqlBaja = "INSERT INTO bajasinventario
                     (idBaja, idModelo, Cantidad, Motivo)
                     VALUES
                     (:idBaja, :idModelo, :Cantidad, :Motivo)";
@@ -363,22 +362,22 @@ class Inventario {
 
     public function obtenerBajas(){
         $sql = "SELECT
-                BajasInventario.idBaja,
-                BajasInventario.idModelo,
+                bajasinventario.idBaja,
+                bajasinventario.idModelo,
                 modelos.NombreMaterial,
                 categorias.NombreCategoria,
-                TipoMarco.NombreMarco,
-                BajasInventario.Cantidad,
-                BajasInventario.Motivo,
-                BajasInventario.FechaBaja
-            FROM BajasInventario
+                tipomarco.NombreMarco,
+                bajasinventario.Cantidad,
+                bajasinventario.Motivo,
+                bajasinventario.FechaBaja
+            FROM bajasinventario
             INNER JOIN modelos
-            ON BajasInventario.idModelo = modelos.idModelo
+            ON bajasinventario.idModelo = modelos.idModelo
             INNER JOIN categorias
             ON modelos.idCategoria = categorias.idCategoria
-            INNER JOIN TipoMarco
-            ON modelos.idTipoMarco = TipoMarco.idTipoMarco
-            ORDER BY BajasInventario.FechaBaja DESC";
+            INNER JOIN tipomarco
+            ON modelos.idTipoMarco = tipomarco.idTipoMarco
+            ORDER BY bajasinventario.FechaBaja DESC";
 
         $consulta = $this->db->prepare($sql);
         $consulta->execute();

@@ -8,12 +8,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const productosVenta = JSON.parse(resumenVenta.dataset.productosPedido || '[]');
     const beneficios = JSON.parse(resumenVenta.dataset.beneficios || '{}');
-    const selectorBeneficio = document.getElementById('beneficiosVenta');
-    const beneficioNinguno = document.getElementById('beneficioNinguno');
-    const beneficioProvincia = document.getElementById('beneficioProvincia');
-    const beneficioCombo = document.getElementById('beneficioCombo');
-    const opcionCombo = document.getElementById('opcionComboVenta');
-    const mensajeCombos = document.getElementById('combosVenta');
+    const panelBeneficios = document.getElementById('panelBeneficiosAlumnos');
+    const listaAlumnos = document.getElementById('alumnosNuevaVenta');
+    const avisoBeneficios = document.getElementById('estadoBeneficiosAlumnos');
+    const resumenBeneficios = document.getElementById('resumenBeneficiosAlumnos');
+    const plantillaAlumno = document.getElementById('plantillaBeneficioAlumno');
+    const recuperarAlumno = document.getElementById('agregarBeneficioAlumno');
+    const alumnosRetirados = [];
+
+    // La solicitud aporta los nombres y los modelos que cada alumno pidió.
+    const unidadesPedido = Object.fromEntries(productosVenta.map(p => [p.idModelo, p.cantidad]));
+    const alumnosVenta = (beneficios.alumnos || []).map(({nombre, modelos}) => ({
+        nombre,
+        cuadro: modeloInicial(modelos, 'CAT-002'),
+        anuario: modeloInicial(modelos, 'CAT-001'),
+        beneficio: 'ninguno'
+    }));
+
+    function modeloInicial(modelos, categoria) {
+        const producto = productosVenta.find(p => p.categoria === categoria && modelos.includes(p.idModelo) && unidadesPedido[p.idModelo] > 0);
+        if (!producto) return '';
+        unidadesPedido[producto.idModelo]--;
+        return producto.idModelo;
+    }
     const estadoCotizacion = document.getElementById('estadoCotizacionVenta');
     let cotizacion = null;
     let solicitudCotizacion = null;
@@ -113,64 +130,116 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    function cantidadAnuarios() {
-        return productosVenta.filter(producto => producto.categoria === 'CAT-001')
-            .reduce((total, producto) => total + producto.cantidad, 0);
-    }
-
-    function maximoPorModelo(producto) {
-        if (!beneficios.promo || producto.categoria !== 'CAT-002') return 0;
-
-        const alumnos = beneficios.alumnos;
-        return alumnos === null ? producto.cantidad : Math.min(producto.cantidad, alumnos[producto.idModelo] || 0);
-    }
-
-    function totalCombos() {
-        return productosVenta.reduce((total, producto) => total + (producto.cantidadCombo || 0), 0);
-    }
-
-    function ajustarOpcionesBeneficio(anuarios) {
-        if (beneficioProvincia) {
-            const cuadros = productosVenta.filter(producto => producto.categoria === 'CAT-002')
-                .reduce((total, producto) => total + producto.cantidad, 0);
-            beneficioProvincia.disabled = cuadros < beneficios.provincia.minimo;
-            if (beneficioProvincia.disabled && beneficioProvincia.checked) beneficioNinguno.checked = true;
-        }
-        if (beneficioCombo) {
-            opcionCombo.hidden = anuarios === 0;
-            beneficioCombo.disabled = anuarios === 0 || !productosVenta.some(maximoPorModelo);
-            if (beneficioCombo.disabled && beneficioCombo.checked) beneficioNinguno.checked = true;
-        }
-    }
-
-    function actualizarBeneficios() {
-        const usados = totalCombos();
-        const anuarios = cantidadAnuarios();
-        if (mensajeCombos) {
-            mensajeCombos.hidden = !beneficioCombo.checked;
-            const cuadros = productosVenta.reduce((total, producto) => total + maximoPorModelo(producto), 0);
-            const disponibles = Math.min(anuarios, cuadros);
-            mensajeCombos.textContent = 'Combos seleccionados: ' + usados + ' de ' + disponibles
-                + '. Indica los cuadros con combo en la lista.';
-        }
-
-        resumenVenta.querySelectorAll('[data-cantidad-combo]').forEach(control => {
-            const producto = productosVenta[Number(control.dataset.cantidadCombo)];
-            control.max = Math.min(maximoPorModelo(producto), anuarios - usados + producto.cantidadCombo);
-        });
-    }
-
     function datosVenta() {
         return {
             idContrato: registrarVenta.dataset.idContrato,
-            productos: productosVenta.map(producto => ({
-                idModelo: producto.idModelo,
-                cantidad: producto.cantidad,
-                cantidadCombo: producto.cantidadCombo
-            })),
-            descuentoProvincia: beneficioProvincia?.checked === true
+            productos: productosVenta.map(({idModelo, cantidad}) => ({idModelo, cantidad})),
+            alumnos: alumnosVenta
         };
     }
+
+    function mostrarTotalesAlumnos(calculo) {
+        listaAlumnos.querySelectorAll('[data-total-alumno]').forEach((total, indice) => {
+            const alumno = calculo?.alumnos?.[indice];
+            total.textContent = alumno ? 'S/ ' + (alumno.total / 100).toFixed(2) : '—';
+        });
+        const etiquetas = [];
+        if (calculo?.combos) etiquetas.push('Combos ' + calculo.combos);
+        if (calculo?.descuentos) etiquetas.push('Descuentos ' + calculo.descuentos);
+        resumenBeneficios.textContent = etiquetas.join(' · ');
+        resumenBeneficios.hidden = !etiquetas.length;
+    }
+
+    function mostrarAlumnos() {
+        listaAlumnos.replaceChildren();
+        recuperarAlumno.replaceChildren(new Option('Selecciona un alumno', ''));
+        alumnosRetirados.forEach((alumno, indice) => recuperarAlumno.add(new Option(alumno.nombre, indice)));
+        document.getElementById('recuperarAlumnoVenta').hidden = alumnosRetirados.length === 0;
+
+        alumnosVenta.forEach((alumno, indice) => {
+            const fila = plantillaAlumno.content.firstElementChild.cloneNode(true);
+            const beneficio = fila.querySelector('[data-alumno-campo="beneficio"]');
+            fila.querySelector('[data-alumno-nombre]').textContent = alumno.nombre;
+
+            for (const [tipo, categoria] of [['cuadro', 'CAT-002'], ['anuario', 'CAT-001']]) {
+                const celda = fila.querySelector('[data-producto-alumno="' + tipo + '"]');
+                const producto = productosVenta.find(p => p.idModelo === alumno[tipo]);
+                if (producto) {
+                    celda.append(document.createTextNode(producto.nombre));
+                    continue;
+                }
+                alumno[tipo] = '';
+                const aviso = document.createElement('span');
+                aviso.className = 'text-body-secondary';
+                aviso.textContent = 'No tiene';
+                const agregar = document.createElement('button');
+                agregar.type = 'button';
+                agregar.className = 'btn btn-sm accion-ishume btn-neutro-ishume ms-1';
+                agregar.textContent = '+';
+                agregar.setAttribute('aria-label', 'Agregar ' + tipo + ' a ' + alumno.nombre);
+                const selector = document.createElement('select');
+                selector.className = 'form-select form-select-sm mt-1';
+                selector.setAttribute('aria-label', 'Modelo de ' + tipo + ' para ' + alumno.nombre);
+                selector.hidden = true;
+                selector.add(new Option('Selecciona un modelo', ''));
+                const opciones = Array.from(document.querySelectorAll('.agregarProducto'))
+                    .filter(boton => boton.dataset.idCategoria === categoria);
+                opciones.forEach(({dataset}) => selector.add(new Option(dataset.nombre, dataset.id)));
+                agregar.addEventListener('click', () => {
+                    selector.hidden = !selector.hidden;
+                    if (!selector.hidden) selector.focus();
+                });
+                selector.addEventListener('change', () => {
+                    const modelo = opciones.find(boton => boton.dataset.id === selector.value)?.dataset;
+                    if (!modelo) return;
+                    const existente = productosVenta.find(p => p.idModelo === modelo.id);
+                    const asignados = alumnosVenta.filter(a => a[tipo] === modelo.id).length;
+                    if (!existente) {
+                        productosVenta.push({idModelo: modelo.id, nombre: modelo.nombre,
+                            precio: Number(modelo.precio), cantidad: 1, categoria});
+                    } else if (existente.cantidad <= asignados) {
+                        existente.cantidad++;
+                    }
+                    alumno[tipo] = modelo.id;
+                    mostrarResumen();
+                });
+                celda.append(aviso, agregar, selector);
+            }
+
+            const combo = beneficio.querySelector('[value="combo"]');
+            const provincia = beneficio.querySelector('[value="provincia"]');
+            if (combo) combo.disabled = !alumno.cuadro || !alumno.anuario;
+            if (provincia) provincia.disabled = !alumno.cuadro && !alumno.anuario;
+            const opcion = beneficio.querySelector('[value="' + alumno.beneficio + '"]');
+            if (!opcion || opcion.disabled) alumno.beneficio = 'ninguno';
+            beneficio.value = alumno.beneficio;
+
+            beneficio.addEventListener('change', () => {
+                alumno.beneficio = beneficio.value;
+                actualizarCotizacion();
+            });
+            fila.querySelector('[data-quitar-alumno]').addEventListener('click', () => {
+                alumnosRetirados.push(alumnosVenta.splice(indice, 1)[0]);
+                mostrarAlumnos();
+                actualizarCotizacion();
+            });
+            listaAlumnos.append(fila);
+        });
+    }
+
+    document.getElementById('abrirBeneficiosAlumnos').addEventListener('click', () => panelBeneficios.showModal());
+    document.getElementById('cerrarBeneficiosAlumnos').addEventListener('click', () => panelBeneficios.close());
+    recuperarAlumno.addEventListener('change', () => {
+        if (recuperarAlumno.value === '') return;
+        const alumno = alumnosRetirados.splice(Number(recuperarAlumno.value), 1)[0];
+        for (const tipo of ['cuadro', 'anuario']) {
+            const producto = productosVenta.find(p => p.idModelo === alumno[tipo]);
+            if (producto && alumnosVenta.filter(a => a[tipo] === producto.idModelo).length >= producto.cantidad) alumno[tipo] = '';
+        }
+        alumnosVenta.push(alumno);
+        mostrarAlumnos();
+        actualizarCotizacion();
+    });
 
     function mostrarImportes(calculo) {
         const soles = centavos => (centavos / 100).toFixed(2);
@@ -192,9 +261,14 @@ document.addEventListener('DOMContentLoaded', () => {
         cotizacion = null;
         if (!productosVenta.length) {
             mostrarImportes({ importe: 0, total: 0, ajustePromo: 0, ahorroDescuento: 0 });
+            mostrarTotalesAlumnos(null);
             estadoCotizacion.hidden = true;
+            avisoBeneficios.hidden = false;
+            avisoBeneficios.textContent = 'Agrega cuadros o anuarios desde el catálogo de la venta.';
             return;
         }
+
+        avisoBeneficios.hidden = true;
 
         const solicitud = new AbortController();
         solicitudCotizacion = solicitud;
@@ -214,63 +288,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
             cotizacion = resultado;
             mostrarImportes(cotizacion);
-            const faltaElegirCombo = beneficioCombo?.checked && cotizacion.combos === 0;
-            registrarVenta.disabled = faltaElegirCombo === true;
-            estadoCotizacion.hidden = !faltaElegirCombo;
-            if (faltaElegirCombo) estadoCotizacion.textContent = 'Indica cuántos cuadros van con combo o elige otro beneficio.';
+            mostrarTotalesAlumnos(cotizacion);
+            registrarVenta.disabled = false;
+            estadoCotizacion.hidden = true;
         } catch (error) {
             if (!solicitud.signal.aborted) {
                 estadoCotizacion.textContent = error instanceof TypeError || error instanceof SyntaxError
                     ? 'No se pudo calcular el total. Vuelve a seleccionar los productos o beneficios.'
                     : error.message;
+                avisoBeneficios.textContent = estadoCotizacion.textContent;
+                avisoBeneficios.hidden = false;
+                mostrarTotalesAlumnos(null);
             }
         }
     }
 
-    // Cada modelo permite elegir qué parte de su cantidad va con combo.
     function mostrarResumen() {
         resumenVenta.replaceChildren();
-        let anuariosLibres = cantidadAnuarios();
-        ajustarOpcionesBeneficio(anuariosLibres);
-        const usaCombo = beneficioCombo?.checked === true;
+        mostrarAlumnos();
 
         productosVenta.forEach((producto, indice) => {
-            const maximo = Math.min(maximoPorModelo(producto), anuariosLibres);
-            producto.cantidadCombo = usaCombo ? Math.min(producto.cantidadCombo || 0, maximo) : 0;
-            anuariosLibres -= producto.cantidadCombo;
-
             const fila = document.createElement('div');
             const nombre = document.createElement('strong');
             nombre.textContent = producto.nombre;
             const detalle = document.createElement('p');
             detalle.textContent = 'Cantidad ' + producto.cantidad + ' · Precio normal S/ ' + producto.precio.toFixed(2);
             fila.append(nombre, detalle);
-
-            if (usaCombo && maximoPorModelo(producto)) {
-                const etiqueta = document.createElement('label');
-                etiqueta.className = 'cantidad-combo-venta';
-                etiqueta.textContent = 'Cuadros con combo';
-                const control = document.createElement('input');
-                control.type = 'number';
-                control.min = 0;
-                control.step = 1;
-                control.value = producto.cantidadCombo;
-                control.dataset.cantidadCombo = indice;
-                control.setAttribute('aria-label', 'Cuadros con combo de ' + producto.nombre);
-                control.addEventListener('change', () => {
-                    const cantidad = control.valueAsNumber;
-                    if (!Number.isInteger(cantidad) || cantidad < 0 || cantidad > Number(control.max)) {
-                        control.value = producto.cantidadCombo;
-                        mostrarAviso('Ingresa una cantidad de combos entre 0 y ' + control.max + '.');
-                        return;
-                    }
-                    producto.cantidadCombo = cantidad;
-                    actualizarBeneficios();
-                    actualizarCotizacion();
-                });
-                etiqueta.appendChild(control);
-                fila.appendChild(etiqueta);
-            }
 
             const eliminar = document.createElement('button');
             eliminar.type = 'button';
@@ -290,11 +333,9 @@ document.addEventListener('DOMContentLoaded', () => {
             resumenVenta.appendChild(vacio);
         }
 
-        actualizarBeneficios();
         actualizarCotizacion();
     }
 
-    selectorBeneficio?.addEventListener('change', mostrarResumen);
     mostrarResumen();
 
     // PANEL DE PAGOS
@@ -434,16 +475,10 @@ document.addEventListener('DOMContentLoaded', () => {
             actualizarCamposPago(primeraFila);
         }
 
-        if (cotizacion.combos) {
-            const precio = (cotizacion.precioCombo / 100).toFixed(2);
-            const unidades = cotizacion.combos === 1 ? ' cuadro a S/ ' : ' cuadros a S/ ';
-            beneficioPanelPago.textContent = 'Combo anuario + cuadro · ' + cotizacion.combos + unidades + precio + ' cada uno';
-        } else if (beneficioProvincia?.checked) {
-            beneficioPanelPago.textContent = 'Descuento de ' + beneficios.provincia.nombre + ' · S/ '
-                + (cotizacion.ahorroDescuento / 100).toFixed(2);
-        } else {
-            beneficioPanelPago.textContent = 'Sin beneficio';
-        }
+        const beneficiosAplicados = [];
+        if (cotizacion.combos) beneficiosAplicados.push('Combos ' + cotizacion.combos);
+        if (cotizacion.descuentos) beneficiosAplicados.push('Descuentos ' + cotizacion.descuentos);
+        beneficioPanelPago.textContent = beneficiosAplicados.join(' · ') || 'Sin beneficio';
 
         calcularPagos();
         panelPagos.showModal();

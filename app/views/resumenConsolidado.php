@@ -30,7 +30,8 @@
         $pagoProveedor = ($lote || count($ids) >= 2) && $resumen['error'] === '' ? $datos : [];
         ?>
         <section class="grupo-consolidado" data-bloque-proveedor="<?= $esc($idProveedor) ?>" data-nombre="<?= $esc($proveedor) ?>"
-            data-revision="<?= $esc($datos['revision']) ?>" data-telefono="<?= $esc($datos['telefono']) ?>" data-qr="<?= $esc($datos['qr']) ?>">
+            data-revision="<?= $esc($datos['revision']) ?>" data-telefono="<?= $esc($datos['telefono']) ?>" data-qr="<?= $esc($datos['qr']) ?>"
+            data-cuadros="<?= (int)$datos['cuadros'] ?>" data-anuarios="<?= (int)$datos['anuarios'] ?>">
             <div class="cabecera-pedido">
                 <h3><?= $esc($proveedor) ?></h3>
                 <strong><?= $unidades ?> <?= $unidades === 1 ? 'unidad' : 'unidades' ?></strong>

@@ -64,6 +64,27 @@ foreach ($movimientos as $indice => $fila) {
         </div>
     </header>
 
+    <section class="inicio-tarjeta inicio-buscador">
+        <form id="buscarColegioInicio" method="get" action="index.php" role="search">
+            <input type="hidden" name="opcion" value="dashboard">
+            <input type="hidden" name="anio" value="<?= $anio ?>">
+            <label for="colegioInicio" class="form-label fw-semibold mb-2">BUSQUEDA RAPIDA DE COLEGIOS</label>
+            <div class="inicio-campo-busqueda">
+                <input class="form-control" id="colegioInicio" name="colegio" type="search" maxlength="150"
+                    autocomplete="off" placeholder="Ej. Melchorita" value="<?= $esc($nombreBuscado) ?>"
+                    aria-controls="resultadosColegiosInicio" required minlength="2">
+                <button class="btn accion-ishume btn-ishume" type="submit">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Buscar
+                </button>
+            </div>
+        </form>
+        <p id="avisoBusquedaInicio" class="small text-muted mt-3 mb-0" role="status" hidden></p>
+        <div id="resultadosColegiosInicio" class="inicio-resultados mt-3" aria-live="polite"
+            <?= $nombreBuscado === '' ? 'hidden' : '' ?>>
+            <?php if ($nombreBuscado !== '') require __DIR__ . '/resultadosColegiosPanel.php'; ?>
+        </div>
+    </section>
+
     <div class="inicio-indicadores">
         <section class="inicio-tarjeta inicio-indicador">
             <h2>Ventas del año</h2>

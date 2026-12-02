@@ -68,6 +68,17 @@ $pedidoProveedor = $totalPagado > 0 && $estadoVenta !== 'ANULADA' && $venta['Est
         <?php endif; ?>
     </header>
 
+    <?php if ($venta['BeneficiosVencidosEn'] && $estadoVenta !== 'ANULADA'): ?>
+        <div class="alert alert-warning" role="status">
+            <strong>Beneficios vencidos.</strong> Al quedar saldo al final del plazo, se restauraron los precios de lista.
+            <?php if ((float)$venta['AjustePorVencimiento'] > 0): ?>
+                Se añadieron <strong>S/ <?= number_format((float)$venta['AjustePorVencimiento'], 2) ?></strong> al total.
+            <?php elseif ((float)$venta['AjustePorVencimiento'] < 0): ?>
+                El total se redujo en <strong>S/ <?= number_format(abs((float)$venta['AjustePorVencimiento']), 2) ?></strong>.
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+
     <!-- DATOS GENERALES -->
     <section class="datos-generales-venta">
 
@@ -261,10 +272,13 @@ $pedidoProveedor = $totalPagado > 0 && $estadoVenta !== 'ANULADA' && $venta['Est
 
     <?php if ($avisoAlumnoVenta): ?>
         <p class="alert alert-success" role="status">
-            Alumno agregado. Se actualizaron el saldo y la relación.
+            <?= !empty($avisoAlumnoVenta['producto']) ? 'Producto agregado a la venta.' : 'Alumno agregado a la venta.' ?>
+            <?= !empty($avisoAlumnoVenta['pagado']) ? 'Pago registrado.' : '' ?>
             <a class="alert-link" href="index.php?opcion=productosPorComprar&amp;solicitud=<?= (int)$avisoAlumnoVenta['idSolicitud'] ?>">Ver en Falta pedir</a>
         </p>
     <?php endif; ?>
+
+    <?php if ($alumnosBeneficios || $avisoBeneficios) require __DIR__ . '/beneficiosDetalleVenta.php'; ?>
 
     <!-- PRODUCTOS -->
     <section class="seccion-productos-venta">
@@ -276,7 +290,7 @@ $pedidoProveedor = $totalPagado > 0 && $estadoVenta !== 'ANULADA' && $venta['Est
                 <div class="d-flex flex-wrap gap-2 mt-2">
                     <?php if ($venta['TipoEntidad'] === 'COLEGIO' && $estadoVenta !== 'ANULADA' && $venta['EstadoContrato'] !== 'CANCELADO'): ?>
                         <a class="btn btn-sm accion-ishume btn-ishume" href="index.php?opcion=agregarAlumnoVenta&amp;idVenta=<?= urlencode($venta['idVenta']) ?>">
-                            <i class="fa-solid fa-plus" aria-hidden="true"></i> Agregar alumno
+                            <i class="fa-solid fa-plus" aria-hidden="true"></i> Agregar nuevo alumno
                         </a>
                     <?php endif; ?>
                     <?php if ($venta['TieneRelacionAlumnos']): ?>
@@ -318,6 +332,12 @@ $pedidoProveedor = $totalPagado > 0 && $estadoVenta !== 'ANULADA' && $venta['Est
                                     <strong>
                                         <?= escaparDetalle($detalle['NombreMaterial']) ?>
                                     </strong>
+                                    <?php if ($detalle['NombreAlumno']): ?>
+                                        <small class="d-block text-muted"><?= escaparDetalle($detalle['NombreAlumno']) ?></small>
+                                    <?php endif; ?>
+                                    <?php if ($detalle['MotivoAdicion']): ?>
+                                        <small class="d-block text-muted"><?= escaparDetalle($detalle['MotivoAdicion']) ?></small>
+                                    <?php endif; ?>
                                     <?php if (!empty($detalle['NombreBeneficio'])): ?>
                                         <small class="d-block text-muted"><?= escaparDetalle($detalle['NombreBeneficio']) ?></small>
                                     <?php endif; ?>

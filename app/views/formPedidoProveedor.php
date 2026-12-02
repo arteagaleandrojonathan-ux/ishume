@@ -3,6 +3,9 @@
     <?php if (!empty($lote)): ?>
         <input type="hidden" name="lote" value="<?= $esc($lote) ?>">
     <?php endif; ?>
+    <?php if (!empty($solicitudPagoNormal)): ?>
+        <input type="hidden" name="compraNormal" value="<?= (int)$solicitudPagoNormal ?>">
+    <?php endif; ?>
     <?php foreach ($idsPedidoProveedor as $idPedido): ?>
         <input type="hidden" name="solicitudes[]" value="<?= (int)$idPedido ?>">
     <?php endforeach; ?>

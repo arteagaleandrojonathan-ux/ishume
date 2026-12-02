@@ -147,16 +147,6 @@ class CompraController {
                 } else {
                     $_SESSION['error_solicitud_compra'] = 'Este pedido ya fue registrado o cancelado.';
                 }
-            } elseif ($estado === 'REGISTRAR_PAGOS') {
-                try {
-                    $this->AccionModelo->registrarSolicitud($id, $_POST['pago'] ?? []);
-                    $_SESSION['aviso_solicitud_compra'] = 'Pagos registrados. Ya puedes enviar los mensajes a los proveedores.';
-                } catch (PDOException $error) {
-                    error_log($error->getMessage());
-                    $_SESSION['error_solicitud_compra'] = 'No se guardó la compra. Revisa la solicitud e inténtalo de nuevo.';
-                } catch (Exception $error) {
-                    $_SESSION['error_solicitud_compra'] = $error->getMessage();
-                }
             } elseif ($estado === 'CONFIRMAR_ENVIO') {
                 $compra = $_POST['idCompra'] ?? '';
                 if (is_string($compra) && $modelo->confirmarAviso($id, $compra)) {
@@ -177,52 +167,88 @@ class CompraController {
 
         $solicitudes = $modelo->solicitudes();
         $comprasPorSolicitud = $modelo->comprasRegistradas();
+        $pedidos = $modelo->pedidosSinCompra();
+        $integrantesPorLote = [];
+        foreach ($comprasPorSolicitud as $id => $compras) {
+            $loteCompra = $compras[0]['idLote'] ?? '';
+            if ($loteCompra !== '' && isset($solicitudes[$id]['idContrato'])) {
+                $integrantesPorLote[$loteCompra][$id] = $solicitudes[$id]['idContrato'];
+            }
+        }
+        // Un pedido normal y sus adicionales conservan una sola entrada mientras se pagan sus proveedores.
+        $pedidosConCompra = [];
+        foreach ($integrantesPorLote as $integrantes) {
+            if (count(array_unique($integrantes)) !== 1) continue;
+            $idsPedido = array_map('intval', array_keys($integrantes));
+            sort($idsPedido, SORT_NUMERIC);
+            foreach ($idsPedido as $id) $pedidosConCompra[$id] = $idsPedido;
+        }
+        foreach ($pedidosConCompra as $id => $integrantes) $pedidos[$id] = $integrantes;
+
         $etiquetasPestanas = [
             'solicitudes' => 'Solicitudes', 'pendientes' => 'Falta pedir',
             'realizados' => 'Pedidos realizados', 'cancelados' => 'Pedidos cancelados'
         ];
         $gruposSolicitudes = array_fill_keys(array_keys($etiquetasPestanas), []);
         foreach ($solicitudes as $id => $solicitud) {
-            $compras = $comprasPorSolicitud[$id] ?? [];
+            $integrantes = $pedidos[$id] ?? [$id];
+            if ($integrantes[0] !== $id) continue;
+            $compras = [];
+            foreach ($integrantes as $miembro) {
+                $compras = array_merge($compras, $comprasPorSolicitud[$miembro] ?? []);
+            }
             $ventaCancelada = $solicitud['EstadoContrato'] === 'CANCELADO' || $solicitud['EstadoVenta'] === 'ANULADA';
             if ($solicitud['Estado'] === 'DESCARTADA' || (!$compras && $ventaCancelada)) {
                 $grupo = 'cancelados';
-            } elseif ($compras && !in_array(1, array_column($compras, 'AvisoPendiente'))) {
+            } elseif ($compras && !in_array(null, array_column($compras, 'idCompra'), true)) {
                 $grupo = 'realizados';
             } else {
                 $grupo = $solicitud['Estado'] === 'PENDIENTE' ? 'solicitudes' : 'pendientes';
             }
+            $solicitud['AdicionalesIncluidos'] = count($integrantes) - 1;
+            $solicitud['Compras'] = $compras;
             $gruposSolicitudes[$grupo][$id] = $solicitud;
         }
         $idSolicitado = (int)($_GET['solicitud'] ?? 0);
+        $idSolicitado = $pedidos[$idSolicitado][0] ?? $idSolicitado;
         $pestana = $_GET['estado'] ?? 'solicitudes';
         if (!is_string($pestana) || !isset($gruposSolicitudes[$pestana])) {
             $pestana = 'solicitudes';
         }
         if ($idSolicitado && !isset($_GET['estado'])) {
-            foreach ($gruposSolicitudes as $grupo => $pedidos) {
-                if (isset($pedidos[$idSolicitado])) $pestana = $grupo;
+            foreach ($gruposSolicitudes as $grupo => $solicitudesDelGrupo) {
+                if (isset($solicitudesDelGrupo[$idSolicitado])) $pestana = $grupo;
             }
         }
         $solicitudes = $gruposSolicitudes[$pestana];
         $idSeleccionado = isset($solicitudes[$idSolicitado]) ? $idSolicitado : (int)array_key_first($solicitudes);
         $seleccionada = $solicitudes[$idSeleccionado] ?? null;
-        $loteSeleccionado = $comprasPorSolicitud[$idSeleccionado][0]['idLote'] ?? null;
-        $ventaPagada = false;
-        if ($seleccionada && isset($comprasPorSolicitud[$idSeleccionado])) {
-            $productos = $modelo->productosComprados($idSeleccionado);
-            if ($loteSeleccionado && $pestana === 'pendientes') {
-                foreach ($modelo->productosReservados($loteSeleccionado, $idSeleccionado) as $producto) {
-                    $producto['Precio'] = null;
-                    $producto['PendienteCotizacion'] = true;
-                    $productos[] = $producto;
+        $loteSeleccionado = $seleccionada['Compras'][0]['idLote'] ?? null;
+        $loteNormal = isset($pedidosConCompra[$idSeleccionado]);
+        $ventaPagada = $ventaConProductos = false;
+        if (!empty($seleccionada['Compras'])) {
+            $productos = [];
+            foreach ($pedidosConCompra[$idSeleccionado] ?? [$idSeleccionado] as $miembro) {
+                $productos = array_merge($productos, $modelo->productosComprados($miembro));
+                if ($loteSeleccionado && $pestana === 'pendientes') {
+                    foreach ($modelo->productosReservados($loteSeleccionado, $miembro) as $producto) {
+                        $producto['PendienteCotizacion'] = true;
+                        $productos[] = $producto;
+                    }
                 }
             }
             $seleccionada['productos'] = $productos ?: $seleccionada['productos'];
         } elseif ($seleccionada && $pestana === 'pendientes') {
-            $ventaPagada = $modelo->ventaPagada($idSeleccionado);
-            if ($ventaPagada) {
-                $seleccionada['productos'] = $modelo->productosDeVenta($ventaPagada, $idSeleccionado);
+            $ventaConProductos = $modelo->ventaVigentePedido($idSeleccionado);
+            if ($ventaConProductos) {
+                $ventaPagada = $modelo->ventaPagada($idSeleccionado);
+                $seleccionada['productos'] = [];
+                foreach ($pedidos[$idSeleccionado] ?? [$idSeleccionado] as $miembro) {
+                    foreach ($modelo->productosDeVenta($ventaConProductos, $miembro) as $producto) {
+                        $producto['OrigenAdicional'] = $seleccionada['EsAdicional'] || $miembro !== $idSeleccionado;
+                        $seleccionada['productos'][] = $producto;
+                    }
+                }
             }
         }
         $proveedores = $this->AccionModelo->obtenerProveedores();
@@ -233,35 +259,34 @@ class CompraController {
             $nombresProveedores[$id] = $catalogos[$id]['nombre'] ?? $proveedor['NombreProveedor'];
         }
         $mensajes = [];
-        if ($ventaPagada) {
+        $errorCotizacion = '';
+        $cotizarSolicitud = $pestana === 'pendientes' && ($ventaPagada || $loteNormal);
+        if ($cotizarSolicitud) {
             $proveedoresPorId = array_column($proveedores, null, 'idProveedor');
-            foreach ($seleccionada['productos'] as $producto) {
-                $proveedor = $producto['idProveedor'];
-                if (!$proveedor) continue;
-
-                $activo = isset($proveedoresPorId[$proveedor]);
-                $mensajes[$proveedor] ??= [
-                    'nombreProveedor' => $catalogos[$proveedor]['nombre'] ?? $producto['NombreProveedor'],
-                    'idProveedor' => $proveedor,
-                    'estado' => 'pedido',
-                    'errorPedido' => '',
-                    'enlacePedido' => $this->enlacePedidoProveedor($proveedoresPorId[$proveedor] ?? [], $catalogos[$proveedor] ?? []),
-                ];
-                if ($mensajes[$proveedor]['errorPedido'] === '') {
-                    $mensajes[$proveedor]['errorPedido'] = $this->AccionModelo->problemaPedidoProveedor($producto, $activo);
+            $lote = $loteSeleccionado ?? '';
+            $ids = $lote ? $modelo->solicitudesPendientesDelLote($lote) : [$idSeleccionado];
+            try {
+                $pedido = $this->AccionModelo->prepararSolicitudes($ids, false, $lote);
+                $errorCotizacion = $lote ? '' : $pedido['error'];
+                foreach ($pedido['grupos'] as $proveedor => $productos) {
+                    $datos = $this->datosPagoProveedor($pedido, $proveedor, $proveedoresPorId, $catalogos);
+                    $mensajes[] = [
+                        'nombreProveedor' => $nombresProveedores[$proveedor] ?? 'Sin proveedor',
+                        'idProveedor' => $proveedor,
+                        'estado' => 'pedido',
+                        'errorPedido' => $pedido['erroresPedido'][$proveedor] ?? '',
+                        'enlacePedido' => $datos['enlace'],
+                        'pagoProveedor' => $errorCotizacion === '' ? $datos : [],
+                    ];
                 }
+            } catch (DomainException $error) {
+                $errorCotizacion = $error->getMessage();
             }
-        } elseif ($seleccionada && $pestana === 'pendientes' && !$loteSeleccionado && isset($comprasPorSolicitud[$idSeleccionado])) {
-            $productosPorCompra = [];
-            foreach ($seleccionada['productos'] as $producto) {
-                if (!empty($producto['CompraProducto'])) {
-                    $productosPorCompra[$producto['CompraProducto']][] = $producto;
-                }
-            }
+        } elseif ($seleccionada && !$loteSeleccionado && isset($comprasPorSolicitud[$idSeleccionado])) {
             foreach ($modelo->avisosDeCompra($idSeleccionado) as $datos) {
                 if ($datos['AvisoPendiente']) {
                     $datos['estado'] = 'enviar';
-                    $datos['productos'] = $productosPorCompra[$datos['compra']] ?? [];
+                    $datos['productos'] = $modelo->productosParaAviso($datos['compra']);
                     $mensajes[] = $this->prepararMensajeProveedor($datos, $catalogos);
                 } else {
                     $mensajes[] = [
@@ -299,6 +324,7 @@ class CompraController {
         $abreWhatsApp = $esEnvio && $accion === 'ABRIR_WHATSAPP';
         $referencia = ($esEnvio ? $_POST : $_GET)['lote'] ?? '';
         $lote = is_string($referencia) && preg_match('/^CO-[0-9]{5}$/D', $referencia) ? $referencia : '';
+        $idNormal = $esEnvio ? filter_var($_POST['compraNormal'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
         $ids = [];
 
         if ($esEnvio) {
@@ -317,9 +343,12 @@ class CompraController {
                     }
                     $_SESSION['aviso_solicitud_compra'] = 'Envío confirmado para todos los pedidos de esta compra.';
                 } elseif ($abreWhatsApp || $accion === 'REGISTRAR_PAGO_PROVEEDOR') {
+                    if ($idNormal && $lote && !$modelo->loteDeUnaVenta($lote, $idNormal)) {
+                        throw new DomainException('Revisa la solicitud asociada a esta compra.');
+                    }
                     $ids = $lote ? $modelo->solicitudesPendientesDelLote($lote)
-                        : $this->seleccionConsolidada($_POST['solicitudes'] ?? []);
-                    if (!$lote && count($ids) < 2) {
+                        : ($idNormal ? [$idNormal] : $this->seleccionConsolidada($_POST['solicitudes'] ?? []));
+                    if (!$lote && !$idNormal && count($ids) < 2) {
                         throw new DomainException('Selecciona al menos dos contratos.');
                     }
                     $pedido = $this->AccionModelo->prepararSolicitudes($ids, false, $lote);
@@ -345,14 +374,14 @@ class CompraController {
                     }
                     $pago = $_POST['pago'] ?? [];
                     if (!is_array($pago)) throw new DomainException('Revisa los datos del pago.');
-                    $resultado = $this->AccionModelo->pagarProveedorConsolidado($ids, $lote, $proveedor, $revision, $pago);
+                    $resultado = $this->AccionModelo->pagarProveedorPedido($ids, $lote, $proveedor, $revision, $pago, (bool)$idNormal);
                     $lote = $resultado['lote'];
                     unset($_SESSION['pedidos_whatsapp_abiertos'][$revision]);
                     $_SESSION['aviso_solicitud_compra'] = 'Pago registrado en ' . $resultado['compra'] . '.';
                     if ($resultado['saldo'] > 0) {
                         $_SESSION['aviso_solicitud_compra'] .= ' Saldo pendiente S/ ' . number_format($resultado['saldo'] / 100, 2) . '.';
                     }
-                    if (!$modelo->solicitudesPendientesDelLote($lote)) {
+                    if (!$idNormal && !$modelo->solicitudesPendientesDelLote($lote)) {
                         header('Location: index.php?opcion=productosPorComprar&estado=realizados&solicitud=' . $ids[0], true, 303);
                         return;
                     }
@@ -372,6 +401,10 @@ class CompraController {
                 return;
             }
             if (isset($errorCompra)) $_SESSION['error_solicitud_compra'] = $errorCompra;
+            if ($idNormal) {
+                header('Location: index.php?opcion=productosPorComprar&solicitud=' . $idNormal . '#mensajesProveedores', true, 303);
+                return;
+            }
             $parametros = $lote ? ['lote' => $lote] : ['solicitudes' => $ids];
             header('Location: ' . $url . '&' . http_build_query($parametros), true, 303);
             return;
@@ -402,19 +435,9 @@ class CompraController {
                 : $this->seleccionConsolidada($_GET['solicitudes'] ?? []);
             if ($ids) {
                 $resumen = $this->AccionModelo->prepararSolicitudes($ids, false, $lote);
-                // El total cotizado se registrará en el panel. El precio de catálogo no bloquea este flujo.
-                $resumen['error'] = $lote ? '' : (reset($resumen['erroresPedido']) ?: '');
+                if ($lote) $resumen['error'] = '';
                 foreach ($resumen['grupos'] as $idProveedor => $productos) {
-                    $catalogo = $catalogos[$idProveedor] ?? [];
-                    $proveedor = $proveedoresPorId[$idProveedor] ?? [];
-                    $revision = $this->AccionModelo->revisionProveedor($resumen, $idProveedor);
-                    $datosPagoProveedor[$idProveedor] = [
-                        'enlace' => $this->enlacePedidoProveedor($proveedor, $catalogo),
-                        'revision' => $revision,
-                        'abierto' => !empty($_SESSION['pedidos_whatsapp_abiertos'][$revision]),
-                        'telefono' => ($proveedor['Telefono'] ?? '') ?: ($catalogo['whatsapp'] ?? ''),
-                        'qr' => $catalogo['qrYape'] ?? '',
-                    ];
+                    $datosPagoProveedor[$idProveedor] = $this->datosPagoProveedor($resumen, $idProveedor, $proveedoresPorId, $catalogos);
                 }
             }
         } catch (DomainException $error) {
@@ -425,7 +448,16 @@ class CompraController {
             require __DIR__ . '/../views/resumenConsolidado.php';
             return;
         }
-        if (!$lote) $disponibles = $modelo->disponiblesParaConsolidar();
+        if (!$lote) {
+            $pedidos = $modelo->pedidosSinCompra();
+            foreach ($modelo->disponiblesParaConsolidar() as $pedido) {
+                $id = (int)$pedido['idSolicitud'];
+                $integrantes = $pedidos[$id] ?? [$id];
+                if ($integrantes[0] !== $id) continue;
+                $pedido['adicionales'] = count($integrantes) - 1;
+                $disponibles[] = $pedido;
+            }
+        }
 
         $errorCompra = $_SESSION['error_solicitud_compra'] ?? '';
         $avisoCompra = $_SESSION['aviso_solicitud_compra'] ?? '';
@@ -528,10 +560,26 @@ class CompraController {
         }
     }
 
+    private function datosPagoProveedor(array $pedido, string $id, array $proveedores, array $catalogos): array {
+        $proveedor = $proveedores[$id] ?? [];
+        $catalogo = $catalogos[$id] ?? [];
+        $revision = $this->AccionModelo->revisionProveedor($pedido, $id);
+        $tipos = array_column($pedido['grupos'][$id], 'tipo');
+        return [
+            'enlace' => $this->enlacePedidoProveedor($proveedor, $catalogo),
+            'revision' => $revision,
+            'abierto' => !empty($_SESSION['pedidos_whatsapp_abiertos'][$revision]),
+            'telefono' => ($catalogo['whatsapp'] ?? '') ?: ($proveedor['Telefono'] ?? ''),
+            'qr' => $catalogo['qrYape'] ?? '',
+            'cuadros' => in_array('cuadro', $tipos, true),
+            'anuarios' => in_array('anuario', $tipos, true),
+        ];
+    }
+
     private function enlacePedidoProveedor(array $proveedor, array $catalogo): string {
         $texto = 'Hola, les escribimos de ISHUME. Les compartimos en el PDF los modelos y cantidades que queremos pedir. '
-            . '¿Podrían confirmarnos la disponibilidad y si ofrecen algún descuento por el volumen del pedido? Gracias.';
-        return $this->enlaceWhatsAppProveedor($catalogo['whatsapp'] ?? $proveedor['Telefono'] ?? '', $texto);
+            . '¿Podrían confirmarnos la disponibilidad y el total cotizado para cuadros y anuarios, según corresponda? Gracias.';
+        return $this->enlaceWhatsAppProveedor(($catalogo['whatsapp'] ?? '') ?: ($proveedor['Telefono'] ?? ''), $texto);
     }
 
     private function enlaceWhatsAppProveedor(string $telefono, string $texto): string {
@@ -552,7 +600,7 @@ class CompraController {
             $texto[] = '• ' . $producto['Cantidad'] . ' × ' . ($producto['NombreProveedorProducto'] ?: $producto['NombreProducto']);
         }
         $texto[] = '';
-        $medio = $datos['metodo'] === 'yape' ? 'Yape' : 'transferencia bancaria';
+        $medio = ['yape' => 'Yape', 'transferencia' => 'transferencia bancaria', 'efectivo' => 'efectivo'][$datos['metodo']] ?? 'el medio registrado';
         $texto[] = 'Realicé un pago de S/ ' . number_format($datos['pagado'] / 100, 2) . ' por ' . $medio . ' desde la cuenta de Jonathan Arteaga.';
         if ($datos['seguridad'] !== null) {
             $texto[] = 'Código de seguridad de Yape: ' . $datos['seguridad'];
@@ -571,9 +619,42 @@ class CompraController {
     }
 
     public function RegistrosCompra(){
-        $fechaDesde = $_GET['fechaDesde'] ?? '';
-        $fechaHasta = $_GET['fechaHasta'] ?? '';
-        $proveedor = $_GET['proveedor'] ?? '';
+        session_start();
+        $tokenAbono = $_SESSION['token_abonos_compra'] ??= bin2hex(random_bytes(32));
+        $fechaDesde = filter_input(INPUT_GET, 'fechaDesde') ?: '';
+        $fechaHasta = filter_input(INPUT_GET, 'fechaHasta') ?: '';
+        $proveedor = filter_input(INPUT_GET, 'proveedor') ?: '';
+        $pagina = max(1, (int)filter_input(INPUT_GET, 'pagina', FILTER_VALIDATE_INT));
+        $urlRegistros = 'index.php?' . http_build_query(array_filter([
+            'opcion' => 'registrosCompra', 'fechaDesde' => $fechaDesde, 'fechaHasta' => $fechaHasta,
+            'proveedor' => $proveedor, 'pagina' => $pagina > 1 ? $pagina : null,
+        ]));
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $detalle = $_POST['idCompra'] ?? '';
+            $detalle = is_string($detalle) && preg_match('/^CO-[0-9]{5}$/D', $detalle) ? $detalle : '';
+            try {
+                $tokenEnviado = $_POST['token'] ?? '';
+                $clave = $_POST['clave'] ?? '';
+                $pago = $_POST['pago'] ?? [];
+                if (!$detalle || !is_string($tokenEnviado) || !hash_equals($tokenAbono, $tokenEnviado)
+                    || !is_string($clave) || !preg_match('/^[a-f0-9]{32}$/D', $clave) || !is_array($pago)) {
+                    throw new DomainException('Vuelve a abrir el detalle de compra e inténtalo de nuevo.');
+                }
+                $registrado = $this->AccionModelo->registrarAbono($detalle, $clave, $pago);
+                $_SESSION['aviso_abono_compra'] = ['success', $registrado ? 'Abono registrado.' : 'Este abono ya estaba registrado.'];
+            } catch (DomainException $error) {
+                $_SESSION['aviso_abono_compra'] = ['danger', $error->getMessage()];
+            } catch (PDOException $error) {
+                error_log($error->getMessage());
+                $_SESSION['aviso_abono_compra'] = ['danger', 'No se pudo guardar el abono. Inténtalo de nuevo.'];
+            }
+            header('Location: ' . $urlRegistros . ($detalle ? '&detalle=' . urlencode($detalle) : ''), true, 303);
+            return;
+        }
+
+        $avisoAbono = $_SESSION['aviso_abono_compra'] ?? null;
+        unset($_SESSION['aviso_abono_compra']);
 
         $errorFecha = '';
 
@@ -584,21 +665,34 @@ class CompraController {
         }
 
 
-        //aca es el detalle de la compra//
-        $detalle = $_GET['detalle'] ?? '';
+        // El resumen usa el pago inicial y los abonos que se muestran en el historial.
+        $detalle = filter_input(INPUT_GET, 'detalle') ?: '';
         $DetalleCompra = [];
+        $abonosCompra = [];
+        $resumenDetalle = [];
+        $metodosAbono = ['yape' => 'Yape', 'transferencia' => 'Transferencia bancaria', 'efectivo' => 'Efectivo'];
 
-        if($detalle !== ''){
+        if ($detalle !== '') {
             $DetalleCompra = $this->AccionModelo->obtenerDetalleCompra($detalle);
+            if ($DetalleCompra) {
+                $abonosCompra = $this->AccionModelo->obtenerAbonos($detalle);
+                $resumenDetalle = Compra::resumenPago($DetalleCompra[0] + ['TotalAbonos' => array_sum(array_column($abonosCompra, 'Monto'))]);
+                $claveAbono = bin2hex(random_bytes(16));
+                $catalogos = require __DIR__ . '/../config/catalogosProveedores.php';
+                $catalogoAbono = $catalogos[$DetalleCompra[0]['idProveedor']] ?? [];
+                $numeroYapeAbono = ($catalogoAbono['whatsapp'] ?? '') ?: $DetalleCompra[0]['Telefono'];
+                $qrYapeAbono = $catalogoAbono['qrYape'] ?? '';
+            }
         }
 
-        $pagina = $_GET['pagina'] ?? 1;
         $porPagina = 5;
 
         $inicio = ($pagina - 1) * $porPagina;
 
         $Compras=   $this->AccionModelo->obtenerCompras( $fechaDesde,
         $fechaHasta, $proveedor, $inicio, $porPagina);
+        foreach ($Compras as &$compra) $compra['resumenPago'] = Compra::resumenPago($compra);
+        unset($compra);
 
         $totalCompras = $this->AccionModelo->contarCompras( $fechaDesde, $fechaHasta, $proveedor);
 

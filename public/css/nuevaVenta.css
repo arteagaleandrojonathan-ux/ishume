@@ -402,69 +402,32 @@ button {
     font-weight: 700;
 }
 
-.beneficios-venta {
-    margin-bottom: 14px;
-    padding: 11px;
-    border: 1px solid var(--color-borde);
-    border-radius: 8px;
-    background: #fff8ef;
-    font-size: .875rem;
+/* El panel permite revisar varios alumnos sin desplazar el resumen de la venta. */
+#panelBeneficiosAlumnos {
+    width: min(900px, calc(100% - 24px));
 }
 
-.beneficios-venta legend {
-    float: none;
-    width: auto;
-    margin: 0 0 7px;
-    font-size: .9375rem;
-    font-weight: 700;
-}
-
-.beneficios-venta p {
-    margin: 0 0 7px;
-}
-
-.opcion-beneficio-venta,
-.cantidad-combo-venta {
-    display: flex;
-    align-items: center;
+.fila-beneficio-alumno {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)) auto;
+    align-items: end;
     gap: 8px;
+    background: #fffaf4;
+    font-size: .85rem;
 }
 
-.opcion-beneficio-venta {
-    align-items: flex-start;
-    padding: 4px 0;
+.fila-beneficio-alumno label {
+    min-width: 0;
 }
 
-.opcion-beneficio-venta[hidden] {
-    display: none;
-}
+@media (max-width: 720px) {
+    .fila-beneficio-alumno {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 
-.opcion-beneficio-venta small {
-    display: block;
-}
-
-.opcion-beneficio-venta input {
-    flex: 0 0 auto;
-    margin-top: 4px;
-    accent-color: var(--ishume-naranja-oscuro);
-}
-
-.opcion-beneficio-venta input:disabled + span {
-    opacity: .65;
-}
-
-.cantidad-combo-venta {
-    justify-content: space-between;
-    margin: 0 0 9px;
-    font-size: .8rem;
-}
-
-.cantidad-combo-venta input {
-    width: 70px;
-    padding: 4px 6px;
-    border: 1px solid var(--color-borde);
-    border-radius: 6px;
-    font-size: 16px;
+    .fila-beneficio-alumno .campo-nombre-alumno {
+        grid-column: 1 / -1;
+    }
 }
 
 .importes-beneficios-venta {

@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS ProveedorModelo (
 CREATE TABLE IF NOT EXISTS ComprasSolicitud (
     idSolicitud INT UNSIGNED NOT NULL,
     idProveedor CHAR(8) NOT NULL,
-    idCompra CHAR(8) NOT NULL,
+    idCompra CHAR(8) NULL,
     idLote CHAR(8) NULL,
     Cantidades JSON NULL,
     PRIMARY KEY (idSolicitud, idProveedor),

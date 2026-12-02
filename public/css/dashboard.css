@@ -34,6 +34,58 @@
 
 .inicio-tarjeta h2 { font-size: 18px; }
 
+/* ---------- Búsqueda rápida de colegios ---------- */
+
+.inicio-buscador {
+    padding-block: 14px;
+}
+
+.inicio-campo-busqueda {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+}
+
+.inicio-resultados {
+    max-height: 27rem;
+    overflow: auto;
+}
+
+.inicio-colegio + .inicio-colegio {
+    margin-top: 14px;
+}
+
+.inicio-colegio h2 {
+    overflow-wrap: anywhere;
+}
+
+.inicio-aula {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 10px 0;
+    border-top: 1px solid #e7ded3;
+}
+
+.inicio-compras-aula {
+    padding: 5px 8px;
+    border: 1px solid #e7ded3;
+    border-radius: 6px;
+    font-size: .875rem;
+}
+
+.inicio-compras-aula summary {
+    cursor: pointer;
+}
+
+.inicio-compras-aula a {
+    display: inline-block;
+    padding: 4px 0;
+    color: #754000;
+}
+
 .inicio-indicadores {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));

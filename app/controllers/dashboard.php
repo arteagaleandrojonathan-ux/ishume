@@ -3,6 +3,18 @@ require_once __DIR__ . '/../models/dashboard.php';
 
 class DashboardController {
 
+    public function buscarColegioPanel() {
+        header('Content-Type: text/html; charset=utf-8');
+        header('Cache-Control: no-store');
+        $colegiosEncontrados = (new DashboardModelo())->buscarColegios($this->nombreBuscado());
+        require __DIR__ . '/../views/resultadosColegiosPanel.php';
+    }
+
+    private function nombreBuscado(): string {
+        $nombre = $_GET['colegio'] ?? '';
+        return is_string($nombre) ? mb_substr(trim($nombre), 0, 150, 'UTF-8') : '';
+    }
+
     public function estadoAbastecimiento() {
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
@@ -90,6 +102,8 @@ class DashboardController {
         $totalPendientes = (int)($pedidos[0]['TotalPendientes'] ?? 0);
         $mensajesPorEnviar = $modelo->pedidosPorComprar(true);
         $totalMensajes = (int)($mensajesPorEnviar[0]['TotalPendientes'] ?? 0);
+        $nombreBuscado = $this->nombreBuscado();
+        $colegiosEncontrados = $nombreBuscado !== '' ? $modelo->buscarColegios($nombreBuscado) : [];
         $vista = 'dashboard';
         require_once __DIR__ . '/../views/PanelPrincipal.php';
     }

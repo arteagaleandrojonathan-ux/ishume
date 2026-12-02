@@ -347,6 +347,20 @@ CREATE TABLE Compras (
 
 CONSTRAINT fk_compra_proveedor FOREIGN KEY (idProveedor) REFERENCES proveedores(idProveedor)
 );
+
+-- Historial de pagos posteriores al registro de una compra.
+CREATE TABLE IF NOT EXISTS AbonosCompra (
+    idAbonoCompra INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    idCompra CHAR(8) NOT NULL,
+    FechaAbono DATETIME NOT NULL,
+    Monto DECIMAL(10,2) NOT NULL,
+    MetodoPago VARCHAR(20) NOT NULL,
+    ClaveRegistro CHAR(32) NOT NULL,
+    UNIQUE KEY uq_abono_compra_registro (idCompra, ClaveRegistro),
+    CONSTRAINT fk_abono_compra FOREIGN KEY (idCompra) REFERENCES Compras(idCompra),
+    CONSTRAINT chk_abono_compra_monto CHECK (Monto > 0),
+    CONSTRAINT chk_abono_compra_metodo CHECK (MetodoPago IN ('efectivo', 'yape', 'transferencia'))
+) ENGINE=InnoDB;
  
 CREATE TABLE Contratos (
 		idContrato CHAR(8) PRIMARY KEY NOT NULL,
@@ -376,6 +390,8 @@ CREATE TABLE Ventas (
     CantidadPedidos INT NOT NULL,
     FechaEntrega DATETIME NULL,
 	FechaLimitePago DATE NULL,
+    BeneficiosVencidosEn DATE NULL,
+    AjustePorVencimiento DECIMAL(10,2) NULL,
     PrecioTotal DECIMAL(10,2) NOT NULL,
     Estado VARCHAR(20) NOT NULL DEFAULT 'PENDIENTE',
  
@@ -395,7 +411,7 @@ CREATE TABLE IF NOT EXISTS ObsequiosContrato (
     Estado ENUM('PENDIENTE', 'CONFIRMADO') NOT NULL DEFAULT 'PENDIENTE',
     CONSTRAINT fk_obsequios_contrato FOREIGN KEY (idContrato) REFERENCES Contratos(idContrato),
     CONSTRAINT chk_obsequios_alumnos CHECK (CantidadAlumnos > 0),
-    CONSTRAINT chk_obsequios_grupo_desde_21 CHECK (CantidadAlumnos < 21 OR ObsequioGrupo IS NOT NULL),
+    CONSTRAINT chk_obsequios_eleccion_confirmada CHECK (Estado <> 'CONFIRMADO' OR CantidadAlumnos < 20 OR ObsequioGrupo IS NOT NULL),
     CONSTRAINT chk_obsequios_confirmados CHECK (Estado <> 'CONFIRMADO' OR CantidadAlumnos >= 10)
 ) ENGINE=InnoDB;
 
@@ -415,12 +431,23 @@ CONSTRAINT fk_pago_metodopago FOREIGN KEY (idMetodoPago) REFERENCES MetodoPago(i
 CONSTRAINT chk_pago_monto CHECK (Monto > 0)
 );
 
+CREATE TABLE IF NOT EXISTS AlumnoVenta (
+    idAlumnoVenta INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    idVenta CHAR(8) NOT NULL,
+    NombreCompleto VARCHAR(201) NOT NULL,
+    Beneficio ENUM('ninguno', 'provincia', 'combo') NOT NULL DEFAULT 'ninguno',
+    CONSTRAINT fk_alumno_venta FOREIGN KEY (idVenta) REFERENCES Ventas(idVenta)
+) ENGINE=InnoDB;
+
 CREATE TABLE DetalleVenta (
     idDetalleVenta CHAR(8) PRIMARY KEY NOT NULL,
     idVenta CHAR(8) NOT NULL,
     idModelo CHAR(7) NOT NULL,
     idDescuento CHAR(8) NULL,
     idPromocion CHAR(8) NULL,
+    idAlumnoVenta INT UNSIGNED NULL,
+    PrecioLista DECIMAL(10,2) NULL,
+    MotivoAdicion VARCHAR(255) NULL,
     Cantidad INT NOT NULL,
     PrecioUnitario DECIMAL(10,2) NOT NULL,
     Descuento DECIMAL(10,2) NOT NULL DEFAULT 0,
@@ -430,6 +457,7 @@ CREATE TABLE DetalleVenta (
     CONSTRAINT fk_detalleventa_modelo FOREIGN KEY (idModelo) REFERENCES modelos(idModelo),
     CONSTRAINT fk_detalleventa_descuento FOREIGN KEY (idDescuento) REFERENCES Descuentos(idDescuento),
     CONSTRAINT fk_detalleventa_promocion FOREIGN KEY (idPromocion) REFERENCES Promociones(idPromocion),
+    CONSTRAINT fk_detalleventa_alumno FOREIGN KEY (idAlumnoVenta) REFERENCES AlumnoVenta(idAlumnoVenta),
  
     CONSTRAINT chk_detalleventa_cantidad CHECK (Cantidad > 0),
     CONSTRAINT chk_detalleventa_precio CHECK (PrecioUnitario >= 0),
@@ -512,37 +540,37 @@ INSERT INTO ProveedorModelo (idModelo, idProveedor, PrecioCompra, NombreCatalogo
     ('MOD-001', 'PRV-003', 0.00, 'Unicornio (pág. 19)'),
     ('MOD-002', 'PRV-003', 0.00, 'Príncipes (pág. 18)'),
     ('MOD-003', 'PRV-002', 0.00, 'Mi dulce princesa'),
-    ('MOD-004', 'PRV-002', 0.00, NULL),
+    ('MOD-004', 'PRV-002', 0.00, 'Mi Principe'),
     ('MOD-005', 'PRV-003', 0.00, 'Unicornio (pág. 15)'),
     ('MOD-006', 'PRV-003', 0.00, 'Príncipes (pág. 14)'),
     ('MOD-007', 'PRV-003', 0.00, 'Unicornio (pág. 5)'),
     ('MOD-008', 'PRV-003', 0.00, 'Avengers (pág. 4)'),
-    ('MOD-009', 'PRV-005', 0.00, NULL),
-    ('MOD-010', 'PRV-005', 0.00, NULL),
-    ('MOD-011', 'PRV-005', 0.00, NULL),
-    ('MOD-012', 'PRV-005', 0.00, NULL),
-    ('MOD-013', 'PRV-005', 0.00, NULL),
-    ('MOD-014', 'PRV-005', 0.00, NULL),
-    ('MOD-015', 'PRV-005', 0.00, NULL),
-    ('MOD-016', 'PRV-005', 0.00, NULL),
-    ('MOD-017', 'PRV-005', 0.00, NULL),
-    ('MOD-018', 'PRV-005', 0.00, NULL),
-    ('MOD-019', 'PRV-005', 0.00, NULL),
-    ('MOD-020', 'PRV-005', 0.00, NULL),
-    ('MOD-021', 'PRV-005', 0.00, NULL),
-    ('MOD-022', 'PRV-005', 0.00, NULL),
-    ('MOD-023', 'PRV-005', 0.00, NULL),
-    ('MOD-024', 'PRV-005', 0.00, NULL),
-    ('MOD-025', 'PRV-005', 0.00, NULL),
-    ('MOD-026', 'PRV-005', 0.00, NULL),
-    ('MOD-027', 'PRV-005', 0.00, NULL),
+    ('MOD-009', 'PRV-005', 0.00, 'Mi Principe'),
+    ('MOD-010', 'PRV-005', 0.00, 'Pequeños Guerreros'),
+    ('MOD-011', 'PRV-005', 0.00, 'Mi Pequeña Astronauta'),
+    ('MOD-012', 'PRV-005', 0.00, 'Mundo Labubu'),
+    ('MOD-013', 'PRV-005', 0.00, 'Aventureros del Saber'),
+    ('MOD-014', 'PRV-005', 0.00, 'Estrellitas del Saber'),
+    ('MOD-015', 'PRV-005', 0.00, 'Mundo Labubu'),
+    ('MOD-016', 'PRV-005', 0.00, 'Ositos Cariñositos'),
+    ('MOD-017', 'PRV-005', 0.00, 'Sonic Speed'),
+    ('MOD-018', 'PRV-005', 0.00, 'Mundo Arácnido'),
+    ('MOD-019', 'PRV-005', 0.00, 'Encanto Rosa'),
+    ('MOD-020', 'PRV-005', 0.00, 'Mundo de Aprendizaje'),
+    ('MOD-021', 'PRV-005', 0.00, 'Vocales'),
+    ('MOD-022', 'PRV-005', 0.00, 'Desvanecido'),
+    ('MOD-023', 'PRV-005', 0.00, 'Guerreros'),
+    ('MOD-024', 'PRV-005', 0.00, 'Sticht'),
+    ('MOD-025', 'PRV-005', 0.00, 'Pequeñas Aventuras'),
+    ('MOD-026', 'PRV-005', 0.00, 'Mundo de Fantasias'),
+    ('MOD-027', 'PRV-005', 0.00, 'Mi Primer Logro'),
     ('MOD-028', 'PRV-002', 0.00, 'Rosado perlado'),
     ('MOD-029', 'PRV-002', 0.00, 'Azul acero'),
     ('MOD-030', 'PRV-002', 0.00, 'Lila princesa'),
     ('MOD-031', 'PRV-002', 0.00, 'Azul príncipe'),
     ('MOD-032', 'PRV-002', 0.00, 'Mi princesa Kpop (pág. 6)'),
     ('MOD-033', 'PRV-002', 0.00, 'Mi príncipe Roblox (pág. 7)'),
-    ('MOD-034', 'PRV-001', 0.00, NULL),
+    ('MOD-034', 'PRV-001', 0.00, 'Cuadro Box Reflex'),
     ('MOD-035', 'PRV-002', 0.00, 'Piedra sinterizada azul'),
     ('MOD-036', 'PRV-002', 0.00, 'Piedra sinterizada rosada'),
     ('MOD-037', 'PRV-003', 0.00, 'Roblox caballeros'),
@@ -551,14 +579,14 @@ INSERT INTO ProveedorModelo (idModelo, idProveedor, PrecioCompra, NombreCatalogo
     ('MOD-040', 'PRV-003', 0.00, 'Avengers (pág. 10)'),
     ('MOD-041', 'PRV-001', 0.00, 'Cuadro Diagon Reflex (pág. 3)'),
     ('MOD-042', 'PRV-001', 0.00, 'Cuadro Diagon Reflex (pág. 5)'),
-    ('MOD-043', 'PRV-001', 0.00, NULL),
-    ('MOD-044', 'PRV-001', 0.00, NULL),
+    ('MOD-043', 'PRV-001', 0.00, 'Dúo Mármol Blue'),
+    ('MOD-044', 'PRV-001', 0.00, 'Dúo Mármol Pink'),
     ('MOD-045', 'PRV-001', 0.00, 'Cuadro Book Secret (pág. 7)'),
     ('MOD-046', 'PRV-001', 0.00, 'Cuadro Book Secret (pág. 9)'),
-    ('MOD-047', 'PRV-001', 0.00, NULL),
-    ('MOD-048', 'PRV-001', 0.00, NULL),
-    ('MOD-049', 'PRV-001', 0.00, NULL),
-    ('MOD-050', 'PRV-001', 0.00, NULL),
+    ('MOD-047', 'PRV-001', 0.00, 'Cuadro Book Giratorio'),
+    ('MOD-048', 'PRV-001', 0.00, 'Cuadro Book Giratorio'),
+    ('MOD-049', 'PRV-001', 0.00, 'Book Secret Giratorio'),
+    ('MOD-050', 'PRV-001', 0.00, 'Book Secret Giratorio'),
     ('MOD-051', 'PRV-001', 0.00, 'Book Diagon Premium (pág. 11)'),
     ('MOD-052', 'PRV-001', 0.00, 'Book Diagon Premium (pág. 12)'),
     ('MOD-053', 'PRV-001', 0.00, 'Book White Holografiado (pág. 13)'),
@@ -569,45 +597,40 @@ INSERT INTO ProveedorModelo (idModelo, idProveedor, PrecioCompra, NombreCatalogo
     ('MOD-058', 'PRV-003', 0.00, 'Académico'),
     ('MOD-059', 'PRV-003', 0.00, 'Mi promo (pág. 34)'),
     ('MOD-060', 'PRV-003', 0.00, 'Mi promo (pág. 24)'),
-    ('MOD-061', 'PRV-005', 0.00, NULL),
-    ('MOD-062', 'PRV-005', 0.00, NULL),
-    ('MOD-063', 'PRV-005', 0.00, NULL),
-    ('MOD-064', 'PRV-003', 0.00, NULL),
-    ('MOD-065', 'PRV-005', 0.00, NULL),
-    ('MOD-066', 'PRV-005', 0.00, NULL),
-    ('MOD-067', 'PRV-005', 0.00, NULL),
+    ('MOD-061', 'PRV-005', 0.00, 'Mi Promocion'),
+    ('MOD-062', 'PRV-005', 0.00, 'Mi Promocion'),
+    ('MOD-063', 'PRV-005', 0.00, 'Universitario'),
+    ('MOD-064', 'PRV-003', 0.00, 'Class Off'),
+    ('MOD-065', 'PRV-005', 0.00, 'Maravillas del Mundo'),
+    ('MOD-066', 'PRV-005', 0.00, 'Graduacion'),
+    ('MOD-067', 'PRV-005', 0.00, 'Class of Black'),
     ('MOD-068', 'PRV-002', 0.00, 'Dorado (pág. 35)'),
     ('MOD-069', 'PRV-002', 0.00, 'Textura cuero azul (pág. 34)'),
     ('MOD-070', 'PRV-002', 0.00, 'Textura cuero beige (pág. 31)'),
     ('MOD-071', 'PRV-002', 0.00, 'Madera gold (pág. 30)'),
     ('MOD-072', 'PRV-002', 0.00, 'Sinterizado blanco (pág. 26)'),
     ('MOD-073', 'PRV-002', 0.00, 'Sinterizado negro (pág. 28)'),
-    ('MOD-074', 'PRV-001', 0.00, NULL),
+    ('MOD-074', 'PRV-001', 0.00, 'Cuadro Box Reflex White y Black'),
     ('MOD-075', 'PRV-003', 0.00, 'Reflex blue'),
-    ('MOD-076', 'PRV-003', 0.00, NULL),
-    ('MOD-077', 'PRV-003', 0.00, NULL),
+    ('MOD-076', 'PRV-003', 0.00, 'Encajonado Black'),
+    ('MOD-077', 'PRV-003', 0.00, 'Encajonado White'),
     ('MOD-078', 'PRV-001', 0.00, 'Cuadro Diagon Reflex (pág. 18) · rojo'),
     ('MOD-079', 'PRV-001', 0.00, 'Cuadro Diagon Reflex (pág. 18) · verde'),
     ('MOD-080', 'PRV-001', 0.00, 'Cuadro Diagon Reflex (pág. 18)'),
     ('MOD-081', 'PRV-002', 0.00, 'Piedra sinterizada negro (pág. 23)'),
     ('MOD-082', 'PRV-002', 0.00, 'Piedra sinterizada blanca (pág. 21)'),
-    ('MOD-083', 'PRV-001', 0.00, NULL),
-    ('MOD-084', 'PRV-001', 0.00, NULL),
+    ('MOD-083', 'PRV-001', 0.00, 'Duo Marmol White'),
+    ('MOD-084', 'PRV-001', 0.00, 'Duo Marmol Black'),
     ('MOD-085', 'PRV-003', 0.00, 'Reflex white'),
-    ('MOD-086', 'PRV-001', 0.00, NULL),
-    ('MOD-087', 'PRV-001', 0.00, NULL),
-    ('MOD-088', 'PRV-001', 0.00, NULL),
-    ('MOD-089', 'PRV-001', 0.00, NULL),
-    ('MOD-090', 'PRV-001', 0.00, NULL),
+    ('MOD-086', 'PRV-001', 0.00, 'Book Premium'),
+    ('MOD-087', 'PRV-001', 0.00, 'Book Premium Promo 3D'),
+    ('MOD-088', 'PRV-001', 0.00, 'Book Black'),
+    ('MOD-089', 'PRV-001', 0.00, 'Book White'),
+    ('MOD-090', 'PRV-001', 0.00, 'Giratorio Book Giratorio'),
     ('MOD-091', 'PRV-001', 0.00, 'Cuadro Book Secret (pág. 20)'),
-    ('MOD-092', 'PRV-001', 0.00, NULL);
+    ('MOD-092', 'PRV-001', 0.00, 'Giratorio Secret');
 
--- Los modelos sin nombre del proveedor conservan el nombre del catálogo de ISHUME.
-UPDATE ProveedorModelo pm
-JOIN modelos m USING (idModelo)
-SET pm.NombreCatalogo = m.NombreMaterial
-WHERE COALESCE(pm.NombreCatalogo, '') REGEXP '^[[:space:]]*$'
-  AND m.NombreMaterial NOT REGEXP '^[[:space:]]*$';
+
 
 -- Guarda una compra por proveedor y evita volver a registrar la misma solicitud.
 CREATE TABLE IF NOT EXISTS ComprasSolicitud (

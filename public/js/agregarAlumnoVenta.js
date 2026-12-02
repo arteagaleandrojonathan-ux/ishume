@@ -13,3 +13,29 @@ buscarModeloAlumno.addEventListener('input', () => {
     });
     sinModelosAlumno.hidden = visibles > 0;
 });
+// Mostrar solo los campos del método elegido para el producto adicional.
+const pagoAdicionalAlumno = document.getElementById('pagoProductoAdicional');
+if (pagoAdicionalAlumno) {
+    const form = pagoAdicionalAlumno.closest('form');
+    const campos = document.getElementById('camposPagoAdicion');
+    const medio = form.elements.metodoAdicion;
+    const monto = document.getElementById('importeProductoAdicional');
+
+    function mostrarPagoProducto() {
+        const precio = form.querySelector('[name="idModelo"]:checked')?.dataset.precio;
+        monto.textContent = precio === undefined ? '' : '· S/ ' + Number(precio).toFixed(2);
+        campos.hidden = form.elements.pagoAdicion.value !== 'ahora';
+        campos.disabled = campos.hidden;
+
+        const datos = medio.selectedOptions[0].dataset;
+        for (const [nombre, mostrar] of [['codigoAdicion', datos.yape === '1'], ['transferenciaAdicion', datos.transferencia === '1']]) {
+            const campo = form.elements[nombre];
+            campo.closest('label').hidden = !mostrar;
+            campo.disabled = !mostrar;
+            campo.required = mostrar;
+        }
+    }
+
+    form.addEventListener('change', mostrarPagoProducto);
+    mostrarPagoProducto();
+}

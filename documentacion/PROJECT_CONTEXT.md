@@ -41,7 +41,13 @@ Separación por capas:
 
 El sitio Solicitudes guarda el pedido y la relación de alumnos en la misma transacción. La relación se almacena por modelo en `SolicitudesCatalogo.RelacionAlumnos`. Abastecimiento genera el PDF bajo demanda a partir de esa relación y las imágenes locales del catálogo.
 
-Abastecimiento vincula cada compra consolidada con sus solicitudes mediante `ComprasSolicitud`. El primer pago reserva los proveedores pendientes en el lote con `idCompra` vacío. Cada pago guarda la compra del proveedor y actualiza sus vínculos. Los detalles prorratean el total cotizado por unidad y conservan los céntimos del total.
+Abastecimiento vincula las compras normales y consolidadas con sus solicitudes mediante `ComprasSolicitud`. El primer pago reserva los proveedores pendientes con `idCompra` vacío. Cada pago guarda la compra del proveedor y actualiza sus vínculos. Los detalles reparten por separado el importe cotizado de cuadros y el de anuarios. El saldo inicial de la compra corresponde a los anuarios pendientes.
+
+`AbonosCompra` guarda cada pago posterior de una compra. Registros de compras calcula el saldo con el pago inicial y la suma de esos abonos.
+
+`AlumnoVenta` guarda la elección individual de la promoción o descuento. `DetalleVenta` vincula los productos asignados al alumno y conserva su precio de lista para la edición de beneficios.
+
+`Ventas.BeneficiosVencidosEn` y `Ventas.AjustePorVencimiento` registran el ajuste aplicado al vencer el pago. La revisión se ejecuta al entrar a las vistas y operaciones que dependen del saldo de la venta.
 
 Obsequios calcula los beneficios de los contratos de colegio a partir de la cantidad de alumnos. `ObsequiosContrato` guarda la cantidad revisada, la elección del aula y su estado. Con una venta registrada, el total viene de sus cuadros.
 

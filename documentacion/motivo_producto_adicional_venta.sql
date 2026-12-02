@@ -1,0 +1,2 @@
+ALTER TABLE DetalleVenta
+    ADD COLUMN IF NOT EXISTS MotivoAdicion VARCHAR(255) NULL;

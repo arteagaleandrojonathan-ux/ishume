@@ -22,13 +22,13 @@
         'ventas' => 'ventas', 'verContrato' => 'VerContrato',
     ];
     if (isset($estilosVista[$vista])):
-        $versionEstilo = in_array($vista, ['dashboard', 'detalleVenta', 'productosPorComprar', 'compraConsolidada', 'obsequios', 'ventas'], true)
+        $versionEstilo = in_array($vista, ['dashboard', 'detalleVenta', 'productosPorComprar', 'compraConsolidada', 'obsequios', 'registrosCompra', 'ventas'], true)
             ? '?v=' . filemtime(__DIR__ . '/../../public/css/' . $estilosVista[$vista] . '.css') : '';
         ?>
         <link rel="stylesheet" href="css/<?= $estilosVista[$vista] ?>.css<?= $versionEstilo ?>">
     <?php endif; ?>
 
-    <?php if (in_array($vista, ['ventas', 'listaContratos', 'compraConsolidada'], true)): ?>
+    <?php if (in_array($vista, ['ventas', 'listaContratos', 'productosPorComprar', 'compraConsolidada', 'registrosCompra'], true)): ?>
         <link rel="stylesheet" href="css/panelAnulacion.css">
     <?php endif; ?>
     <link rel="stylesheet" href="css/componentesVistas.css?v=<?= filemtime(__DIR__ . '/../../public/css/componentesVistas.css') ?>">

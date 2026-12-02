@@ -36,7 +36,7 @@
                         <article class="ficha-mensaje-proveedor">
                             <div>
                                 <h4><?= $esc($pago['nombreProveedor']) ?></h4>
-                                <p>Pagado S/ <?= number_format($pago['pagado'] / 100, 2) ?> de S/ <?= number_format($pago['total'] / 100, 2) ?></p>
+                                <p>Pago inicial S/ <?= number_format($pago['pagado'] / 100, 2) ?> de S/ <?= number_format($pago['total'] / 100, 2) ?></p>
                             </div>
                             <a class="btn btn-sm accion-ishume btn-neutro-ishume"
                                 href="index.php?opcion=registrosCompra&amp;detalle=<?= urlencode($pago['compra']) ?>"><?= $esc($pago['compra']) ?></a>
@@ -63,6 +63,7 @@
                             <span>
                                 <strong><?= $esc($pedido['Colegio'] ?: 'Institución') ?></strong>
                                 <small><?= $esc($pedido['idContrato']) ?> · <?= $esc($pedido['Representante']) ?></small>
+                                <small><?= $pedido['EsAdicional'] ? 'Pedido adicional' : 'Pedido original' ?><?= $pedido['adicionales'] ? ' · +' . (int)$pedido['adicionales'] . ' adicionales' : '' ?></small>
                             </span>
                         </label>
                     <?php endforeach; ?>

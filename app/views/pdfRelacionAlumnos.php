@@ -20,13 +20,15 @@
         th, td { padding: 5pt 8pt; border-bottom: 1pt solid #e8dfd5; text-align: left; }
         th { background: #f5efe7; font-size: 9pt; }
         tr:nth-child(even) td { background: #faf8f4; }
-        .numero { width: 28pt; text-align: center; }
-        .cantidad { width: 60pt; text-align: right; }
-        .grupo-modelo { margin-top: 17pt; }
-        .modelo th { background: #f7f3ed; padding: 9pt 11pt; }
-        .modelo h3 { margin: 0; font-size: 12pt; }
-        .modelo p { margin: 3pt 0 7pt; font-weight: normal; }
-        .modelo img { display: block; }
+        .productos { table-layout: fixed; font-size: 9pt; }
+        .productos td { vertical-align: top; overflow-wrap: break-word; }
+        .productos img { display: block; margin-top: 5pt; }
+        .col-modelo { width: 116pt; }
+        .col-unidades { width: 25pt; }
+        .col-precio { width: 66pt; }
+        .importe { text-align: right; white-space: nowrap; }
+        .sin-alumno { color: #655b52; }
+        .total-relacion th, .total-relacion td { background: #fff0db; font-weight: bold; }
     </style>
 </head>
 <body>
@@ -45,7 +47,7 @@
         </tr>
     </table>
 
-    <h1>Relación de alumnos y cuadros</h1>
+    <h1>Relación de alumnos, cuadros y anuarios</h1>
     <div class="datos">
         <p><strong><?= isset($solicitud['idVenta']) ? 'Venta' : 'Solicitud' ?></strong> <?= $esc($codigo) ?></p>
         <p><strong>Centro educativo</strong> <?= $esc($solicitud['Colegio']) ?></p>
@@ -55,40 +57,41 @@
         <p><strong>Representante</strong> <?= $esc(trim($solicitud['Nombre'] . ' ' . ($solicitud['Apellidos'] ?? ''))) ?></p>
     </div>
 
-    <h2>Modelos solicitados</h2>
-    <table>
-        <thead><tr><th scope="col">Modelo</th><th scope="col" class="cantidad">Unidades</th></tr></thead>
+    <h2>Productos y alumnos</h2>
+    <table class="productos">
+        <thead>
+            <tr>
+                <th scope="col" class="col-modelo">Modelo</th>
+                <th scope="col">Nombres y apellidos</th>
+                <th scope="col" class="col-unidades importe">Unid.</th>
+                <th scope="col" class="col-precio importe">Precio unit.</th>
+                <th scope="col" class="col-precio importe">Subtotal</th>
+            </tr>
+        </thead>
         <tbody>
-            <?php foreach ($solicitud['productos'] as $producto): ?>
-                <tr><td><?= $esc($producto['NombreProducto']) ?></td><td class="cantidad"><?= (int)$producto['Cantidad'] ?></td></tr>
+            <?php foreach ($filas as $fila): ?>
+                <tr>
+                    <td>
+                        <strong><?= $esc($fila['nombre']) ?></strong>
+                        <?php if ($fila['foto']): ?>
+                            <img src="<?= $esc($fila['foto']['src']) ?>" alt="<?= $esc($fila['nombre']) ?>"
+                                style="width: <?= $fila['foto']['ancho'] ?>pt; height: <?= $fila['foto']['alto'] ?>pt;">
+                        <?php endif; ?>
+                    </td>
+                    <td>
+                        <?php foreach ($fila['alumnos'] as $alumno): ?><div><?= $esc($alumno) ?></div><?php endforeach; ?>
+                        <?php if (!$fila['alumnos']): ?><span class="sin-alumno">Sin asignar</span><?php endif; ?>
+                    </td>
+                    <td class="importe"><?= $fila['cantidad'] ?></td>
+                    <td class="importe">S/ <?= number_format($fila['unitario'] / 100, 2) ?></td>
+                    <td class="importe">S/ <?= number_format($fila['subtotal'] / 100, 2) ?></td>
+                </tr>
             <?php endforeach; ?>
+            <tr class="total-relacion">
+                <th colspan="4"><?= isset($solicitud['idVenta']) ? 'Total de la venta' : 'Total estimado de la solicitud' ?></th>
+                <td class="importe">S/ <?= number_format((float)$totalRelacion, 2) ?></td>
+            </tr>
         </tbody>
     </table>
-
-    <h2>Asignación de cuadros</h2>
-    <?php foreach ($grupos as $grupo): ?>
-        <div class="grupo-modelo">
-            <table>
-                <thead>
-                    <tr class="modelo">
-                        <th colspan="2">
-                            <h3><?= $esc($grupo['nombre']) ?></h3>
-                            <p><?= count($grupo['alumnos']) ?> <?= count($grupo['alumnos']) === 1 ? 'cuadro' : 'cuadros' ?></p>
-                            <?php if ($grupo['imagen']): ?>
-                                <img src="<?= $esc($grupo['imagen']['src']) ?>" alt="<?= $esc($grupo['nombre']) ?>"
-                                    style="width: <?= $grupo['imagen']['ancho'] ?>pt; height: <?= $grupo['imagen']['alto'] ?>pt;">
-                            <?php endif; ?>
-                        </th>
-                    </tr>
-                    <tr><th scope="col" class="numero">N.º</th><th scope="col">Nombres y apellidos</th></tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($grupo['alumnos'] as $indice => $alumno): ?>
-                        <tr><td class="numero"><?= $indice + 1 ?></td><td><?= $esc($alumno) ?></td></tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-    <?php endforeach; ?>
 </body>
 </html>

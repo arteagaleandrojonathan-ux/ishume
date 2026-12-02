@@ -49,3 +49,66 @@ dialogoResumen.addEventListener('keydown', (evento) => {
         moverMesResumen(evento.key === 'ArrowLeft' ? -1 : 1);
     }
 });
+
+// Esperar mientras se escribe y descartar resultados de búsquedas anteriores.
+function prepararBuscadorColegios() {
+    const formulario = document.getElementById('buscarColegioInicio');
+    const campo = document.getElementById('colegioInicio');
+    const resultados = document.getElementById('resultadosColegiosInicio');
+    const aviso = document.getElementById('avisoBusquedaInicio');
+    let espera;
+    let consulta;
+
+    function recordarBusqueda(nombre) {
+        const url = new URL(location.href);
+        if (nombre) url.searchParams.set('colegio', nombre);
+        else url.searchParams.delete('colegio');
+        history.replaceState(null, '', url);
+    }
+
+    async function buscar(nombre) {
+        const actual = new AbortController();
+        consulta = actual;
+        aviso.textContent = 'Buscando colegios…';
+        aviso.hidden = false;
+
+        const url = new URL(formulario.action);
+        url.searchParams.set('opcion', 'buscarColegioPanel');
+        url.searchParams.set('colegio', nombre);
+        try {
+            const respuesta = await fetch(url, { signal: actual.signal, cache: 'no-store' });
+            if (!respuesta.ok) throw new Error();
+
+            const html = await respuesta.text();
+            if (actual.signal.aborted) return;
+            resultados.innerHTML = html;
+            resultados.hidden = false;
+            aviso.hidden = true;
+            recordarBusqueda(nombre);
+        } catch (error) {
+            if (actual.signal.aborted) return;
+            aviso.textContent = 'No se pudo buscar. Intenta de nuevo.';
+        }
+    }
+
+    function programarBusqueda(demora) {
+        clearTimeout(espera);
+        consulta?.abort();
+        resultados.hidden = true;
+        aviso.hidden = true;
+        const nombre = campo.value.trim();
+        if (nombre.length < 2) {
+            recordarBusqueda('');
+            return;
+        }
+        espera = setTimeout(() => buscar(nombre), demora);
+    }
+
+    campo.addEventListener('input', () => programarBusqueda(250));
+    formulario.addEventListener('submit', (evento) => {
+        evento.preventDefault();
+        programarBusqueda(0);
+    });
+}
+
+prepararBuscadorColegios();
